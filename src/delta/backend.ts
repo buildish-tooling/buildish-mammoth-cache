@@ -65,12 +65,8 @@ export interface WorkflowArtifactDownloadResult {
 export interface WorkflowArtifactBackendCapabilities {
   /** Optional/default false; both raw flags must be honored or rejected. */
   readonly supportsRawWorkerArchives?: boolean;
-  /** Whether the backend may report artifact digests that can be passed back during download. */
-  readonly supportsReportedDigests: boolean;
   /** Whether upload calls support explicit retention-day overrides. */
   readonly supportsRetentionDays: boolean;
-  /** Whether uploaded artifacts can be deleted programmatically after use. */
-  readonly supportsDeletion: boolean;
   /** Whether lookup/download operations can target executions outside the current run. */
   readonly supportsCrossExecutionLookup: boolean;
 }
@@ -78,9 +74,7 @@ export interface WorkflowArtifactBackendCapabilities {
 /** Capability set for a feature-complete programmatic artifact backend such as GitHub Actions. */
 export const STANDARD_WORKFLOW_ARTIFACT_BACKEND_CAPABILITIES: WorkflowArtifactBackendCapabilities =
   {
-    supportsReportedDigests: true,
     supportsRetentionDays: true,
-    supportsDeletion: true,
     supportsCrossExecutionLookup: true,
   };
 
