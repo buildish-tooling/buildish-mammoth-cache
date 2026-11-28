@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * Invocation-relative locations of Gradle installation registrations and the sticky
+ * failure record (`docs/dev/cache-lifecycle-protocol.md#gradle-installation-registration`).
+ */
+
 import type { OwnedStore } from '../../cache/streaming/owned-store';
 
 export const registrationDirectory = (store: OwnedStore): string => store.prefix + 'registrations';

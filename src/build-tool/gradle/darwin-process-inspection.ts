@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * macOS daemon inspection from `/bin/ps` output under a fixed locale. `ps` shows display
+ * text, not an exact argument vector, so classification is conservative (see
+ * `docs/dev/cache-lifecycle-protocol.md#native-macos-process-evidence`).
+ */
+
 import { spawn } from 'node:child_process';
 import { GRADLE_DAEMON_MAIN, type DaemonInspection } from './process-inspection';
 

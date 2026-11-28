@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * Maven `BuildToolLifecycle`: no daemons and no capture hooks. Exclusivity relies on the
+ * dedicated-root/completed-consumer assumption (Maven has exited before post).
+ */
+
 import type { BuildToolLifecycle } from '../lifecycle-types';
 import { mavenOverlay } from './overlay';
 

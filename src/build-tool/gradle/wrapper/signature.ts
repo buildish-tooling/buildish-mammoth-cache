@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * OpenPGP verification of wrapper signatures with GnuPG in a throwaway home, restricted to
+ * the pinned Gradle signing keys (`docs/architecture/wrapper-provisioning.md#key-allowlist-design`).
+ * Key rotation is described in `docs/dev/maintenance.md#gradle-signing-key-rotation`.
+ */
+
 import { spawn } from 'node:child_process';
 import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';

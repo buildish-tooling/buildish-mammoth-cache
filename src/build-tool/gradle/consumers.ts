@@ -14,6 +14,14 @@
  * limitations under the License.
  */
 
+/**
+ * Gradle post quiescence. Seals the registrations written by the init script into an
+ * `installations` stream, runs one bounded `gradle --stop` per registered installation, then
+ * polls process inspection until no Gradle daemon of this user remains or the deadline
+ * passes. Any failure, uncertainty or the sticky registration failure record denies the
+ * window, which skips publication.
+ */
+
 import { setTimeout as delay } from 'node:timers/promises';
 import { opendir, lstat } from 'node:fs/promises';
 import path from 'node:path';
@@ -61,6 +69,10 @@ async function sealInstallations(
   }
   return store.writeStream('installations', { budget, partition: null }, records(), signal);
 }
+/**
+ * Implements {@link BuildToolLifecycle.quiesce} for Gradle; see the file header. On recovery
+ * (`sourcesFrozen`) the sealed inventory is only re-validated and no stop client runs.
+ */
 export async function quiesceGradle(
   input: ConsumerWindowInput,
   dependencies: GradleConsumerDependencies,

@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * Gradle build reporting: installs and removes the capture init script and service plugin,
+ * loads the per-invocation JSON files they write (size-bounded and schema-validated), and
+ * renders the job summary and log lines.
+ */
+
 import type { BuildReport } from '../types';
 import { lstat, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -83,6 +89,7 @@ export interface CapturedGradleBuild {
  * It failed before its settings were evaluated, for example while resolving settings plugins, or
  * it was interrupted.
  */
+/** A build that recorded its start but no result (failed early or was interrupted). */
 export interface UnfinishedGradleBuild {
   readonly invocationKey: string;
   readonly requestedTasks: string;
@@ -450,6 +457,7 @@ function truncateSummaryText(value: string, maxLength: number): string {
   return `${value.slice(0, Math.max(0, maxLength - 1)).trimEnd()}…`;
 }
 
+/** Converts the Gradle-specific report to the tool-neutral `BuildReport` used by post. */
 export function buildReportFromGradleReport(report: GradleBuildReport): BuildReport {
   // An unfinished build failed before it could record a result, or was interrupted.
   const anyBuildFailed =

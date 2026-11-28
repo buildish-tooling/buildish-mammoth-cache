@@ -14,6 +14,13 @@
  * limitations under the License.
  */
 
+/**
+ * Gradle OverlayFS policy: mount over the whole Gradle user home when a wrapper was
+ * provisioned and a base generation was restored, for standalone and aggregator jobs and for
+ * workers that qualify for a dependency seed (or own only the dependency-metadata snapshot). Capture reads immutable workspaces and the owned metadata snapshot from the
+ * merged view so they are complete units even when only part of them changed.
+ */
+
 import { opendir } from 'node:fs/promises';
 import { workspaceRoot } from '../../cache/immutable-workspaces';
 import type { OwnedStore } from '../../cache/streaming/owned-store';

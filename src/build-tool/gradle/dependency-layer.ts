@@ -14,6 +14,17 @@
  * limitations under the License.
  */
 
+/**
+ * Gradle read-only dependency seed for distributed workers (`dependency-cache-layer`).
+ *
+ * When the restored base holds exactly the two eligible partitions (aggregate dependency
+ * artifacts under `caches/modules-2/files-2.1` and single-writer dependency metadata under
+ * `caches/modules-2/metadata-<version>`) in the expected layout, prepare renames them out of
+ * the live root into `.mammoth/v1/<invocation>/seed/<uuid>/caches/modules-2`. The build
+ * reads them through `GRADLE_RO_DEP_CACHE`, so the worker's writable cache holds only what
+ * its build adds. Any mismatch returns `undefined` (no seed), never a partial seed.
+ */
+
 import type { DependencyLayerPolicy } from '../lifecycle-types';
 import { cacheInvocationSeedPrefix } from '../../cache/metadata-paths';
 import { randomUUID } from 'node:crypto';
@@ -50,6 +61,11 @@ export const GRADLE_ARTIFACTS = GRADLE_MODULES + '/files-2.1';
 
 const METADATA = /^metadata-[^/]+$/u;
 
+/**
+ * Whether this owner may use a seed: a writable distributed worker on a supported OS, with
+ * `dependency-cache-layer` enabled, no restore cleanup and no single-writer partition of
+ * its own.
+ */
 export function gradleLayerCandidate(
   model: ResolvedModel,
   options: Pick<LocalOptions, 'role' | 'access' | 'context'>,
@@ -65,9 +81,14 @@ export function gradleLayerCandidate(
     !model.partitions.some((p) => ownsLocalSnapshot(p, options))
   );
 }
+/** The `caches` directory advertised as `GRADLE_RO_DEP_CACHE`. */
 export function gradleSeedPath(store: OwnedStore, descriptor: DependencyLayer): string {
   return store.root.resolve(descriptor[2] + '/caches');
 }
+/**
+ * Descriptor `[kind, version, root, rootIdentity, restoredKey, artifactPartition,
+ * metadataPartition, legacy]` must match the bound model and restored key.
+ */
 export function checkGradleSeed(
   store: OwnedStore,
   descriptor: DependencyLayer,
@@ -90,6 +111,7 @@ export function checkGradleSeed(
     throw new Error('Gradle seed partition mismatch.');
   }
 }
+/** Rejects a seed directory whose identity, mode or device changed since creation. */
 export async function validateGradleSeedOwner(
   store: OwnedStore,
   descriptor: DependencyLayer,
@@ -107,6 +129,7 @@ export async function validateGradleSeedOwner(
     );
   }
 }
+/** Removes the seed directory if present; refuses when its identity changed. */
 export async function retireGradleSeed(
   store: OwnedStore,
   descriptor: DependencyLayer,

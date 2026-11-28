@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * Installs the capture init script with operational registration enabled, writing
+ * installation registrations into the invocation's `registrations/` directory.
+ */
+
 import type { OwnedStore } from '../../cache/streaming/owned-store';
 import { registrationDirectory } from './registrations';
 import { installGradleBuildResultCapture } from './build-results';
