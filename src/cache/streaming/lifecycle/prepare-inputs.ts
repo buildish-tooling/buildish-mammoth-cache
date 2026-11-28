@@ -17,6 +17,7 @@
 /** Which worker contributions and single-writer snapshots an aggregator's prepare requests. */
 
 import { ownsLocalSnapshot } from '../codec/model';
+// Layering: imports from higher layer(s) `metadata/`, `worker/`; see ../README.md#known-upward-imports.
 import type { MetadataSnapshot } from '../metadata/metadata-snapshot';
 import type { Policy } from '../store/local-schema';
 import type { OwnedStore } from '../store/owned-store';

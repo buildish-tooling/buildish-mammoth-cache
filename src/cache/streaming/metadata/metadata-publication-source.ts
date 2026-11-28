@@ -21,6 +21,7 @@
 
 import { encodeRecord } from '../codec/encoding';
 import type { OwnedStore } from '../store/owned-store';
+// Layering: imports from higher layer(s) `observation/`, `install/`; see ../README.md#known-upward-imports.
 import { InstallScratch } from '../install/install-scratch';
 import {
   buildObservedInstallIndex,

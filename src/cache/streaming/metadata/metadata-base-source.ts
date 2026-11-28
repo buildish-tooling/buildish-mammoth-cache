@@ -33,6 +33,7 @@ import {
 import { sameNative, sameObject, type NativeIdentity } from '../native/native';
 import { walkNative, type WalkOptions } from '../native/native-walk';
 import { objectRefSchema, type ObjectRef } from '../codec/native-records';
+// Layering: imports from higher layer(s) `install/`; see ../README.md#known-upward-imports.
 import type { IntactDirectory } from '../install/install-index';
 import type { OwnedStore } from '../store/owned-store';
 import {

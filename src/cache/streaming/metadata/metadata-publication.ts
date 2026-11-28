@@ -22,6 +22,7 @@
  */
 
 import { timed } from '../../../util/timing';
+// Layering: imports from higher layer(s) `observation/`, `install/`; see ../README.md#known-upward-imports.
 import type { PartitionSummaries } from '../observation/partition-summaries';
 import { randomUUID } from 'node:crypto';
 import { mkdir, open, rmdir, unlink, chmod } from 'node:fs/promises';

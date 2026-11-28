@@ -20,6 +20,7 @@
  */
 
 import type { NormalizedActionConfig } from '../../../config/types';
+// Layering: imports from higher layer(s) `metadata/`; see ../README.md#known-upward-imports.
 import type { MetadataGeneration } from '../metadata/metadata-base-records';
 
 export type GcScheduleConfig = Pick<

@@ -23,6 +23,7 @@
 
 import type { NativeOperationOptions } from '../native/native-operation';
 import { lstat, opendir, unlink, rmdir } from 'node:fs/promises';
+// Layering: imports from higher layer(s) `lifecycle/`, `install/`; see ../README.md#known-upward-imports.
 import { checkPostRootBinding } from '../lifecycle/post-admission';
 import { nativeIdentity, sameNative, sameObject, type NativeIdentity } from '../native/native';
 import { sameDirectoryObject } from '../install/install-member';

@@ -20,6 +20,7 @@
  */
 
 import { encodeRecord, tuple, type Value } from '../codec/encoding';
+// Layering: imports from higher layer(s) `install/`; see ../README.md#known-upward-imports.
 import { InstallScratch } from '../install/install-scratch';
 import { originalGcMembers } from './gc-metadata';
 import type { ObservationIndex } from './observation-index';

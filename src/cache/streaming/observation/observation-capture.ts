@@ -26,6 +26,7 @@ import { ownsLocalSnapshot, type Partition } from '../codec/model';
 import type { PostAttempt } from '../lifecycle/lifecycle-attempt';
 import { PartitionSummaries } from './partition-summaries';
 import type { OwnedStore, Reference } from '../store/owned-store';
+// Layering: imports from higher layer(s) `install/`; see ../README.md#known-upward-imports.
 import { InstallScratch } from '../install/install-scratch';
 import { Digest, equal, tuple, type Value } from '../codec/encoding';
 import { ObservationIndex } from './observation-index';

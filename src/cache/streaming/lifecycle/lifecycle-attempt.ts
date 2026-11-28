@@ -30,6 +30,7 @@ import {
   type LifecycleTerminal,
 } from './lifecycle-documents';
 import { LifecycleHandoff } from './lifecycle-handoff';
+// Layering: imports from higher layer(s) `metadata/`; see ../README.md#known-upward-imports.
 import { readMetadataGeneration } from '../metadata/metadata-base-restore';
 import type { MetadataGeneration } from '../metadata/metadata-base-records';
 import { ExclusiveWindow } from './quiescence';

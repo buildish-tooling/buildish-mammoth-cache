@@ -23,6 +23,7 @@
 import { cacheInvocationPrefix } from '../../metadata-paths';
 import path from 'node:path';
 import { z } from 'zod';
+// Layering: imports from higher layer(s) `lifecycle/`; see ../README.md#known-upward-imports.
 import { lifecycleDocuments } from '../lifecycle/lifecycle-documents';
 import { decodeRecord, encodeRecord, H, rawSha, type Value } from '../codec/encoding';
 import type { ResolvedModel } from '../codec/model';

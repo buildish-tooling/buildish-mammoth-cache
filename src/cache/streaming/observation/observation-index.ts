@@ -23,6 +23,7 @@
 import type { LocalRow } from '../store/local-stream';
 import type { OwnedStore, Reference } from '../store/owned-store';
 import { Digest } from '../codec/encoding';
+// Layering: imports from higher layer(s) `install/`; see ../README.md#known-upward-imports.
 import { InstallScratch } from '../install/install-scratch';
 import { tuple, equal, encodeRecord, add, type Value } from '../codec/encoding';
 import { isWorkspaceScaffolding } from '../store/tree-state';

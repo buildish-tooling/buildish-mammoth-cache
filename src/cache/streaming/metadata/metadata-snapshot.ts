@@ -26,6 +26,7 @@ import { randomUUID } from 'node:crypto';
 import type { OwnedStore } from '../store/owned-store';
 import type { NativeOperationOptions } from '../native/native-operation';
 import { settleNativeCleanup } from '../native/native-operation';
+// Layering: imports from higher layer(s) `install/`, `worker/`; see ../README.md#known-upward-imports.
 import { InstallScratch } from '../install/install-scratch';
 import {
   buildObservedInstallIndex,

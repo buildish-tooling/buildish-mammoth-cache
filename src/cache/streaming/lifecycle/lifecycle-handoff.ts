@@ -32,6 +32,7 @@ import { z } from 'zod';
 import { ownedPathSchema, type LocalCodec, type Policy } from '../store/local-schema';
 import { dependencyLayerSchema } from './dependency-layer-descriptor';
 import type { BuildToolLifecycle } from '../../../build-tool/lifecycle-types';
+// Layering: imports from higher layer(s) `overlay/`, `metadata/`; see ../README.md#known-upward-imports.
 import { overlaySchema, publisherOverlayAllowed } from '../overlay/overlay';
 import { nameSchema, positiveSchema, uintSchema, nativeIdentitySchema } from '../codec/schema';
 import { objectRefSchema, keySchema } from '../codec/native-records';

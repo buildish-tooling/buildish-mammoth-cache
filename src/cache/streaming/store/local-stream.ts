@@ -33,6 +33,7 @@ import { inheritedFileSchema, ownedReferenceSchema } from './local-schema';
 import { frozenModelHeader, resolveModel, type ResolvedModel } from '../codec/model';
 import { tuple } from '../codec/encoding';
 import { compareMembership } from './tree-state';
+// Layering: imports from higher layer(s) `lifecycle/`; see ../README.md#known-upward-imports.
 import { HandoffGrammar } from '../lifecycle/lifecycle-handoff';
 import { LocalTreeState } from './local-tree-state';
 import { LocalInstallState, type InstallKind } from './local-install-state';

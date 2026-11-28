@@ -42,8 +42,8 @@ them:
 
 Listed from foundation to feature. `codec/` and `native/` import nothing from the
 layers above them ([layering test](../../../test/cache/streaming/layering.test.ts)
-enforces this); higher up, imports are not strictly layered: for example
-`store/local-schema.ts` composes the `lifecycle/` document schemas.
+enforces this); higher up, imports are not strictly layered (see
+[known upward imports](#known-upward-imports)).
 
 | Directory                      | Layer                                                                             |
 | ------------------------------ | --------------------------------------------------------------------------------- |
@@ -56,6 +56,33 @@ enforces this); higher up, imports are not strictly layered: for example
 | [`observation/`](observation/) | Post's single capture and dependency GC.                                          |
 | [`install/`](install/)         | Shared installer that changes the live tree.                                      |
 | [`worker/`](worker/)           | Worker archives: upload, download, merge, acceptance.                             |
+
+## Known upward imports
+
+These imports point from a lower layer in the table above to a higher one. Each importing
+file marks them with a `// Layering:` comment. Fix a group when a change already touches
+that code enough to justify the move, then extend the allowed-imports map in the layering
+test.
+
+- **Install primitives used by `metadata/` and `observation/`.** `InstallScratch`,
+  `install-index` (`buildObservedInstallIndex`, `indexedNode`, `nodeMask`, ...),
+  `sameDirectoryObject` and `InstallParentPhase` are generic scratch, index and
+  directory-identity helpers that happen to live in `install/`. Likely fix: move them
+  below `metadata/`, for example into `store/` or `native/`.
+- **Worker index used by `metadata/`.** `metadata/metadata-install-context.ts` and
+  `metadata/metadata-snapshot.ts` use `WorkerNativeIndex` from `worker/worker-native.ts`, and
+  `WorkerMergeResult` as a type. Likely fix: move the index type down with the install
+  index.
+- **`lifecycle/` referencing feature schemas.** `lifecycle/lifecycle-handoff.ts` embeds the overlay
+  descriptor, pinned partition metadata and `MetadataGeneration`; `lifecycle/lifecycle-attempt.ts`
+  and `lifecycle/dependency-gc-schedule.ts` read generations; `lifecycle/lifecycle-options.ts` and
+  `lifecycle/prepare-inputs.ts` carry overlay, metadata and worker types. Likely fix: move those
+  schemas and types into `codec/`, or accept that the handoff sits above the features it
+  records.
+- **`store/` composing lifecycle documents.** `store/local-schema.ts` composes
+  `lifecycleDocuments`, `store/local-stream.ts` validates handoff streams with `HandoffGrammar`,
+  and `store/owned-retirement.ts` uses `checkPostRootBinding` and `sameDirectoryObject`. Likely
+  fix: inject the grammars and checks from `lifecycle/` instead of importing them.
 
 ## Cross-cutting conventions
 

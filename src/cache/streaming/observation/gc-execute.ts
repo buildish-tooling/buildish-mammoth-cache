@@ -24,6 +24,7 @@ import { mkdir, unlink, rmdir } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { tuple, canonical, type Value } from '../codec/encoding';
 import { sameNative, type NativeIdentity } from '../native/native';
+// Layering: imports from higher layer(s) `install/`; see ../README.md#known-upward-imports.
 import { sameDirectoryObject } from '../install/install-member';
 import { InstallParentPhase } from '../install/install-parent-phase';
 import { retireOwnedDirectory } from '../store/owned-retirement';

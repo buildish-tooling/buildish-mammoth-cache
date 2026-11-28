@@ -18,6 +18,7 @@
 
 import type { LifecycleResolver } from '../../../build-tool/lifecycle-types';
 import type { NativeOperationOptions } from '../native/native-operation';
+// Layering: imports from higher layer(s) `overlay/`; see ../README.md#known-upward-imports.
 import type { OverlayMountDriver } from '../overlay/overlay-mount';
 
 export interface LifecycleOptions extends NativeOperationOptions {

@@ -29,6 +29,7 @@ import {
 } from './metadata-base-source';
 import { decodeMetadataGeneration, type MetadataGeneration } from './metadata-base-records';
 import { BaseMoveBoundaries } from './base-move-boundaries';
+// Layering: imports from higher layer(s) `install/`, `worker/`; see ../README.md#known-upward-imports.
 import { InstallScratch } from '../install/install-scratch';
 import {
   buildObservedInstallIndex,
