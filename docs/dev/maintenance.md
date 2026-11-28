@@ -114,9 +114,10 @@ When adding or changing an input or output:
 4. Add detailed prose or examples when the compact contract description is not sufficient.
 
 `test/config/public-contract.test.ts` compares both action descriptors and the documentation block
-to the typed contract exactly. The test fails on undeclared reads/outputs, declared-but-unused
-metadata fields, default drift, description drift, tool-applicability drift, and stale reference
-rows.
+to the typed contract exactly, and checks that each published `runtimeDefault` is the value the
+normalizers apply to an unset input. The test fails on undeclared reads/outputs,
+declared-but-unused metadata fields, default drift, description drift, tool-applicability drift,
+and stale reference rows.
 
 ## Gradle build-result capture
 

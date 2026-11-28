@@ -18,10 +18,10 @@
  * Typed source of truth for every public action input and prepare output: names, tool
  * applicability, runtime defaults, config-file permission and value kind, and descriptions.
  *
- * `actions/github/{gradle,maven}/action.yml` and the generated tables in `docs/user/configuration.md`
- * must match this file (`test/config/public-contract.test.ts`). Inputs declare no metadata
- * default in `action.yml` because GitHub would pass it as if set directly, masking
- * config-file values; defaults are applied in the normalizers instead.
+ * `actions/github/{gradle,maven}/action.yml`, the generated tables in `docs/user/configuration.md`
+ * and the normalizer defaults must match this file (`test/config/public-contract.test.ts`).
+ * Inputs declare no metadata default in `action.yml` because GitHub would pass it as if set
+ * directly, masking config-file values; defaults are applied in the normalizers instead.
  */
 
 import { DEFAULT_GRADLE_DEPENDENCY_CACHE_LAYER, DEFAULT_MAX_DIRECTORY_ENTRIES } from './types';

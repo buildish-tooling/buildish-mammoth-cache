@@ -27,9 +27,17 @@ import {
   renderPublicActionContractReference,
   type ActionBuildTool,
 } from '../../src/config/public-contract';
-import { readGradleActionInputs } from '../../src/build-tool/gradle/config';
-import { readMavenActionInputs } from '../../src/build-tool/maven/config';
+import {
+  normalizeGradleActionConfig,
+  readGradleActionInputs,
+} from '../../src/build-tool/gradle/config';
+import {
+  normalizeMavenActionConfig,
+  readMavenActionInputs,
+} from '../../src/build-tool/maven/config';
+import type { RawGradleActionInputs, RawMavenActionInputs } from '../../src/config/types';
 import { readGitHubPlatformActionInputs } from '../../src/ci/github/action-inputs';
+import { fixtureCi } from '../support/ci-fixture';
 
 interface ActionDescriptor {
   readonly inputs: Record<
@@ -126,6 +134,31 @@ describe('canonical public action contract', () => {
 
       expect(new Set(contractProperties).size).toBe(contractProperties.length);
       expect(Object.keys(rawInputs).sort()).toEqual([...contractProperties].sort());
+    });
+
+    // The published runtimeDefault must be what the normalizer applies to an unset input.
+    it(`applies the published ${buildTool} runtime defaults`, () => {
+      const options = { phase: 'prepare' as const, ciContext: fixtureCi('/cache') };
+      const normalize = (raw: object) =>
+        buildTool === 'gradle'
+          ? normalizeGradleActionConfig(raw as RawGradleActionInputs, options)
+          : normalizeMavenActionConfig(raw as RawMavenActionInputs, options);
+      const empty =
+        buildTool === 'gradle'
+          ? readGradleActionInputs({ getInput: () => '' })
+          : readMavenActionInputs({ getInput: () => '' });
+      const defaulted = normalize(empty);
+      const withDefaults = getPublicActionInputs(buildTool).filter(
+        (input) => input.property !== null && input.runtimeDefault !== undefined,
+      );
+
+      expect(withDefaults.length).toBeGreaterThan(0);
+      for (const input of withDefaults) {
+        expect(
+          normalize({ ...empty, [input.property!]: input.runtimeDefault }),
+          input.name,
+        ).toEqual(defaulted);
+      }
     });
   }
 });
