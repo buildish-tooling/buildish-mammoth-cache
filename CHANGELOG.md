@@ -18,6 +18,8 @@ limitations under the License.
 
 ## Unreleased
 
+## 0.7.0
+
 - Cache Gradle Kotlin DSL version-catalog accessor workspaces
   (`caches/<version>/kotlin-dsl/accessors/<key>-VC/`) as complete units, like the `-PS`
   plugin-spec accessors. Builds with a version catalog previously reported these files as
