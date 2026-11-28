@@ -21,8 +21,10 @@
 
 import type { OwnedStore } from '../store/owned-store';
 import { WorkerSpool } from './worker-spool';
-import { baseName, parentPath, TreeState, type WorkingBudget } from '../store/tree-state';
+import { TreeState } from '../store/tree-state';
 import type { Unit } from '../codec/schema';
+import { baseName, parentPath } from '../codec/paths';
+import type { WorkingBudget } from '../codec/working-budget';
 interface Frame {
   path: string;
   open: boolean;

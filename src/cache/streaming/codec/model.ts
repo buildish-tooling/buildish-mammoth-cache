@@ -26,7 +26,6 @@
  */
 
 import { z } from 'zod';
-import type { LocalOptions } from '../store/local-schema';
 import { createCacheGlobMatcher } from '../../glob';
 import { validatePartitionConflictHandling, type CacheModelDefinition } from '../../model';
 import { isCacheMetadataPath } from '../../metadata-paths';
@@ -41,6 +40,9 @@ import {
   positiveSchema,
   shaSchema,
   unique,
+  type Access,
+  type Context,
+  type Role,
 } from './schema';
 import { STREAMING_PROFILES, streamingFamilyId } from './profiles';
 
@@ -83,7 +85,7 @@ export type Partition = z.infer<typeof partitionDefinitionSchema>;
 /** The writable job whose complete local snapshot is authoritative for publication. */
 export function ownsLocalSnapshot(
   partition: Partition,
-  options: Pick<LocalOptions, 'role' | 'access' | 'context'>,
+  options: { readonly role: Role; readonly access: Access; readonly context: Context },
 ): boolean {
   return (
     options.access === 'writable' &&

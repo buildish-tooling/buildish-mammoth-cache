@@ -35,7 +35,6 @@ import { memoryArtifacts } from './memory-artifact-fixture';
 import type { WorkflowArtifactBackend } from '../../../src/delta/backend';
 import type { ResolvedModel } from '../../../src/cache/streaming/codec/model';
 import { postStreamingBase } from '../../../src/cache/streaming/base-post';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import { OpenedInvocation } from '../../../src/cache/streaming/lifecycle/invocation';
 import { MetadataSnapshot } from '../../../src/cache/streaming/metadata/metadata-snapshot';
 import { WorkerNativeIndex } from '../../../src/cache/streaming/worker/worker-native';
@@ -48,6 +47,7 @@ import type { BaseCacheBackend } from '../../../src/cache/backend';
 import { registrationDirectory } from '../../../src/build-tool/gradle/registrations';
 import { gradleResolver } from './quiescence-fixture';
 import type { Context } from '../../../src/cache/streaming/codec/schema';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 const roots: string[] = [];
 const gradleLifecycle = gradleResolver({
   inspect: async () => ({ remaining: false, uncertain: false }),

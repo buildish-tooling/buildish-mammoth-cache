@@ -29,7 +29,7 @@ import { WorkerSources, type WorkerSourceView } from './worker-walk';
 import { DiskMembership } from './worker-spool';
 import { writeWorkerArchive, type WorkerWriteWork } from './worker-codec';
 import type { WorkerSummary } from './worker-state';
-import type { WorkingBudget } from '../store/tree-state';
+import type { WorkingBudget } from '../codec/working-budget';
 function freeze<T>(value: T): T {
   if (value && typeof value === 'object') {
     for (const item of Object.values(value)) {

@@ -22,10 +22,10 @@
 import { z } from 'zod';
 import { InstallScratch } from '../install/install-scratch';
 import type { OwnedStore } from '../store/owned-store';
-import type { WorkingBudget } from '../store/tree-state';
 import { Digest, type Value } from '../codec/encoding';
 import { pathSchema, uintSchema } from '../codec/schema';
 import type { Membership, MembershipSpool } from './worker-state';
+import type { WorkingBudget } from '../codec/working-budget';
 
 // Protocol: docs/dev/cache-protocol.md#usage-validation.
 // Unpublished operation-local sequential metadata, never a mutable Q or recovery authority.

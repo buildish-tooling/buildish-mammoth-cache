@@ -43,7 +43,7 @@ import {
 import { RecoveryGroups } from '../codec/native-records';
 import type { NativeIdentity } from '../native/native';
 import type { OwnedStore } from '../store/owned-store';
-import { compareMembership, type WorkingBudget } from '../store/tree-state';
+import { compareMembership } from '../store/tree-state';
 import { retireOwnedDirectory } from '../store/owned-retirement';
 
 export type MetadataMember = readonly [
@@ -56,6 +56,7 @@ export type MetadataMember = readonly [
 
 import { WorkerNativeIndex } from '../worker/worker-native';
 import type { WorkerMergeResult } from '../worker/worker-merge';
+import type { WorkingBudget } from '../codec/working-budget';
 
 const contexts = new WeakSet<MetadataInstallContext>();
 const inputs = new WeakSet<IndexedMetadataInput>();

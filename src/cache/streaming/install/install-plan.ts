@@ -32,9 +32,9 @@ import type { IndexedMetadataInput } from '../metadata/metadata-install-context'
 import { type MetadataInstallContext } from '../metadata/metadata-install-context';
 export type InstallInput = IndexedMetadataInput;
 
-import type { WorkingBudget } from '../store/tree-state';
-import { parentPath } from '../store/tree-state';
 import type { NativeIdentity } from '../native/native';
+import type { WorkingBudget } from '../codec/working-budget';
+import { parentPath } from '../codec/paths';
 
 export interface FrozenInstall {
   readonly store: OwnedStore;

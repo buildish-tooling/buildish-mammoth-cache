@@ -26,7 +26,6 @@ import {
   resolveModel,
   type ResolvedModel,
 } from '../../../src/cache/streaming/codec/model';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import {
   createMetadataDescriptor,
   createMetadataGeneration,
@@ -38,6 +37,7 @@ import {
 } from '../../../src/cache/streaming/prepare';
 import type { Context } from '../../../src/cache/streaming/codec/schema';
 import type { GenerationEntry } from '../../../src/cache/streaming/codec/native-records';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 export const h = 'a'.repeat(64),
   currentRef = 'refs/heads/main';
 /** V2-only test owner and extraction double; no old tree/digest/replay fixtures. */

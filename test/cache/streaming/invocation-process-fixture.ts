@@ -18,7 +18,7 @@ import {
   decodeInvocationAnchor,
   OpenedInvocation,
 } from '../../../src/cache/streaming/lifecycle/invocation';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 const anchor = decodeInvocationAnchor(process.argv[2]);
 if (anchor[0] !== 'streaming-lifecycle') {
   throw new Error('Expected live anchor');

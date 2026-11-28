@@ -23,7 +23,7 @@ import {
   type NativeMetadataRow,
 } from '../../../src/cache/streaming/metadata/partition-metadata';
 import type { NativeIdentity } from '../../../src/cache/streaming/native/native';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 const model = resolveModel(
   [
     'model',

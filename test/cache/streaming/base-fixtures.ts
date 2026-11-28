@@ -23,9 +23,9 @@ import {
   resolveModel,
   type ResolvedModel,
 } from '../../../src/cache/streaming/codec/model';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import { localOptions, nonce } from './local-fixtures';
 import { cleanupBaseFixtures as cleanupSdk } from './native-cache-fixture';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 export { nativeCacheBackend } from './native-cache-fixture';
 const roots: string[] = [];
 export async function cleanupBaseFixtures() {

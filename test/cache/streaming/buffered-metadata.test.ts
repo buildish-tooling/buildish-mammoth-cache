@@ -21,8 +21,8 @@ import { installFixture } from './install-fixture';
 import { BufferedWriter } from '../../../src/cache/streaming/store/buffered-writer';
 import { InstallScratch } from '../../../src/cache/streaming/install/install-scratch';
 import { WorkerSpool } from '../../../src/cache/streaming/worker/worker-spool';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import { encodeRecord, type Value } from '../../../src/cache/streaming/codec/encoding';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();

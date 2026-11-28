@@ -45,7 +45,6 @@ import { createCachePartitions } from '../../cache/model';
 import { resolveCacheModel, lineageId, invocationId } from '../../cache/streaming/codec/model';
 import { lineagePrefix } from '../../cache/streaming/codec/native-records';
 import { contextSchema } from '../../cache/streaming/codec/schema';
-import { WorkingBudget } from '../../cache/streaming/store/tree-state';
 import { prepareStreaming, type StreamingPrepareResult } from '../../cache/streaming/prepare';
 import { dependencyGcSchedule } from '../../cache/streaming/lifecycle/dependency-gc-schedule';
 import { MetadataBaseRestore } from '../../cache/streaming/metadata/metadata-base-restore';
@@ -85,6 +84,7 @@ import {
   STREAMING_LAYER_ADVERTISEMENT_STATE,
   STREAMING_LAYER_ACTIVATED_STATE,
 } from './state';
+import { WorkingBudget } from '../../cache/streaming/codec/working-budget';
 export { STREAMING_INVOCATION_STATE } from './state';
 /** Everything prepare needs from the provider entry point; backends are created lazily. */
 export interface StreamingPrepareDependencies extends Omit<LifecycleOptions, 'budget'> {

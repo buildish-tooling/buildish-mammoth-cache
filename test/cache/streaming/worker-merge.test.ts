@@ -23,7 +23,6 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
 import { LocalCodec } from '../../../src/cache/streaming/store/local-schema';
 import { resolveModel } from '../../../src/cache/streaming/codec/model';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import {
   writeWorkerArchive,
   type WorkerEvent,
@@ -35,6 +34,7 @@ import { WorkerSpool, DiskMembership } from '../../../src/cache/streaming/worker
 import { tuple } from '../../../src/cache/streaming/codec/encoding';
 import { localOptions } from './local-fixtures';
 import { byteSource } from './protocol-fixtures';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 const roots: string[] = [];
 afterEach(async () => {
   for (const root of roots.splice(0)) {

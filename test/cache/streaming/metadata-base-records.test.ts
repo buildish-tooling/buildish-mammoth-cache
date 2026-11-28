@@ -39,7 +39,7 @@ import {
   metadataSummaryProfile,
   PartitionMetadataSummary,
 } from '../../../src/cache/streaming/metadata/partition-metadata';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 const h = 'a'.repeat(64),
   familyId = 'mammoth-s1-maven-db28172d252fd67b0feb15f23ac18c39c38164039839912ff27f4d5da44be3ef';
 const model = () => resolveModel(modelVector, 'vectors-', 1);

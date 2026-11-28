@@ -23,7 +23,7 @@ import {
   walkWork,
   type WalkEvent,
 } from '../../../src/cache/streaming/native/native-walk';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 
 const roots: string[] = [];
 afterEach(async () => {

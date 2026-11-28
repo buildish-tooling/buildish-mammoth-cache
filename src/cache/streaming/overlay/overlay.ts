@@ -29,9 +29,9 @@ import { randomUUID } from 'node:crypto';
 import { chmod, lstat, mkdir, opendir, rename, rmdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { BigIntStats } from 'node:fs';
-import { pathSchema } from '../codec/schema';
+import { pathSchema, nativeIdentitySchema } from '../codec/schema';
 import { z } from 'zod';
-import { nativeIdentitySchema, ownedPathSchema } from '../store/local-schema';
+import { ownedPathSchema } from '../store/local-schema';
 import {
   sameObject,
   sameNative,

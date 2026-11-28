@@ -43,23 +43,14 @@ import {
   unitSchema,
   unique,
   type Context,
+  accessSchema,
+  decimalSchema,
+  nativeIdentitySchema,
+  roleSchema,
+  type Access,
+  type Role,
 } from '../codec/schema';
 
-export const decimalSchema = z.string().regex(/^(?:0|[1-9][0-9]*)$/);
-export const nanosecondSchema = z.string().regex(/^(?:0|-?[1-9][0-9]*)$/);
-export const nativeIdentitySchema = z.tuple([
-  z.literal('native'),
-  z.literal(1),
-  z.enum(['file', 'directory']),
-  decimalSchema,
-  decimalSchema,
-  decimalSchema,
-  uintSchema,
-  nanosecondSchema,
-  nanosecondSchema,
-  nanosecondSchema,
-  nanosecondSchema.nullable(),
-]);
 export const inheritedFileSchema = z.tuple([
   z.literal('inherited'),
   filePathSchema,
@@ -78,12 +69,6 @@ export const nativePathSchema = nameSchema.refine((v) => {
     !v.split(/[\\/]/).some((s) => s === '.' || s === '..')
   );
 });
-export const roleSchema = z.enum(['standalone', 'distributed-worker', 'distributed-aggregator']);
-export const accessSchema = z.enum(['writable', 'read-only']);
-export type Role = z.infer<typeof roleSchema>;
-
-export type Access = z.infer<typeof accessSchema>;
-
 /**
  * `['policy', 1, role, access, restoreCleanup, gcMode (off|timestamp), gcCutoffMs | null,
  * buildCutoffMs | null, ordinaryPolicy, maxDirectoryEntries, ordinaryJobOrder]`.

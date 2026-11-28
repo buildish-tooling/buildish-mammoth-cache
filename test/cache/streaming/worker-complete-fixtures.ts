@@ -20,12 +20,6 @@ import { Writable } from 'node:stream';
 import { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
 import { LocalCodec } from '../../../src/cache/streaming/store/local-schema';
 import { resolveModel, invocationId } from '../../../src/cache/streaming/codec/model';
-import {
-  WorkingBudget,
-  compareName,
-  parentPath,
-  baseName,
-} from '../../../src/cache/streaming/store/tree-state';
 import { DiskMembership } from '../../../src/cache/streaming/worker/worker-spool';
 import {
   writeWorkerArchive,
@@ -39,6 +33,8 @@ import { byteSource } from './protocol-fixtures';
 import { MetadataSnapshot } from '../../../src/cache/streaming/metadata/metadata-snapshot';
 import type { WorkerMergeInput } from '../../../src/cache/streaming/worker/worker-merge';
 import type { WorkerWriter } from '../../../src/cache/streaming/worker/worker-codec';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
+import { compareName, parentPath, baseName } from '../../../src/cache/streaming/codec/paths';
 const roots: string[] = [];
 export async function cleanupCompleteFixtures() {
   for (const root of roots.splice(0)) {

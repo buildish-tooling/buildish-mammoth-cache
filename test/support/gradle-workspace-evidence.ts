@@ -20,8 +20,8 @@ import { workspaceKind, workspaceRoot } from '../../src/cache/immutable-workspac
 import type { ResolvedModel } from '../../src/cache/streaming/codec/model';
 import { NativeRoot } from '../../src/cache/streaming/native/native';
 import { walkNative } from '../../src/cache/streaming/native/native-walk';
-import { WorkingBudget } from '../../src/cache/streaming/store/tree-state';
 import { UnitMarkers } from '../../src/cache/streaming/codec/unit-markers';
+import { WorkingBudget } from '../../src/cache/streaming/codec/working-budget';
 
 /** Independent assertions for native integration fixtures on the active ownership model. */
 export async function captureStreamingWorkspaceEvidence(home: string, model: ResolvedModel) {

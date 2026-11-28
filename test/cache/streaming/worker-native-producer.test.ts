@@ -29,8 +29,8 @@ import { acceptWorkerMerge } from '../../../src/cache/streaming/worker/worker-in
 import { WorkerNativeIndex } from '../../../src/cache/streaming/worker/worker-native';
 import { MetadataInstallContext } from '../../../src/cache/streaming/metadata/metadata-install-context';
 import { WorkerSpool } from '../../../src/cache/streaming/worker/worker-spool';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import * as nativeWalk from '../../../src/cache/streaming/native/native-walk';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 const results: WorkerMergeResult[] = [],
   indexes: WorkerNativeIndex[] = [],
   contexts: MetadataInstallContext[] = [];

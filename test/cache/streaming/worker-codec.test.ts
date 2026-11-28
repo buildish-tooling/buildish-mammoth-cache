@@ -33,7 +33,7 @@ import {
   type WorkerSweepEvidence,
 } from '../../../src/cache/streaming/worker/worker-state';
 import { resolveModel } from '../../../src/cache/streaming/codec/model';
-import { WorkingBudget, TreeState } from '../../../src/cache/streaming/store/tree-state';
+import { TreeState } from '../../../src/cache/streaming/store/tree-state';
 import { Digest, type Value } from '../../../src/cache/streaming/codec/encoding';
 import {
   byteSource,
@@ -44,6 +44,7 @@ import {
   traceArchive,
   workerTrace,
 } from './protocol-fixtures';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 
 function expected(): WorkerContext {
   return {
@@ -927,7 +928,8 @@ it('owns retained basenames without retaining each long full-path backing string
   const program = buildSync({
     stdin: {
       contents: `
-    import {WorkingBudget,TreeState} from './src/cache/streaming/store/tree-state';
+    import {WorkingBudget} from './src/cache/streaming/codec/working-budget';
+    import {TreeState} from './src/cache/streaming/store/tree-state';
     global.gc(); const before=process.memoryUsage().heapUsed;
     const tree=new TreeState(new WorkingBudget());
     const parent='p'.repeat(14000); tree.open(''); tree.open(parent);

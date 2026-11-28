@@ -19,7 +19,6 @@ import { cp, mkdir, mkdtemp, readFile, readdir, rm, utimes, writeFile } from 'no
 import { gunzipSync } from 'node:zlib';
 import { linuxOverlayMount } from '../../src/cache/streaming/overlay/overlay-mount';
 import { postStreamingBase } from '../../src/cache/streaming/base-post';
-import { WorkingBudget } from '../../src/cache/streaming/store/tree-state';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { beforeAll, afterAll, it, expect, vi } from 'vitest';
@@ -27,6 +26,7 @@ import * as nativeWalk from '../../src/cache/streaming/native/native-walk';
 import { streamingIntegrationJob } from '../support/streaming-integration';
 import { nativeCacheBackend, cleanupBaseFixtures } from '../cache/streaming/native-cache-fixture';
 import { memoryArtifacts } from '../cache/streaming/memory-artifact-fixture';
+import { WorkingBudget } from '../../src/cache/streaming/codec/working-budget';
 
 const exec = promisify(execFile);
 let root: string, classpath: string;

@@ -19,14 +19,14 @@
  * each worker's usage to the partitions it actually restored.
  */
 
-import { directoryBreadthError, TreeTopologyConflict } from '../store/tree-state';
+import { TreeTopologyConflict } from '../store/tree-state';
 import { WorkerNativeIndex } from './worker-native';
 import type { ActivityProjection } from './worker-activity';
 import type { OwnedStore, Reference } from '../store/owned-store';
-import type { WorkingBudget } from '../store/tree-state';
-import { baseName, compareName, joinPath } from '../store/tree-state';
 import { tuple, equal, canonical, type Value } from '../codec/encoding';
 import type { ResolvedModel } from '../codec/model';
+import { directoryBreadthError, type WorkingBudget } from '../codec/working-budget';
+import { baseName, compareName, joinPath } from '../codec/paths';
 interface Cursor {
   reader: AsyncIterator<Value>;
   head: readonly Value[] | null;

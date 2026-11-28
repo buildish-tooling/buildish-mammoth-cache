@@ -32,10 +32,11 @@ import { shaSchema, uintSchema } from '../codec/schema';
 import { inheritedFileSchema, ownedReferenceSchema } from './local-schema';
 import { frozenModelHeader, resolveModel, type ResolvedModel } from '../codec/model';
 import { tuple } from '../codec/encoding';
-import { compareMembership, decodedRecordCharge, type WorkingBudget } from './tree-state';
+import { compareMembership } from './tree-state';
 import { HandoffGrammar } from '../lifecycle/lifecycle-handoff';
 import { LocalTreeState } from './local-tree-state';
 import { LocalInstallState, type InstallKind } from './local-install-state';
+import { decodedRecordCharge, type WorkingBudget } from '../codec/working-budget';
 
 // Protocol: docs/dev/cache-lifecycle-protocol.md#immutable-references-and-append-prefixes
 export const localPurposes = [

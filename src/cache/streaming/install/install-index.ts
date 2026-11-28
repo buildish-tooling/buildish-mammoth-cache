@@ -25,9 +25,9 @@ import { abortableValues } from '../native/abort';
 import { sameObject, type NativeIdentity } from '../native/native';
 import type { Value } from '../codec/encoding';
 import type { LocalRow } from '../store/local-stream';
-import { baseName, parentPath, compareName, nativeAliasKey } from '../store/tree-state';
 import type { ResolvedModel } from '../codec/model';
 import type { InstallScratch } from './install-scratch';
+import { baseName, parentPath, compareName, nativeAliasKey } from '../codec/paths';
 
 export type IntactDirectory = 'intact' | 'intact-jars';
 

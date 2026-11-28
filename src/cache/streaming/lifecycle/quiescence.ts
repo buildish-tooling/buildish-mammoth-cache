@@ -24,9 +24,9 @@ import type { OwnedStore, Reference } from '../store/owned-store';
 import type { LifecycleHandoff } from './lifecycle-handoff';
 import { equal } from '../codec/encoding';
 import { checkPostRootBinding } from './post-admission';
-import type { WorkingBudget } from '../store/tree-state';
 import { resolveLifecycle } from '../../../build-tool/lifecycle';
 import type { LifecycleResolver } from '../../../build-tool/lifecycle-types';
+import type { WorkingBudget } from '../codec/working-budget';
 
 interface WindowOptions {
   readonly layeredWorker?: LifecycleHandoff;

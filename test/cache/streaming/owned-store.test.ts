@@ -27,9 +27,9 @@ import {
   sameRename,
   type Failpoint,
 } from '../../../src/cache/streaming/native/native';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import { rawSha, type Value } from '../../../src/cache/streaming/codec/encoding';
 import { localFixtures } from './local-fixtures';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 const roots: string[] = [];
 afterEach(async () => {
   for (const root of roots.splice(0)) {

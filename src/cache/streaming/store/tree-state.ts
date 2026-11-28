@@ -15,17 +15,18 @@
  */
 
 /**
- * Tree-shape primitives shared by every streamed tree grammar: the `WorkingBudget` that
- * bounds retained names and decoded records, path helpers and byte-order `compareName`,
- * `TreeState` (enforces files-first, ordered, depth- and breadth-bounded open/file/close
- * sequences), mode normalization, complete-unit recognition and `UnitProjection`
- * (incremental per-unit counts and digests).
+ * Tree-shape primitives shared by every streamed tree grammar: `TreeState` (enforces
+ * files-first, ordered, depth- and breadth-bounded open/file/close sequences), mode
+ * normalization, complete-unit recognition and `UnitProjection` (incremental per-unit counts
+ * and digests). The working budget and path helpers it uses live in `codec/`.
  */
 
 import { UnitMarkers } from '../codec/unit-markers';
 import { workspaceRoot, workspaceKind, isWorkspaceCachePath } from '../../immutable-workspaces';
 import { add, Digest, type Value } from '../codec/encoding';
 import type { ResolvedModel } from '../codec/model';
+import { baseName, compareName, parentPath } from '../codec/paths';
+import { directoryBreadthError, type WorkingBudget } from '../codec/working-budget';
 import {
   componentSchema,
   filePathSchema,
@@ -35,131 +36,6 @@ import {
   type Unit,
 } from '../codec/schema';
 
-export class DirectoryBreadthError extends Error {
-  constructor(
-    path: string,
-    limit: number,
-    readonly phase: string,
-  ) {
-    super(
-      `Managed directory breadth exceeded during ${phase} at ${JSON.stringify(path || '.')} (cache-max-directory-entries=${limit}).`,
-    );
-  }
-}
-
-/** Error for a directory with more than `cache-max-directory-entries` children. */
-export function directoryBreadthError(path: string, limit: number, phase: string): Error {
-  return new DirectoryBreadthError(path, limit, phase);
-}
-
-export function decodedRecordCharge(bytes: number): number {
-  return add(4096, bytes * 8);
-}
-
-// Protocol: docs/dev/cache-protocol.md#paths-and-order and #resource-accounting
-/**
- * Per-operation memory budget (default 16 MiB) charged separately for retained names
- * (`retain`/`release`) and decoded records (`holdRecord`). Exceeding either fails the
- * operation; an optional `onNamePressure` scope may drop optional names first.
- */
-export class WorkingBudget {
-  private names = 0;
-  private records = 0;
-  private peak = 0;
-  private releaseOptionalNames?: () => void;
-
-  constructor(readonly limit = 16 * 1024 * 1024) {
-    if (!Number.isSafeInteger(limit) || limit < 1) {
-      throw new Error('Invalid working budget.');
-    }
-  }
-
-  retain(bytes: number): void {
-    if (this.tryRetainNames(bytes)) {
-      return;
-    }
-    this.releaseOptionalNames?.();
-    if (!this.tryRetainNames(bytes)) {
-      throw new Error('Active metadata/name working budget exceeded.');
-    }
-  }
-
-  tryRetainNames(bytes: number): boolean {
-    if (this.names + bytes > this.limit) {
-      return false;
-    }
-    this.names += bytes;
-    this.peak = Math.max(this.peak, this.retained);
-    return true;
-  }
-
-  onNamePressure(release: () => void): () => void {
-    if (this.releaseOptionalNames) {
-      throw new Error('Optional name scope already active.');
-    }
-    this.releaseOptionalNames = release;
-    return () => {
-      if (this.releaseOptionalNames === release) {
-        this.releaseOptionalNames = undefined;
-      }
-    };
-  }
-
-  release(bytes: number): void {
-    this.names -= bytes;
-    if (this.names < 0) {
-      throw new Error('Invalid budget release.');
-    }
-  }
-
-  holdRecord(bytes: number): () => void {
-    const charge = decodedRecordCharge(bytes);
-    if (this.records + charge > this.limit) {
-      throw new Error('Active decoded-record working budget exceeded.');
-    }
-    this.records += charge;
-    this.peak = Math.max(this.peak, this.retained);
-    let held = true;
-    return () => {
-      if (held) {
-        this.records -= charge;
-        held = false;
-      }
-    };
-  }
-
-  get peakRetained(): number {
-    return this.peak;
-  }
-
-  get retained(): number {
-    return this.names + this.records;
-  }
-}
-/** Canonical sibling order: UTF-8 byte comparison. */
-export function compareName(a: string, b: string): number {
-  return Buffer.compare(Buffer.from(a), Buffer.from(b));
-}
-/** Key under which two names collide on a case-insensitive (macOS, Windows) filesystem. */
-export function nativeAliasKey(name: string, platform = process.platform): string {
-  if (platform === 'darwin') {
-    return name.normalize('NFD').toUpperCase();
-  }
-  if (platform === 'win32') {
-    return name.toUpperCase();
-  }
-  return name;
-}
-export function parentPath(path: string): string {
-  const slash = path.lastIndexOf('/');
-  return slash < 0 ? '' : path.slice(0, slash);
-}
-export function baseName(path: string): string {
-  return path.slice(path.lastIndexOf('/') + 1);
-}
-export function joinPath(parent: string, name: string): string {
-  return parent ? parent + '/' + name : name;
-}
 interface Frame {
   path: string;
   phase: 'files' | 'directories';

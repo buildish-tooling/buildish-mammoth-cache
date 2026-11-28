@@ -17,12 +17,12 @@
 import { expect, it } from 'vitest';
 import {
   LocalCodec,
-  nativeIdentitySchema,
   nativePathSchema,
   policyId,
 } from '../../../src/cache/streaming/store/local-schema';
 import { rawSha, type Value } from '../../../src/cache/streaming/codec/encoding';
 import { localFixtures, localOptions, native, h } from './local-fixtures';
+import { nativeIdentitySchema } from '../../../src/cache/streaming/codec/schema';
 it('matches canonical local identity bytes without losing native precision', () => {
   const f = localFixtures(),
     literal =

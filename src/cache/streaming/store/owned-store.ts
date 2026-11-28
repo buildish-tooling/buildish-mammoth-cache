@@ -50,7 +50,7 @@ import {
   type Failpoint,
   type NativeIdentity,
 } from '../native/native';
-import { ownedReferenceSchema, nativeIdentitySchema, type LocalCodec } from './local-schema';
+import { ownedReferenceSchema, type LocalCodec } from './local-schema';
 import {
   decodeRecord,
   decodeRecords,
@@ -60,8 +60,7 @@ import {
   add,
   type Value,
 } from '../codec/encoding';
-import { shaSchema } from '../codec/schema';
-import type { WorkingBudget } from './tree-state';
+import { shaSchema, nativeIdentitySchema } from '../codec/schema';
 import { BufferedWriter } from './buffered-writer';
 import { abortableValues, withAbort } from '../native/abort';
 import {
@@ -73,6 +72,7 @@ import {
   type LocalStreamOptions,
   type LocalStreamSeal,
 } from './local-stream';
+import type { WorkingBudget } from '../codec/working-budget';
 
 export type Reference = ['ref', string, string, number, string];
 

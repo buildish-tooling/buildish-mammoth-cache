@@ -18,7 +18,7 @@
 
 import type { FileHandle } from 'node:fs/promises';
 import { add } from '../codec/encoding';
-import type { WorkingBudget } from './tree-state';
+import type { WorkingBudget } from '../codec/working-budget';
 
 // Private fixed-size write buffer. Ownership never escapes the operation's budget.
 export class BufferedWriter {

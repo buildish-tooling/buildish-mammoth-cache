@@ -45,17 +45,17 @@ import {
 import {
   compareMembership,
   countInto,
-  joinPath,
   newCounts,
   normalizeMode,
   recognizedRoot,
   isWorkspaceRoot,
   TreeState,
   UnitProjection,
-  type WorkingBudget,
 } from '../store/tree-state';
 import type { WorkerTarHeader } from './worker-transport';
 import { withAbort } from '../native/abort';
+import { joinPath } from '../codec/paths';
+import type { WorkingBudget } from '../codec/working-budget';
 
 // Protocol: docs/dev/cache-protocol.md#usage-validation
 export type Membership = readonly ['member', 'file' | 'unit', string];

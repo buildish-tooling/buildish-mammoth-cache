@@ -40,8 +40,9 @@ import {
 import { metadataBaseObjectPaths } from './metadata-base-source';
 import { encodeRecord } from '../codec/encoding';
 import { sameNative, sameObject, sameRename, type NativeIdentity } from '../native/native';
-import { joinPath, parentPath, compareMembership } from '../store/tree-state';
+import { compareMembership } from '../store/tree-state';
 import { RecoveryGroups, type ObjectRef, type GenerationEntry } from '../codec/native-records';
+import { joinPath, parentPath } from '../codec/paths';
 
 export type MetadataPublicationChoice =
   readonly ['new', string] | readonly ['empty', string] | readonly ['reuse', string, ObjectRef];

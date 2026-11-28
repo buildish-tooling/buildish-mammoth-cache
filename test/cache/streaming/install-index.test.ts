@@ -26,10 +26,10 @@ import {
 } from '../../../src/cache/streaming/install/install-index';
 import { installCurrentRows } from '../../../src/cache/streaming/install/install-current';
 import { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import { localFixtures, directory, native } from './local-fixtures';
 import type { LocalRow } from '../../../src/cache/streaming/store/local-stream';
 import { encodeRecord, type Value } from '../../../src/cache/streaming/codec/encoding';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 const roots: string[] = [];
 afterEach(async () => {
   for (const root of roots.splice(0)) {

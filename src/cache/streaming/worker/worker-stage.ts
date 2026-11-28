@@ -34,9 +34,10 @@ import {
 } from '../native/native';
 import type { OwnedStore } from '../store/owned-store';
 import { retireOwnedDirectory } from '../store/owned-retirement';
-import { joinPath, parentPath, type WorkingBudget } from '../store/tree-state';
 import { WorkerSpool } from './worker-spool';
 import type { WorkerFile } from './worker-codec';
+import { joinPath, parentPath } from '../codec/paths';
+import type { WorkingBudget } from '../codec/working-budget';
 
 interface Frame {
   path: string;

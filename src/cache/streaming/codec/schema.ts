@@ -106,3 +106,30 @@ export const portableSchema = z.tuple([
 export function unique<T>(values: readonly T[]): boolean {
   return new Set(values).size === values.length;
 }
+
+// Protocol: docs/dev/cache-lifecycle-protocol.md#native-identity-and-evidence
+/**
+ * `['native', 1, type, device, fileId, size, mode, atimeNs, mtimeNs, ctimeNs, birthtimeNs | null]`:
+ * the filesystem identity of one file or directory (see `native/native.ts`).
+ */
+export const decimalSchema = z.string().regex(/^(?:0|[1-9][0-9]*)$/);
+export const nanosecondSchema = z.string().regex(/^(?:0|-?[1-9][0-9]*)$/);
+export const nativeIdentitySchema = z.tuple([
+  z.literal('native'),
+  z.literal(1),
+  z.enum(['file', 'directory']),
+  decimalSchema,
+  decimalSchema,
+  decimalSchema,
+  uintSchema,
+  nanosecondSchema,
+  nanosecondSchema,
+  nanosecondSchema,
+  nanosecondSchema.nullable(),
+]);
+
+export const roleSchema = z.enum(['standalone', 'distributed-worker', 'distributed-aggregator']);
+export const accessSchema = z.enum(['writable', 'read-only']);
+export type Role = z.infer<typeof roleSchema>;
+
+export type Access = z.infer<typeof accessSchema>;

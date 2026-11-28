@@ -32,18 +32,15 @@ import {
   type ObservedDirectory,
   type ObservedFile,
 } from '../observation/observation-index';
-import {
-  isWorkspaceScaffolding,
-  baseName,
-  normalizeMode,
-  type WorkingBudget,
-} from '../store/tree-state';
+import { isWorkspaceScaffolding, normalizeMode } from '../store/tree-state';
 import { unitSchema, type Unit } from '../codec/schema';
 import { isCacheMetadataPath } from '../../metadata-paths';
 import { isMavenTransientFile } from '../../maven-repository';
 import { WorkerSpool } from './worker-spool';
 import type { WorkerEvent } from './worker-codec';
 import type { WorkerSweepEvidence } from './worker-state';
+import { baseName } from '../codec/paths';
+import type { WorkingBudget } from '../codec/working-budget';
 
 export interface WorkerSourceView {
   readonly survivors: GcSurvivorOwner;

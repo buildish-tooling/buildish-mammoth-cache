@@ -37,15 +37,10 @@ import { isOverlayWhiteout, withinOverlay, type OverlayCapture } from '../overla
 import { isMavenTransientFile } from '../../maven-repository';
 import { workspaceKind } from '../../immutable-workspaces';
 import { UnitMarkers } from '../codec/unit-markers';
-import {
-  baseName,
-  parentPath,
-  compareMembership,
-  isWorkspaceRoot,
-  isWorkspaceScaffolding,
-} from '../store/tree-state';
+import { compareMembership, isWorkspaceRoot, isWorkspaceScaffolding } from '../store/tree-state';
 import { settleNativeCleanup, type NativeOperationOptions } from '../native/native-operation';
 import type { Unit } from '../codec/schema';
+import { baseName, parentPath } from '../codec/paths';
 
 type Activity = 'none' | 'used' | 'upsert';
 

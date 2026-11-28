@@ -27,10 +27,10 @@ import {
   type LocalStreamSeal,
   localPurposes,
 } from '../../../src/cache/streaming/store/local-stream';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import { encodeRecord, rawSha, type Value } from '../../../src/cache/streaming/codec/encoding';
 import { resolveModel, invocationId } from '../../../src/cache/streaming/codec/model';
 import { localFixtures, localOptions, native, directory, h, nonce } from './local-fixtures';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 function hash(domain: string, rows: Value[]): string {
   const hash = createHash('sha256').update('mammoth:' + domain + ':1\0');
   for (const row of rows) {

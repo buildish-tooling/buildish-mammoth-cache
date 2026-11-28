@@ -24,8 +24,8 @@ import { constants } from 'node:fs';
 import { lstat, open } from 'node:fs/promises';
 import { abortableValues } from './abort';
 import { nativeIdentity, sameNative, type NativeIdentity, type NativeRoot } from './native';
-import { parentPath } from '../store/tree-state';
 import { add } from '../codec/encoding';
+import { parentPath } from '../codec/paths';
 /** Guarded forward reads under one operation’s original native hierarchy. */
 export class NativeReadPhase {
   private readonly stack: string[] = [];

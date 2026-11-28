@@ -33,9 +33,9 @@ import {
   uintSchema,
   positiveSchema,
   nameSchema,
+  nativeIdentitySchema,
 } from '../codec/schema';
 import {
-  nativeIdentitySchema,
   nativePathSchema,
   policySchema,
   type LocalOptions,

@@ -28,13 +28,13 @@ import path from 'node:path';
 import type { OwnedStore, Reference } from '../../cache/streaming/store/owned-store';
 import { H, tuple } from '../../cache/streaming/codec/encoding';
 import { sameNative } from '../../cache/streaming/native/native';
-import type { WorkingBudget } from '../../cache/streaming/store/tree-state';
 import { readLocalStream } from '../../cache/streaming/store/local-stream';
 import { inspectGradleDaemons } from './process-inspection';
 import { stopGradleInstallation } from './stop-client';
 import type { ConsumerWindowInput } from '../lifecycle-types';
 import type { GradleConsumerDependencies } from './lifecycle';
 import { registrationDirectory, registrationFailure } from './registrations';
+import type { WorkingBudget } from '../../cache/streaming/codec/working-budget';
 
 // Protocol: docs/dev/cache-lifecycle-protocol.md#gradle-installation-registration.
 async function sealInstallations(

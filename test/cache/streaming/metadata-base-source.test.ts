@@ -206,7 +206,7 @@ it.each(['tree', 'missing', 'hardlink', 'reserved', 'wrong-owner', 'budget'])(
           f.reference,
           {
             budget: new (
-              await import('../../../src/cache/streaming/store/tree-state')
+              await import('../../../src/cache/streaming/codec/working-budget')
             ).WorkingBudget(1),
           },
           async () => {},

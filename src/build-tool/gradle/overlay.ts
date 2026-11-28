@@ -25,11 +25,14 @@ import { opendir } from 'node:fs/promises';
 import { workspaceRoot } from '../../cache/immutable-workspaces';
 import type { OwnedStore } from '../../cache/streaming/store/owned-store';
 import { ownsLocalSnapshot } from '../../cache/streaming/codec/model';
-import { directoryBreadthError, type WorkingBudget } from '../../cache/streaming/store/tree-state';
 import { missing } from '../../cache/streaming/native/native';
 import type { Overlay, OverlayCapture } from '../../cache/streaming/overlay/overlay';
 import { gradleDependencySources, gradleLayerCandidate, GRADLE_MODULES } from './dependency-layer';
 import type { OverlayPolicy } from '../lifecycle-types';
+import {
+  directoryBreadthError,
+  type WorkingBudget,
+} from '../../cache/streaming/codec/working-budget';
 
 function gradleOverlayCandidate(store: OwnedStore): boolean {
   const options = store.codec.options;

@@ -20,7 +20,7 @@ import { execFileSync } from 'node:child_process';
 import { build } from 'esbuild';
 import { beforeAll, afterAll, expect, it } from 'vitest';
 import { OpenedInvocation } from '../../../src/cache/streaming/lifecycle/invocation';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 let directory: string, bundle: string;
 const roots: string[] = [];
 beforeAll(async () => {

@@ -35,10 +35,10 @@ import {
   type RecordFrame,
 } from '../codec/encoding';
 import { BufferedWriter } from '../store/buffered-writer';
-import { parentPath, decodedRecordCharge } from '../store/tree-state';
 import { nativeIdentity, sameNative, sameObject, type NativeIdentity } from '../native/native';
 import type { OwnedStore } from '../store/owned-store';
-import type { WorkingBudget } from '../store/tree-state';
+import { parentPath } from '../codec/paths';
+import { decodedRecordCharge, type WorkingBudget } from '../codec/working-budget';
 
 export interface ScratchWork {
   reads: number;

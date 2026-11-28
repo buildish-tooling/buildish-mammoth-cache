@@ -33,8 +33,7 @@ import { constants, type BigIntStats } from 'node:fs';
 import { lstat, mkdir, open, realpath, rename, type FileHandle } from 'node:fs/promises';
 import nodePath from 'node:path';
 import type { z } from 'zod';
-import type { nativeIdentitySchema } from '../store/local-schema';
-import { relativePathSchema } from '../codec/schema';
+import { relativePathSchema, type nativeIdentitySchema } from '../codec/schema';
 import { add } from '../codec/encoding';
 
 // Protocol: docs/dev/cache-lifecycle-protocol.md#native-identity-and-evidence

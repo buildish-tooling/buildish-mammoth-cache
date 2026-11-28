@@ -20,7 +20,8 @@ import { ObservationIndex } from './observation-index';
 import { equal, type Value } from '../codec/encoding';
 import { isCacheMetadataPath } from '../../metadata-paths';
 import { isMavenTransientFile } from '../../maven-repository';
-import { isWorkspaceScaffolding, parentPath } from '../store/tree-state';
+import { isWorkspaceScaffolding } from '../store/tree-state';
+import { parentPath } from '../codec/paths';
 
 interface Member {
   row: Value;

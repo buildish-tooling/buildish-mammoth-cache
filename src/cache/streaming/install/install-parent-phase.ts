@@ -23,11 +23,11 @@ import { lstat, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { nativeIdentity, sameNative, missing, type NativeIdentity } from '../native/native';
 import { sameDirectoryObject } from './install-member';
-import { shaSchema } from '../codec/schema';
-import { nativeIdentitySchema } from '../store/local-schema';
+import { shaSchema, nativeIdentitySchema } from '../codec/schema';
 import { encodeRecord, decodeRecord, add } from '../codec/encoding';
 import type { OwnedStore } from '../store/owned-store';
-import { parentPath, type WorkingBudget } from '../store/tree-state';
+import { parentPath } from '../codec/paths';
+import type { WorkingBudget } from '../codec/working-budget';
 
 // Process-local mutable directory facts. Only popped dirty frames are spooled;
 // these are same-process mutation bookkeeping, never restart authority.

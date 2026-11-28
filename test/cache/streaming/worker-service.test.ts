@@ -47,7 +47,6 @@ import { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
 import { LocalCodec } from '../../../src/cache/streaming/store/local-schema';
 import { invocationId, resolveModel } from '../../../src/cache/streaming/codec/model';
 import { mergeWorkerArchives } from '../../../src/cache/streaming/worker/worker-merge';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import { localFixtures } from './local-fixtures';
 import { tuple } from '../../../src/cache/streaming/codec/encoding';
 import { initializeCompleteFixture } from './worker-complete-fixtures';
@@ -61,6 +60,7 @@ import {
   freezeRetainedSources,
   cleanupSourceFixtures,
 } from './worker-source-fixtures';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 const roots: string[] = [],
   downloads: DownloadedWorkerArchive[] = [],
   merges: Awaited<ReturnType<typeof mergeWorkerArchives>>[] = [];

@@ -22,11 +22,7 @@
 
 import { timed, type TimingOptions } from '../../../util/timing';
 import type { OwnedStore, Reference } from '../store/owned-store';
-import {
-  DirectoryBreadthError,
-  TreeTopologyConflict,
-  type WorkingBudget,
-} from '../store/tree-state';
+import { TreeTopologyConflict } from '../store/tree-state';
 import { add, equal, tuple } from '../codec/encoding';
 import { ordinaryOrder } from '../codec/reduction';
 import { claimCompletedWorkerInputs, type WorkerMergeResult } from './worker-merge';
@@ -40,6 +36,7 @@ import {
 import { freezeMetadataInstallPlan } from '../install/install-plan';
 import { executeInstall } from '../install/install-execute';
 import type { PublisherSweep } from '../lifecycle/lifecycle-handoff';
+import { DirectoryBreadthError, type WorkingBudget } from '../codec/working-budget';
 
 export interface AcceptedWorkerMerge {
   dispose(): Promise<void>;

@@ -22,8 +22,9 @@
 
 import { z } from 'zod';
 import { cacheInvocationSeedPrefix } from '../../metadata-paths';
-import { nativeIdentitySchema, ownedPathSchema } from '../store/local-schema';
+import { ownedPathSchema } from '../store/local-schema';
 import { keySchema } from '../codec/native-records';
+import { nativeIdentitySchema } from '../codec/schema';
 
 export function dependencyLayerSchema(invocation: string) {
   const prefix = cacheInvocationSeedPrefix(invocation);

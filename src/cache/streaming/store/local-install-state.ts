@@ -25,11 +25,11 @@ import { filePathSchema, unitKindSchema } from '../codec/schema';
 import { semanticUnitSchema, type LocalSchemas } from './local-schema';
 import {
   compareMembership,
-  parentPath,
   recognizedRoot,
   validateUnit,
   isWorkspaceScaffolding,
 } from './tree-state';
+import { parentPath } from '../codec/paths';
 export type InstallKind = (row: Value) => 'file' | 'directory';
 
 const installDescriptor = z.union([

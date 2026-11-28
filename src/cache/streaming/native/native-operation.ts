@@ -17,8 +17,7 @@
 /** Options shared by native operations: working budget, cancellation, directory bound. */
 
 import type { TimingOptions } from '../../../util/timing';
-
-import type { WorkingBudget } from '../store/tree-state';
+import type { WorkingBudget } from '../codec/working-budget';
 
 export interface NativeOperationOptions extends TimingOptions {
   readonly budget: WorkingBudget;

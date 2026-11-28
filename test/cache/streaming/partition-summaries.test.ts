@@ -22,12 +22,12 @@ import type * as glob from '../../../src/cache/glob';
 import * as localStream from '../../../src/cache/streaming/store/local-stream';
 import * as fs from 'node:fs/promises';
 import { resolveModel } from '../../../src/cache/streaming/codec/model';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import { captureFixtureObservations as captureObservations } from './observation-fixtures';
 import { executeFixtureGc as executeGc } from './observation-fixtures';
 import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata/metadata-publication-source';
 import { publishMetadataBase } from '../../../src/cache/streaming/metadata/metadata-publication';
 import { observationFixture } from './observation-fixtures';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 const counts = vi.hoisted(() => ({ listings: 0, stats: 0 }));
 vi.mock('node:fs/promises', async (original) => {
   const actual = await original<typeof Fs>();

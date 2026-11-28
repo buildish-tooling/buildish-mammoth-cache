@@ -22,7 +22,7 @@
 import type { HostReporter, ReportSink } from '../../../host/types';
 import type { ResolvedModel, Partition } from '../codec/model';
 import type { NativeChild } from '../native/native-walk';
-import { WorkingBudget } from '../store/tree-state';
+import { WorkingBudget } from '../codec/working-budget';
 
 type Action = 'new' | 'reuse' | 'empty';
 

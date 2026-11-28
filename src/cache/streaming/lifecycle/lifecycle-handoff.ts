@@ -29,16 +29,11 @@
 
 import { cacheInvocationSnapshotPrefix } from '../../metadata-paths';
 import { z } from 'zod';
-import {
-  nativeIdentitySchema,
-  ownedPathSchema,
-  type LocalCodec,
-  type Policy,
-} from '../store/local-schema';
+import { ownedPathSchema, type LocalCodec, type Policy } from '../store/local-schema';
 import { dependencyLayerSchema } from './dependency-layer-descriptor';
 import type { BuildToolLifecycle } from '../../../build-tool/lifecycle-types';
 import { overlaySchema, publisherOverlayAllowed } from '../overlay/overlay';
-import { nameSchema, positiveSchema, uintSchema } from '../codec/schema';
+import { nameSchema, positiveSchema, uintSchema, nativeIdentitySchema } from '../codec/schema';
 import { objectRefSchema, keySchema } from '../codec/native-records';
 import {
   pinnedPartitionMetadataSchema,

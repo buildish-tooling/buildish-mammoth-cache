@@ -21,8 +21,8 @@ import {
 import { MetadataInstallContext } from '../../../src/cache/streaming/metadata/metadata-install-context';
 import { freezeMetadataInstallPlan } from '../../../src/cache/streaming/install/install-plan';
 import type { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
-import type { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import type { ObjectRef, GenerationEntry } from '../../../src/cache/streaming/codec/native-records';
+import type { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 export {
   assertFrozenInstall,
   type FrozenInstall,

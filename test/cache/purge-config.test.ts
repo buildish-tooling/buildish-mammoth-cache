@@ -21,9 +21,9 @@ import { createCachePartitions } from '../../src/cache/model';
 import { resolveCacheModel, resolveModel } from '../../src/cache/streaming/codec/model';
 import { LocalCodec } from '../../src/cache/streaming/store/local-schema';
 import { writeLocalStream, readLocalStream } from '../../src/cache/streaming/store/local-stream';
-import { WorkingBudget } from '../../src/cache/streaming/store/tree-state';
 import { rawSha, type Value } from '../../src/cache/streaming/codec/encoding';
 import { localOptions } from './streaming/local-fixtures';
+import { WorkingBudget } from '../../src/cache/streaming/codec/working-budget';
 
 const preset = {
   id: 'data',

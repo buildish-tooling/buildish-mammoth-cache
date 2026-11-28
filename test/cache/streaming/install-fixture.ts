@@ -24,7 +24,6 @@ import {
   invocationId,
   type ResolvedModel,
 } from '../../../src/cache/streaming/codec/model';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import { createMetadataDescriptor } from '../../../src/cache/streaming/metadata/metadata-base-records';
 import { randomUUID } from 'node:crypto';
 import type { ObjectRef } from '../../../src/cache/streaming/codec/native-records';
@@ -32,6 +31,7 @@ import { closeFixtureInstallPlans } from './install-plan-fixture';
 import { localFixtures, localOptions, nonce } from './local-fixtures';
 import type { Failpoint } from '../../../src/cache/streaming/native/native';
 import type { Context } from '../../../src/cache/streaming/codec/schema';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 export async function installFixture(
   tool: 'gradle' | 'maven' = 'gradle',
   configuration: {

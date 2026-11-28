@@ -27,13 +27,7 @@ import { contextSchema, nameSchema, unitSchema, type Context } from '../codec/sc
 import { add, tuple, type Value } from '../codec/encoding';
 import type { OwnedStore } from '../store/owned-store';
 import { ordinaryOrder, reduceOrdinary, type Candidate } from '../codec/reduction';
-import {
-  baseName,
-  compareName,
-  joinPath,
-  normalizeMode,
-  type WorkingBudget,
-} from '../store/tree-state';
+import { normalizeMode } from '../store/tree-state';
 import { globalChannelKey, type WorkerSummary, type WorkerSweepEvidence } from './worker-state';
 import { DiskMembership } from './worker-spool';
 import { WorkerFrontier, type FrontierItem } from './worker-frontier';
@@ -50,6 +44,8 @@ export interface WorkerMergeInput {
 }
 
 import { MetadataSnapshot } from '../metadata/metadata-snapshot';
+import { baseName, compareName, joinPath } from '../codec/paths';
+import type { WorkingBudget } from '../codec/working-budget';
 export interface WorkerSnapshotRequirement {
   readonly partition: string;
   readonly job: string;

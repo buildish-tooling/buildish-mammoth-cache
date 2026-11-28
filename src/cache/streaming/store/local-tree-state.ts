@@ -33,15 +33,13 @@ import {
 import {
   isWorkspaceScaffolding,
   TreeState,
-  type WorkingBudget,
-  compareName,
-  baseName,
-  joinPath,
   recognizedRoot,
   isWorkspaceRoot,
   validateUnit,
 } from './tree-state';
 import type { LocalSchemas } from './local-schema';
+import type { WorkingBudget } from '../codec/working-budget';
+import { compareName, baseName, joinPath } from '../codec/paths';
 
 const closeDirectory = z.tuple([z.literal('dir-close'), pathSchema]);
 const closeObservationUnit = z.tuple([

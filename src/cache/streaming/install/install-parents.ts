@@ -23,11 +23,10 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { randomUUID, createHash } from 'node:crypto';
 import { decodeRecord, encodeRecord, add, type Value } from '../codec/encoding';
 import { retireOwnedDirectory } from '../store/owned-retirement';
-import { nativeIdentitySchema } from '../store/local-schema';
 import type { OwnedStore } from '../store/owned-store';
 import type { NativeIdentity } from '../native/native';
-import type { WorkingBudget } from '../store/tree-state';
-import { filePathSchema } from '../codec/schema';
+import { filePathSchema, nativeIdentitySchema } from '../codec/schema';
+import type { WorkingBudget } from '../codec/working-budget';
 
 // Protocol: docs/dev/cache-lifecycle-protocol.md#install-batches-and-recovery.
 // This unpublished per-directory ledger is separate from flat EMPTY native objects.

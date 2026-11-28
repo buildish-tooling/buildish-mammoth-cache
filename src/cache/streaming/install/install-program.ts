@@ -25,7 +25,7 @@ import { InstallScratch } from './install-scratch';
 import type { InstallAdmission } from './install-admission';
 import type { OwnedStore, Reference } from '../store/owned-store';
 import type { MetadataInstallContext } from '../metadata/metadata-install-context';
-import type { WorkingBudget } from '../store/tree-state';
+import type { WorkingBudget } from '../codec/working-budget';
 
 export type InstallBatch = readonly ['batch', number, number];
 

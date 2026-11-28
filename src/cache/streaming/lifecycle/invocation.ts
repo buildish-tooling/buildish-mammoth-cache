@@ -33,7 +33,6 @@ import { OwnedStore, locatorSchema, readFixedMetadata as fixed } from '../store/
 import {
   LocalCodec,
   nativePathSchema,
-  nativeIdentitySchema,
   ownedReferenceSchema,
   policySchema,
 } from '../store/local-schema';
@@ -44,12 +43,13 @@ import {
   positiveSchema,
   textSchema,
   type Context,
+  nativeIdentitySchema,
 } from '../codec/schema';
 import { invocationId } from '../codec/model';
 import { streamingFamilyId } from '../codec/profiles';
 import { H, tuple, decodeRecord, encodeRecord, equal, rawSha } from '../codec/encoding';
 import { readModelStream } from '../store/local-stream';
-import type { WorkingBudget } from '../store/tree-state';
+import type { WorkingBudget } from '../codec/working-budget';
 
 // Protocol: docs/dev/cache-lifecycle-protocol.md#ci-invocation-anchor-and-cold-reopening.
 const anchorFields = [

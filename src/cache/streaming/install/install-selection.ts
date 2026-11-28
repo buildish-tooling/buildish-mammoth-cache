@@ -19,7 +19,6 @@
  * `Selection` candidates (operation or branch) per path, with complete units kept whole.
  */
 
-import { directoryBreadthError } from '../store/tree-state';
 import { workspaceRoot, workspaceKind } from '../../immutable-workspaces';
 import type { Value } from '../codec/encoding';
 import type { ResolvedModel } from '../codec/model';
@@ -32,7 +31,8 @@ import {
   partitionBit,
   type IndexedNode,
 } from './install-index';
-import { compareName } from '../store/tree-state';
+import { directoryBreadthError } from '../codec/working-budget';
+import { compareName } from '../codec/paths';
 
 export type InstallUnit = readonly [string, string, string];
 

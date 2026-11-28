@@ -20,9 +20,9 @@ import { afterEach, expect, it } from 'vitest';
 import { installCurrentRows } from '../../../src/cache/streaming/install/install-current';
 import { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
 import { walkWork } from '../../../src/cache/streaming/native/native-walk';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import { type Value } from '../../../src/cache/streaming/codec/encoding';
 import { localFixtures } from './local-fixtures';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 const roots: string[] = [];
 afterEach(async () => {
   for (const root of roots.splice(0)) {

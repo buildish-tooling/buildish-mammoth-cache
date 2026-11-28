@@ -45,10 +45,10 @@ import {
   sameObject,
   type NativeIdentity,
 } from '../native/native';
-import { parentPath, joinPath } from '../store/tree-state';
 import { handoffSchemas, type SnapshotDescriptor } from '../lifecycle/lifecycle-handoff';
 import { retireOwnedDirectory } from '../store/owned-retirement';
 import { add, type Value } from '../codec/encoding';
+import { parentPath, joinPath } from '../codec/paths';
 
 const snapshots = new WeakSet<MetadataSnapshot>();
 /** Independent payload and its actual producer index; persisted descriptors are data only. */

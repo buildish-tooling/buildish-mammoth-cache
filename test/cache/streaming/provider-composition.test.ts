@@ -64,7 +64,6 @@ import {
   INIT_SCRIPT_FILE_NAME,
   SERVICE_PLUGIN_FILE_NAME,
 } from '../../../src/build-tool/gradle/build-result-capture-scripts';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import { JOB_PREPARE_FAILED_STATE } from '../../../src/guard/job-single-run';
 import { createTestRuntimeHost } from '../../support/github-test-runtime';
 import { fixtureCi } from '../../support/ci-fixture';
@@ -73,6 +72,7 @@ import { normalizeSharedActionConfig } from '../../../src/config/normalize';
 import { nativeCacheBackend, cleanupBaseFixtures } from './base-fixtures';
 import { memoryArtifacts } from './memory-artifact-fixture';
 import type { BuildToolAdapter } from '../../../src/build-tool/types';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 const roots: string[] = [],
   budgets: WorkingBudget[] = [];
 afterEach(async () => {

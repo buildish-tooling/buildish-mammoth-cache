@@ -41,14 +41,8 @@ import {
   type NativeRoot,
 } from './native';
 import { componentSchema, filePathSchema, pathSchema, relativePathSchema } from '../codec/schema';
-import {
-  directoryBreadthError,
-  compareName,
-  joinPath,
-  parentPath,
-  baseName,
-  type WorkingBudget,
-} from '../store/tree-state';
+import { directoryBreadthError, type WorkingBudget } from '../codec/working-budget';
+import { compareName, joinPath, parentPath, baseName } from '../codec/paths';
 
 /** A child reported through `inspectChild` / `protected-child`, before any descent. */
 export interface NativeChild {

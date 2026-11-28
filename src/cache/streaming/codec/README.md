@@ -23,12 +23,14 @@ Nothing here touches the filesystem.
 | File                                     | Purpose                                                                                                                         |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | [`encoding.ts`](encoding.ts)             | Canonical `Value` encoding, bounded NDJSON records, domain-separated digests (`H`, `Digest`).                                   |
-| [`schema.ts`](schema.ts)                 | Scalar and small-tuple schemas: names, digests, paths, modes, `Context`, units.                                                 |
+| [`schema.ts`](schema.ts)                 | Scalar and small-tuple schemas: names, digests, paths, modes, `Context`, role/access, native identity, units.                   |
 | [`model.ts`](model.ts)                   | Resolved cache model: model and family ids, partition ownership, purge claims, admission scopes, invocation/writer/lineage ids. |
+| [`paths.ts`](paths.ts)                   | Cache-relative path helpers (`parentPath`, `joinPath`, `baseName`), byte-order `compareName`, case-insensitive alias keys.      |
 | [`native-records.ts`](native-records.ts) | Object identities, immutable cache keys, generation entries, recovery groups.                                                   |
 | [`profiles.ts`](profiles.ts)             | Protocol profile names folded into the family id.                                                                               |
 | [`reduction.ts`](reduction.ts)           | Ordinary-file winner selection across worker contributions.                                                                     |
 | [`unit-markers.ts`](unit-markers.ts)     | Required markers that make a Gradle workspace a complete unit.                                                                  |
+| [`working-budget.ts`](working-budget.ts) | `WorkingBudget` (per-operation name and decoded-record memory bound) and the directory-breadth error.                           |
 
 ## Invariants
 

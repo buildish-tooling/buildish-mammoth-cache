@@ -24,7 +24,8 @@ import type { AdmissionScope, ResolvedModel } from '../codec/model';
 import { nativeIdentity, sameNative, type NativeRoot } from '../native/native';
 import { type WalkOptions, walkWork } from '../native/native-walk';
 import { componentSchema, pathSchema } from '../codec/schema';
-import { directoryBreadthError, joinPath } from '../store/tree-state';
+import { directoryBreadthError } from '../codec/working-budget';
+import { joinPath } from '../codec/paths';
 
 const remedy =
   'Run Mammoth before the build tool and other cache restores. ' +

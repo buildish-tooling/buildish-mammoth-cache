@@ -26,7 +26,6 @@
  */
 
 import type { OwnedStore, Reference } from '../cache/streaming/store/owned-store';
-import type { WorkingBudget } from '../cache/streaming/store/tree-state';
 import type { Context } from '../cache/streaming/codec/schema';
 import type { CiJobContext } from '../ci';
 import type { DependencyLayer } from '../cache/streaming/lifecycle/dependency-layer-descriptor';
@@ -36,6 +35,7 @@ import type { Overlay, OverlayCapture } from '../cache/streaming/overlay/overlay
 import type { HandoffEntry } from '../cache/streaming/lifecycle/lifecycle-handoff';
 import type { LocalOptions } from '../cache/streaming/store/local-schema';
 import type { ResolvedModel } from '../cache/streaming/codec/model';
+import type { WorkingBudget } from '../cache/streaming/codec/working-budget';
 
 /** Prepare-time facts that decide whether a layer may be offered. */
 export interface LayerInputs {

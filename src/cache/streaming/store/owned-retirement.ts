@@ -28,7 +28,7 @@ import { nativeIdentity, sameNative, sameObject, type NativeIdentity } from '../
 import { sameDirectoryObject } from '../install/install-member';
 import type { OwnedStore } from './owned-store';
 import { relativePathSchema } from '../codec/schema';
-import { WorkingBudget } from './tree-state';
+import { WorkingBudget } from '../codec/working-budget';
 
 // Protocol: docs/dev/cache-lifecycle-protocol.md#owned-metadata-retirement.
 /** Reserved disposable containers only; never a live managed payload/backup root. */

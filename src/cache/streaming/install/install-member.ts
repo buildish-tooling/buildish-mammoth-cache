@@ -27,8 +27,9 @@ import {
 } from '../native/native';
 import { NativeReadPhase } from '../native/native-read-phase';
 import { walkNative } from '../native/native-walk';
-import { compareMembership, parentPath } from '../store/tree-state';
+import { compareMembership } from '../store/tree-state';
 import type { InstallReaders } from './install-program';
+import { parentPath } from '../codec/paths';
 
 /** Exact complete member, or a surviving subset during committed backup retirement. */
 export async function checkInstallMember(

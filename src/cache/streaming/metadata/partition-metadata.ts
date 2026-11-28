@@ -25,7 +25,6 @@
 import { z } from 'zod';
 import { workspaceKind } from '../../immutable-workspaces';
 import { add, decodeRecord, Digest, encodeRecord, equal } from '../codec/encoding';
-import { nativeIdentitySchema } from '../store/local-schema';
 import type { NativeIdentity } from '../native/native';
 import type { ResolvedModel } from '../codec/model';
 import { objectRefSchema, type GenerationEntry } from '../codec/native-records';
@@ -38,15 +37,16 @@ import {
   shaSchema,
   uintSchema,
   type Unit,
+  nativeIdentitySchema,
 } from '../codec/schema';
 import {
   isWorkspaceRoot,
   isWorkspaceScaffolding,
   recognizedRoot,
   TreeState,
-  type WorkingBudget,
 } from '../store/tree-state';
 import { UnitMarkers } from '../codec/unit-markers';
+import type { WorkingBudget } from '../codec/working-budget';
 
 // Operation-local rows. Full identities retain original activity clocks for GC;
 // semantic summaries below exclude those clocks. These rows never enter a base archive/handoff.

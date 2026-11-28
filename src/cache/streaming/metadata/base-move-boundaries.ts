@@ -29,13 +29,8 @@ import {
   type NativeIdentity,
 } from '../native/native';
 import type { OwnedStore } from '../store/owned-store';
-import {
-  baseName,
-  joinPath,
-  nativeAliasKey,
-  parentPath,
-  type WorkingBudget,
-} from '../store/tree-state';
+import { baseName, joinPath, nativeAliasKey, parentPath } from '../codec/paths';
+import type { WorkingBudget } from '../codec/working-budget';
 
 type Child = { name: string; sources: bigint; directories: bigint; alias: boolean };
 

@@ -26,8 +26,8 @@ import { WorkerStage, type StagedPartition } from './worker-stage';
 import { walkNative } from '../native/native-walk';
 import { sameNative, sameRename, type NativeIdentity } from '../native/native';
 import { tuple, type Value } from '../codec/encoding';
-import type { WorkingBudget } from '../store/tree-state';
 import { assertCompletedWorkerInputs, type WorkerMergeResult } from './worker-merge';
+import type { WorkingBudget } from '../codec/working-budget';
 
 async function* workerNativeRows(
   store: OwnedStore,

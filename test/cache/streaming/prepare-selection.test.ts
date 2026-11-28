@@ -22,9 +22,9 @@ import {
   readLocalStream,
 } from '../../../src/cache/streaming/store/local-stream';
 import { handoffSchemas } from '../../../src/cache/streaming/lifecycle/lifecycle-handoff';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import { encodeRecord, rawSha, type Value } from '../../../src/cache/streaming/codec/encoding';
 import { localFixtures, directory } from './local-fixtures';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 function fixture() {
   const f = localFixtures(),
     budget = new WorkingBudget(),

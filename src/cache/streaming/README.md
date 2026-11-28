@@ -40,21 +40,21 @@ them:
 
 ## Layers
 
-Listed from foundation to feature. Imports are not strictly layered: for example
-`native/` uses `WorkingBudget` and path helpers from `store/tree-state.ts`, and
+Listed from foundation to feature. `codec/` and `native/` import nothing from the
+layers above them; higher up, imports are not strictly layered: for example
 `store/local-schema.ts` composes the `lifecycle/` document schemas.
 
-| Directory                      | Layer                                                                       |
-| ------------------------------ | --------------------------------------------------------------------------- |
-| [`codec/`](codec/)             | Canonical encoding, schemas, model and identities. No I/O.                  |
-| [`native/`](native/)           | Identity-checked filesystem access and walks.                               |
-| [`store/`](store/)             | Invocation-owned metadata: references, fixed state, local streams, budgets. |
-| [`lifecycle/`](lifecycle/)     | Anchor, bindings, `local-state` machine, handoff, exclusive window.         |
-| [`overlay/`](overlay/)         | Optional Linux OverlayFS capture.                                           |
-| [`metadata/`](metadata/)       | Base objects and generations: restore and publication.                      |
-| [`observation/`](observation/) | Post's single capture and dependency GC.                                    |
-| [`install/`](install/)         | Shared installer that changes the live tree.                                |
-| [`worker/`](worker/)           | Worker archives: upload, download, merge, acceptance.                       |
+| Directory                      | Layer                                                                             |
+| ------------------------------ | --------------------------------------------------------------------------------- |
+| [`codec/`](codec/)             | Canonical encoding, schemas, model, identities, budgets and path helpers. No I/O. |
+| [`native/`](native/)           | Identity-checked filesystem access and walks.                                     |
+| [`store/`](store/)             | Invocation-owned metadata: references, fixed state, local streams.                |
+| [`lifecycle/`](lifecycle/)     | Anchor, bindings, `local-state` machine, handoff, exclusive window.               |
+| [`overlay/`](overlay/)         | Optional Linux OverlayFS capture.                                                 |
+| [`metadata/`](metadata/)       | Base objects and generations: restore and publication.                            |
+| [`observation/`](observation/) | Post's single capture and dependency GC.                                          |
+| [`install/`](install/)         | Shared installer that changes the live tree.                                      |
+| [`worker/`](worker/)           | Worker archives: upload, download, merge, acceptance.                             |
 
 ## Cross-cutting conventions
 

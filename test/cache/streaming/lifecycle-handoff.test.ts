@@ -18,7 +18,6 @@ import { policySchema } from '../../../src/cache/streaming/store/local-schema';
 import { vectors } from './protocol-fixtures';
 import { localOptions } from './local-fixtures';
 import { LocalCodec } from '../../../src/cache/streaming/store/local-schema';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import { writeLocalStream, readLocalStream } from '../../../src/cache/streaming/store/local-stream';
 import { afterEach, expect, it } from 'vitest';
 import { installFixture } from './install-fixture';
@@ -35,6 +34,7 @@ import {
   emptyPartitionMetadata,
 } from '../../../src/cache/streaming/metadata/partition-metadata';
 import { encodeRecord, type Value } from '../../../src/cache/streaming/codec/encoding';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 const fixtures: Awaited<ReturnType<typeof installFixture>>[] = [];
 afterEach(async () => {
   for (const f of fixtures.splice(0)) {

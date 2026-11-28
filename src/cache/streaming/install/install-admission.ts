@@ -31,7 +31,8 @@ import { isCacheMetadataPath } from '../../metadata-paths';
 import { retireOwnedDirectory } from '../store/owned-retirement';
 import { assertFrozenInstall, takeInstallIndexes, type FrozenInstall } from './install-plan';
 import type { OwnedStore } from '../store/owned-store';
-import { parentPath, type WorkingBudget } from '../store/tree-state';
+import { parentPath } from '../codec/paths';
+import type { WorkingBudget } from '../codec/working-budget';
 
 /** Bounded parent-only lookup files; data rows remain solely in sealed plan/evidence. */
 export class AdmittedParents {

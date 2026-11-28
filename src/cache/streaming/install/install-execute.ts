@@ -31,9 +31,9 @@ import { InstallProgram, InstallReaders, type InstallBatch } from './install-pro
 import { InstallParentPhase } from './install-parent-phase';
 import { InstallScratch } from './install-scratch';
 import type { OwnedStore } from '../store/owned-store';
-import type { WorkingBudget } from '../store/tree-state';
 import { retireOwnedDirectory } from '../store/owned-retirement';
 import { retireBackup } from './install-retire';
+import type { WorkingBudget } from '../codec/working-budget';
 
 type InstallRow = ReturnType<OwnedStore['codec']['schemas']['rows']['install']['parse']>;
 

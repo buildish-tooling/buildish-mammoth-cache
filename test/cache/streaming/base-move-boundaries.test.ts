@@ -32,7 +32,7 @@ import { MetadataInstallContext } from '../../../src/cache/streaming/metadata/me
 import { freezeMetadataInstallPlan } from '../../../src/cache/streaming/install/install-plan';
 import { executeInstall } from '../../../src/cache/streaming/install/install-execute';
 import { BaseMoveBoundaries } from '../../../src/cache/streaming/metadata/base-move-boundaries';
-import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
+import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
 
 const fixtures: Awaited<ReturnType<typeof installFixture>>[] = [];
 const contexts: MetadataInstallContext[] = [];

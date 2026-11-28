@@ -25,10 +25,11 @@ import type { OwnedStore, Reference } from '../store/owned-store';
 import { Digest } from '../codec/encoding';
 import { InstallScratch } from '../install/install-scratch';
 import { tuple, equal, encodeRecord, add, type Value } from '../codec/encoding';
-import { isWorkspaceScaffolding, baseName, compareName, parentPath } from '../store/tree-state';
+import { isWorkspaceScaffolding } from '../store/tree-state';
 import { sameNative, type NativeIdentity } from '../native/native';
 import type { NativeOperationOptions } from '../native/native-operation';
 import { settleNativeCleanup } from '../native/native-operation';
+import { baseName, compareName, parentPath } from '../codec/paths';
 
 export type ObservedUnit = [
   'observed-unit',

@@ -27,7 +27,6 @@ import type {
   WorkflowArtifactDescriptor,
 } from '../../../delta/backend';
 import type { OwnedStore } from '../store/owned-store';
-import type { WorkingBudget } from '../store/tree-state';
 import { contextSchema, nameSchema, uintSchema, type Context } from '../codec/schema';
 import { FrozenWorkerArchive } from './worker-package';
 import type { WorkerSourceView } from './worker-walk';
@@ -45,6 +44,7 @@ import { DownloadedWorkerArchive, type SelectedWorkerArtifact } from './worker-d
 import type { ResolvedModel } from '../codec/model';
 import type { Value } from '../codec/encoding';
 import { MATRIX_JOBS_DOCS_URL } from '../../../util/docs-links';
+import type { WorkingBudget } from '../codec/working-budget';
 export { DownloadedWorkerArchive } from './worker-download';
 export { workerArtifactName, workerArtifactPrefix } from './worker-artifact-identity';
 export interface WorkerRequest {

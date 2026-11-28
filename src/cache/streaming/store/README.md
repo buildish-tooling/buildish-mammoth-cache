@@ -30,7 +30,7 @@ communicate only through what this layer writes under `.mammoth/v1/<invocation>/
 | [`local-stream.ts`](local-stream.ts)               | Framed local streams: writer, readers, batch reader, per-purpose grammar dispatch.                                               |
 | [`local-tree-state.ts`](local-tree-state.ts)       | Grammar for `activity` and `observations` tree streams.                                                                          |
 | [`local-install-state.ts`](local-install-state.ts) | Grammar for `install-plan` and `installations` streams.                                                                          |
-| [`tree-state.ts`](tree-state.ts)                   | `WorkingBudget`, path helpers, `TreeState` order/bounds checks, complete-unit recognition, `UnitProjection`.                     |
+| [`tree-state.ts`](tree-state.ts)                   | `TreeState` order/bounds checks, complete-unit recognition, `UnitProjection`.                                                    |
 | [`buffered-writer.ts`](buffered-writer.ts)         | Budgeted fixed-size write buffer.                                                                                                |
 
 ## Invariants

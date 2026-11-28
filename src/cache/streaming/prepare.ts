@@ -32,7 +32,6 @@ import type { BuildToolLifecycle, LayerInputs } from '../../build-tool/lifecycle
 import { mkdir, lstat } from 'node:fs/promises';
 import { lineagePrefix } from './codec/native-records';
 import { LocalCodec, policySchema } from './store/local-schema';
-import type { Role, Access } from './store/local-schema';
 import {
   frozenModelHeader,
   ownsLocalSnapshot,
@@ -40,7 +39,7 @@ import {
   lineageId,
   type ResolvedModel,
 } from './codec/model';
-import { contextSchema, type Context } from './codec/schema';
+import { contextSchema, type Context, type Role, type Access } from './codec/schema';
 import { NativeRoot, assertNoDetachedMetadata, missing, type Failpoint } from './native/native';
 import { OwnedStore, completedPreviousOwner } from './store/owned-store';
 import { CACHE_METADATA_LOCATOR } from '../metadata-paths';

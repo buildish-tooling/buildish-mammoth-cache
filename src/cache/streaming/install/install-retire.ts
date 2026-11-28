@@ -26,7 +26,7 @@ import { sameDirectoryObject, checkInstallMember } from './install-member';
 import { InstallScratch } from './install-scratch';
 import { InstallParentPhase } from './install-parent-phase';
 import type { InstallReaders } from './install-program';
-import { parentPath } from '../store/tree-state';
+import { parentPath } from '../codec/paths';
 
 // Protocol: docs/dev/cache-lifecycle-protocol.md#install-batches-and-recovery.
 // Called only for this operation's completed replacement/deletion. Original

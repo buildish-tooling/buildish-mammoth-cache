@@ -24,11 +24,11 @@ import { normalizeMode } from '../store/tree-state';
 import { unitSchema, type Unit } from '../codec/schema';
 import type { WorkerFile } from './worker-codec';
 import type { OwnedStore } from '../store/owned-store';
-import type { WorkingBudget } from '../store/tree-state';
 import type { WorkerMergeCursor } from './worker-merge';
 import type { WorkerStage } from './worker-stage';
 import type { ActivityProjection } from './worker-activity';
 import { WorkerSpool } from './worker-spool';
+import type { WorkingBudget } from '../codec/working-budget';
 
 export interface UnitMergeContext {
   readonly store: OwnedStore;
