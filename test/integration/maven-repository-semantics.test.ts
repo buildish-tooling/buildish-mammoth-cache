@@ -490,7 +490,7 @@ it.each([false, true])(
     // A fresh B repository proves that the controlled remote serves distinct bytes.
     const differentOrigin = { id: 'origin-b', remote: 'remote-b' };
     expect(await resolve(`fresh-b-${excluded}`, release, differentOrigin)).toBe('B');
-    // Resolver 1.9.27 can relabel A after an existence check; 2.0.24 downloads B.
+    // Resolver 1.9.27 can relabel A after an existence check; 2.0.24 and 2.0.26 download B.
     // Mammoth must preserve the installed Resolver's native behavior in either case.
     const nativeBytes = await resolve(native, release, differentOrigin);
     expect(await resolve(local, release, differentOrigin)).toBe(nativeBytes);
@@ -515,7 +515,7 @@ it.each([false, true])(
 );
 it('records same-ID changed-URL fallback and changed effective mirror-ID behavior', async () => {
   await cloneSeed('url-change');
-  // Resolver 2.0.24 defaults to a same-ID fallback despite URL-qualified tracking keys.
+  // Resolver 2.0.24 and 2.0.26 default to a same-ID fallback despite URL-qualified tracking keys.
   expect(await resolve('url-change', release, { remote: 'remote-b' })).toBe('A');
   await resolve('mirrored', release, { id: 'mirror-a', mirrorOf: 'logical' });
   await expect(

@@ -114,8 +114,8 @@ repository rather than requiring a fresh download across origins: Resolver 1.9.2
 cached bytes after an existence check, while Resolver 2.0.24 defaults to downloading them again.
 Offline origin rejection remains required when markers are retained.
 The snapshot and same-ID URL assertions
-were qualified with Maven 3.10.0 / Resolver 2.0.24; qualify other versions before extending those
-conclusions. It is opt-in and does not run as part of ordinary `make check`.
+were qualified with Maven 3.10.0 / Resolver 2.0.24 and Maven 3.10.2 / Resolver 2.0.26; qualify
+other versions before extending those conclusions. It is opt-in and does not run as part of ordinary `make check`.
 
 The Java-sharing, Groovy-workspace and metadata-eviction suites also use an already installed
 Gradle via `BUILDISH_TEST_GRADLE_EXECUTABLE`. Set `BUILDISH_TEST_JAVA_21_HOME` and
@@ -142,8 +142,9 @@ The readers repurpose the earlier native smoke jobs and wait for the aggregator'
 post-job publication. They restore into isolated cache/project locations, require a Mammoth
 cache hit and resolve all three workers' dependencies offline. Release-branch pushes retain
 Linux distributed checks without native readers; PR scenarios remain read-only.
-The Gradle fixture pins 9.6.1; Maven jobs provision a checksum-pinned 3.10.0 distribution
-into runner temp. Windows builds use native batch launchers under PowerShell.
+The Gradle fixture pins 9.6.1; Maven jobs provision a checksum-pinned 3.10.2 distribution
+from Apache's download CDN (not Maven Central) into runner temp. Windows builds use native batch
+launchers under PowerShell.
 
 Gradle's aggregator is the explicit dependency-metadata writer. It first resolves metadata
 online while rejecting JAR re-downloads, then verifies dependencies offline. Readers also

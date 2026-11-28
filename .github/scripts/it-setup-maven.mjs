@@ -26,18 +26,29 @@ import { execFileSync } from 'node:child_process';
 import process from 'node:process';
 import { setTimeout } from 'node:timers/promises';
 
-const version = '3.10.0';
+const version = '3.10.2';
 const sha512 =
-  '908b1501bfb420bf7c8affb855534a9c407fd6099367bfb9f2f2dcb8e9799102bffb84518cde74c679bd76870247c6528683abdd620581bffa90f95d92d175aa';
+  '57d2db6b37e7582119137ade544557bba741b29e62109ef81539a2bdfd6d0e641fdd5d8edb014af1816d0510deac6fac8f347433b3a1aa36316ba85aa77b8119';
+// Apache's download CDN instead of Maven Central (avoids its HTTP 429 rate limits). The CDN only
+// serves the current release; the archive keeps every release once a newer one replaces it.
+const urls = [
+  `https://dlcdn.apache.org/maven/maven-3/${version}/binaries/apache-maven-${version}-bin.tar.gz`,
+  `https://archive.apache.org/dist/maven/maven-3/${version}/binaries/apache-maven-${version}-bin.tar.gz`,
+];
 const root = path.join(process.env.RUNNER_TEMP, 'mammoth-maven-tool');
 await mkdir(root, { recursive: true });
 let bytes;
 for (let attempt = 1; attempt <= 3; attempt++) {
   try {
-    const response = await globalThis.fetch(
-      `https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/${version}/apache-maven-${version}-bin.tar.gz`,
-      { signal: globalThis.AbortSignal.timeout(60_000) },
-    );
+    let response = await globalThis.fetch(urls[0], {
+      signal: globalThis.AbortSignal.timeout(60_000),
+    });
+    if (response.status === 404) {
+      await response.body?.cancel();
+      response = await globalThis.fetch(urls[1], {
+        signal: globalThis.AbortSignal.timeout(60_000),
+      });
+    }
     if (!response.ok) {
       const headers = Object.fromEntries(
         [

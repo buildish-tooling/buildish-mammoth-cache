@@ -159,12 +159,13 @@ offline reuse of the original bytes across origins.
 
 Online byte selection remains Resolver behavior. Probes with Maven 3.9.15 components and Resolver
 1.9.27 retain the cached bytes after checking that the artifact exists at the other remote, adding
-that remote to the origin entries. Maven 3.10.0 / Resolver 2.0.24 defaults to downloading the other
-remote's bytes. Both behaviors occur with native and restored repositories. See Resolver's
+that remote to the origin entries. Maven 3.10.0 / Resolver 2.0.24 and Maven 3.10.2 / Resolver 2.0.26
+default to downloading the other remote's bytes. Both behaviors occur with native and restored repositories. See Resolver's
 [existence-check relabel configuration](https://maven.apache.org/resolver-archives/resolver-2.0.24/configuration.html).
 Preserving markers does not guarantee a fresh download when changing origins.
 
-The full suite was initially qualified with Maven 3.10.0, Resolver 2.0.24, Java 21.0.12 on Linux.
+The full suite was initially qualified with Maven 3.10.0, Resolver 2.0.24, Java 21.0.12 on Linux,
+and again with Maven 3.10.2, Resolver 2.0.26.
 Local installs remain available
 across remote changes. Timestamped snapshots honor the tested `never` and `always` update policies.
 Other Maven/Resolver versions and native platforms require their own qualification.

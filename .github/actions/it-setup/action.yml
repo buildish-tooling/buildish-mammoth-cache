@@ -65,5 +65,5 @@ runs:
         java -XshowSettings:properties -version 2>&1 | grep -E "java.specification.version = ${EXPECTED_JAVA}[[:space:]]*$"
         if [[ "$EXPECT_MAVEN" == true ]]; then
           mvn --version | tee "$RUNNER_TEMP/mammoth-maven-version.log"
-          grep -F 'Apache Maven 3.10.0' "$RUNNER_TEMP/mammoth-maven-version.log"
+          grep -F 'Apache Maven 3.10.2' "$RUNNER_TEMP/mammoth-maven-version.log"
         fi
