@@ -308,6 +308,35 @@ it.each([true, false])(
     expect(f.budget.retained).toBe(0);
   },
 );
+// Documented opt-out for large builds: excluding all of `ic/` removes whole units, which
+// capture accepts, unlike partial-workspace excludes.
+it('skips Kotlin DSL incremental-compilation entries excluded as a whole', async () => {
+  const f = await fixture('gradle', { excluded: ['caches/*/kotlin-dsl/ic/**'] }),
+    ic = 'caches/9.9.3/kotlin-dsl/ic/' + 'e'.repeat(32),
+    script = 'caches/9.9.3/kotlin-dsl/scripts/' + 'a'.repeat(32);
+  await old(f, ic + '/outputs/Build_gradle.class');
+  await old(f, ic + '/sources/build.gradle.kts');
+  await old(f, script + '/metadata.bin');
+  await old(f, script + '/classes/Build_gradle.class');
+  await old(f, script + '/instrumented/classes/Build_gradle.class');
+  const warning = vi.fn();
+  const out = await captureObservations(f.store, { budget: f.budget, onWarning: warning }),
+    roots: Value[] = [];
+  await f.store.readStream(
+    out.reference,
+    'observations',
+    { budget: f.budget, partition: null },
+    async (v) => {
+      if (tuple(v)[0] === 'unit-open') {
+        roots.push(tuple(v)[2]);
+      }
+    },
+  );
+  expect(roots).toEqual([script]);
+  expect(warning).not.toHaveBeenCalled();
+  await f.finish();
+  expect(f.budget.retained).toBe(0);
+});
 // Gradle 9.9 writes `ic-state/` only from a script's second compile on.
 it.each([
   ['with ic-state', true, true],

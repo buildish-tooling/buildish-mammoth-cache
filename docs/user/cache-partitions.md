@@ -107,6 +107,25 @@ Legacy `caches/<version>/scripts/` files and generated Gradle API JARs remain
 ordinary strict files in this partition. Set `conflict-handling: default` to
 reject conflicting complete workspace views while retaining whole-unit capture.
 
+Incremental-compilation entries take roughly 1 MB per compiled script. If they make the
+partition too large for a build with many scripts, exclude them as a whole. An `excludes`
+override replaces the built-in excludes, so repeat those:
+
+```json
+[
+  {
+    "id": "kotlin-dsl",
+    "excludes": [
+      "caches/*/kotlin-dsl/*/.internal/**",
+      "caches/*/kotlin-dsl/classpath-snapshots/gc.properties",
+      "caches/*/kotlin-dsl/ic/**"
+    ]
+  }
+]
+```
+
+Gradle then compiles changed scripts from scratch. The classpath snapshots stay cached.
+
 The `build-cache` partition defaults to `choose-worker-entry`: one unchanged
 archive is selected per direct 32-hex key under `caches/build-cache-<number>/`,
 using the smallest producer job name. Disjoint keys are retained. Explicit

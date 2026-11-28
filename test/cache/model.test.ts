@@ -470,3 +470,44 @@ it('keeps Kotlin DSL classpath snapshots and IC state but excludes their cleanup
     expect(model.owner(path)[0], path).toBe('kotlin-dsl');
   }
 });
+
+it('accepts the documented Kotlin DSL incremental-compilation opt-out override', () => {
+  const hard = gradleAdapter.getHardCacheExcludeGlobs();
+  const model = resolveCacheModel(
+    {
+      buildToolId: 'gradle',
+      hardCacheExcludeGlobs: hard,
+      partitions: createCachePartitions(
+        [
+          {
+            id: 'kotlin-dsl',
+            excludes: [
+              'caches/*/kotlin-dsl/*/.internal/**',
+              'caches/*/kotlin-dsl/classpath-snapshots/gc.properties',
+              'caches/*/kotlin-dsl/ic/**',
+            ],
+          },
+        ],
+        gradleAdapter.getBuiltInPartitionPresets(),
+        hard,
+      ),
+    },
+    'layer-',
+    1,
+  );
+  const dsl = 'caches/9.9.3/kotlin-dsl',
+    hash = 'a'.repeat(32);
+  for (const path of [
+    `${dsl}/ic/${hash}/outputs/Build_gradle.class`,
+    `${dsl}/classpath-snapshots/gc.properties`,
+    `${dsl}/scripts/.internal/gc.properties`,
+  ]) {
+    expect(() => model.owner(path), path).toThrow('Unowned');
+  }
+  for (const path of [
+    `${dsl}/scripts/${hash}/metadata.bin`,
+    `${dsl}/classpath-snapshots/snapshots/${hash}.abi`,
+  ]) {
+    expect(model.owner(path)[0], path).toBe('kotlin-dsl');
+  }
+});
