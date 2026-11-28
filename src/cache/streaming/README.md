@@ -41,7 +41,8 @@ them:
 ## Layers
 
 Listed from foundation to feature. `codec/` and `native/` import nothing from the
-layers above them; higher up, imports are not strictly layered: for example
+layers above them ([layering test](../../../test/cache/streaming/layering.test.ts)
+enforces this); higher up, imports are not strictly layered: for example
 `store/local-schema.ts` composes the `lifecycle/` document schemas.
 
 | Directory                      | Layer                                                                             |
