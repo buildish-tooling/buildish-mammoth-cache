@@ -47,6 +47,7 @@ async function noCompilation(job: Job, label: string) {
   expect(transformLines(log)).toEqual([]);
   expect(log).not.toContain('Kotlin DSL script compilation');
   expect(log).not.toContain('Kotlin DSL accessors for');
+  expect(log).not.toContain('Kotlin DSL version catalog plugin accessors');
   // Writable streaming jobs add capture hooks. Only the fixture's capture scripts may compile.
   const capture = [
     'buildish-mammoth-cache.build-result-capture.init.gradle',
@@ -129,6 +130,7 @@ test.skipIf(!enabled)(
       for (const log of [logA, logB]) {
         expect(log).toContain('Kotlin DSL script compilation');
         expect(log).toContain('Kotlin DSL accessors for');
+        expect(log).toContain('Kotlin DSL version catalog plugin accessors');
         expect(log).toContain('KOTLIN_PROBE_EXECUTED');
         expect(log).not.toContain(':kotlin:probe FROM-CACHE');
         expect(log.split('\n').some((line) => line.startsWith('Compiling '))).toBe(true);
@@ -153,6 +155,7 @@ test.skipIf(!enabled)(
         'artifact-transform',
         'kotlin-script',
         'kotlin-plugin-spec-accessors',
+        'kotlin-version-catalog-accessors',
       ] as const) {
         expect(kinds.has(kind), kind).toBe(true);
       }
@@ -214,6 +217,9 @@ test.skipIf(!enabled)(
       }
       for (const j of [c, b, a]) {
         expect((await j.post()).outcome).toBe('worker-uploaded');
+      }
+      for (const j of [c, b, a]) {
+        expect(j.warnings.join('\n')).not.toContain('outside a supported workspace');
       }
       const expected = union(ec, eb, ea);
       const aggregate = await f.job('aggregate', {

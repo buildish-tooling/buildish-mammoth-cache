@@ -117,7 +117,8 @@ const GRADLE_BUILT_IN_CACHE_PARTITION_PRESETS: readonly BuiltInCachePartitionPre
       'caches/*/scripts/**',
       'caches/*/generated-gradle-jars/**',
     ],
-    relativeExcludeGlobs: [],
+    // Gradle 9 fine-grained cleanup bookkeeping (locks, `gc/<key>/soft.deleted`); host-local.
+    relativeExcludeGlobs: ['caches/*/kotlin-dsl/*/.internal/**'],
   },
   {
     id: 'groovy-dsl',

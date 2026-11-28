@@ -267,6 +267,38 @@ it.each([true, false])(
     expect(f.budget.retained).toBe(0);
   },
 );
+it.each([true, false])(
+  'captures Kotlin DSL version-catalog accessor workspaces as complete units; complete=%s',
+  async (complete) => {
+    const f = await fixture('gradle'),
+      root = 'caches/9.8.1/kotlin-dsl/accessors/' + 'c'.repeat(32) + '-VC';
+    await old(f, root + '/metadata.bin');
+    await old(f, root + '/classes/org/gradle/accessors/dm/LibrariesForLibs.class');
+    if (complete) {
+      await old(f, root + '/sources/org/gradle/accessors/dm/LibrariesForLibs.kt');
+    }
+    const warning = vi.fn();
+    const out = await captureObservations(f.store, { budget: f.budget, onWarning: warning }),
+      units: Value[] = [];
+    await f.store.readStream(
+      out.reference,
+      'observations',
+      { budget: f.budget, partition: null },
+      async (v) => {
+        if (tuple(v)[0] === 'unit-open') {
+          units.push(v);
+        }
+      },
+    );
+    expect(units.map((u) => tuple(u).slice(1, 3))).toEqual([
+      ['kotlin-version-catalog-accessors', root],
+    ]);
+    expect(tuple(units[0])[5]).toBe(complete ? 'delete' : 'retain');
+    expect(warning).not.toHaveBeenCalled();
+    await f.finish();
+    expect(f.budget.retained).toBe(0);
+  },
+);
 it.each(['policy', 'phase', 'abort', 'mutation'] as const)(
   'rejects %s before granting observation authority',
   async (what) => {

@@ -49,7 +49,9 @@ export class UnitMarkers {
           ? ['classes', 'instrumented', 'metadata']
           : kind === 'kotlin-script'
             ? ['classes', 'instrumented/classes']
-            : kind === 'kotlin-plugin-spec-accessors' || kind === 'kotlin-accessor-directories'
+            : kind === 'kotlin-plugin-spec-accessors' ||
+                kind === 'kotlin-version-catalog-accessors' ||
+                kind === 'kotlin-accessor-directories'
               ? ['classes', 'sources']
               : [];
   }

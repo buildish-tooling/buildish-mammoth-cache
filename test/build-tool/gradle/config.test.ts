@@ -252,7 +252,7 @@ describe('normalizeActionConfig', () => {
       allowDuplicateDependentDeltaPaths: false,
       allowMissingDependentJobs: true,
       cacheKeyPrefix: 'buildish-mammoth-cache-',
-      cacheSchemaVersion: 8,
+      cacheSchemaVersion: 9,
       cachePartitions: [],
       restoreCleanupMode: 'none',
       cacheGcMode: 'timestamp',

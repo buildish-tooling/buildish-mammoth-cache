@@ -56,7 +56,7 @@ export const JOB_MODES = [
 export type JobMode = (typeof JOB_MODES)[number];
 
 /** Internal base-cache identity schema. Bump whenever compatibility semantics change. */
-export const CACHE_SCHEMA_VERSION = 8;
+export const CACHE_SCHEMA_VERSION = 9;
 
 /** Default for `cache-max-directory-entries`; bounds entries read from one managed directory. */
 export const DEFAULT_MAX_DIRECTORY_ENTRIES = 100_000;

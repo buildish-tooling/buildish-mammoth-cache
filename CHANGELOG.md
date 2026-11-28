@@ -18,6 +18,14 @@ limitations under the License.
 
 ## Unreleased
 
+- Cache Gradle Kotlin DSL version-catalog accessor workspaces
+  (`caches/<version>/kotlin-dsl/accessors/<key>-VC/`) as complete units, like the `-PS`
+  plugin-spec accessors. Builds with a version catalog previously reported these files as
+  omitted and regenerated them in every job. Gradle 9 cleanup bookkeeping under
+  `kotlin-dsl/accessors/.internal/` and `kotlin-dsl/scripts/.internal/` is now excluded instead
+  of being reported as omitted. The internal cache schema moves to 9, so existing Gradle and
+  Maven caches start cold once.
+
 - Read the GitHub event payload. The default branch now comes from the repository metadata
   instead of falling back to `main`, so repositories with another default branch get the
   default-branch restore fallback without setting `github-default-branch`. Pull-request jobs

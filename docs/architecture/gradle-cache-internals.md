@@ -185,10 +185,24 @@ The supported layouts are:
 - `accessors/<32-hex>/` with directory outputs: nonempty `metadata.bin`,
   `classes/` and `sources/`, as declared by the
   [Gradle 9.6.1 accessor implementation](https://github.com/gradle/gradle/blob/v9.6.1/platforms/core-configuration/kotlin-dsl/src/main/kotlin/org/gradle/kotlin/dsl/accessors/AccessorsClassPath.kt).
-- `accessors/<32-hex>-PS/`: nonempty `metadata.bin`, `classes/` and `sources/`
-  directories.
+- `accessors/<32-hex>-PS/` (plugin-spec accessors) and `accessors/<32-hex>-VC/`
+  (version-catalog accessors, generated when the build declares a catalog):
+  nonempty `metadata.bin`, `classes/` and `sources/` directories. Both are units of
+  work of
+  [`AbstractStage1BlockAccessorsUnitOfWork`](https://github.com/gradle/gradle/blob/v9.8.1/platforms/core-configuration/kotlin-dsl/src/main/kotlin/org/gradle/kotlin/dsl/accessors/Stage1BlocksAccessorClassPath.kt),
+  whose identity is `<classloader-hash>-<suffix>` and whose outputs are `classes/`
+  and `sources/`; the Gradle 8.7, 9.7.1, 9.8.1 and 9.9.2 sources define only these
+  two suffixes.
 
-The JAR and `-PS` layouts were observed with Gradle 9.8.1;
+Gradle reuses an existing workspace only when the output hashes recorded in its
+`metadata.bin` match the current outputs, and otherwise regenerates it, so a
+restored whole-unit copy is safe to reuse
+([`AssignImmutableWorkspaceStep`](https://github.com/gradle/gradle/blob/v9.8.1/platforms/core-execution/execution/src/main/java/org/gradle/internal/execution/steps/AssignImmutableWorkspaceStep.java)).
+Gradle 9.8.1 and 9.9.2 open `kotlin-dsl/accessors/` and `kotlin-dsl/scripts/` as fine-grained
+caches whose `.internal/` directories hold locks and cleanup markers
+(`gc.properties`, `gc/<key>/soft.deleted`); the `kotlin-dsl` partition excludes them.
+
+The JAR, `-PS` and `-VC` layouts were observed with Gradle 9.8.1 (`-PS` and `-VC` also with 8.7);
 the unsuffixed directory variant also has synthetic coverage based on the source above; unknown or incomplete modern
 layouts are skipped with bounded warnings. Partial ownership fails capture.
 Required directories may be empty. Legacy `caches/<version>/scripts/` content and

@@ -78,6 +78,34 @@ it('chooses whole ordinal workspace producer and independently hashes opposing l
   await result.dispose();
   expect(f.budget.retained).toBe(0);
 });
+it('chooses one producer for a Kotlin DSL version-catalog accessor workspace key', async () => {
+  const vc = 'caches/9.8.1/kotlin-dsl/accessors/' + 'c'.repeat(32) + '-VC';
+  const accessor = (origin: string) => ({
+    [vc + '/metadata.bin']: origin,
+    [vc + '/classes/org/gradle/accessors/dm/LibrariesForLibs.class']: 'class',
+    [vc + '/sources/org/gradle/accessors/dm/LibrariesForLibs.kt']: 'source',
+  });
+  const f = await completeFixture('gradle', 'choose-worker-directory'),
+    b = await completeArchive(f, 'B', accessor('origin-b')),
+    a = await completeArchive(f, 'A', accessor('origin-a'));
+  const result = await mergeWorkerArchives(f.store, [b, a], {
+    budget: f.budget,
+    ordinaryOrder: ['B', 'A'],
+    ordinaryPolicy: 'strict',
+  });
+  const nativeRoot = f.store.root.resolve(result.partitions[0].nativeRoot);
+  expect(await readFile(nativeRoot + '/' + vc + '/metadata.bin', 'utf8')).toBe('origin-a');
+  expect(
+    (await facts(result))
+      .map((r) => r[1])
+      .filter((p) => typeof p === 'string' && p.startsWith(vc + '/'))
+      .sort(),
+  ).toEqual(Object.keys(accessor('')).sort());
+  expect(result.warnings.count).toBe(1);
+  expect(result.stage.work.files).toBe(3);
+  await result.dispose();
+  expect(f.budget.retained).toBe(0);
+});
 it('keeps workspace strictness even when ordinary newer-mtime is enabled', async () => {
   const f = await completeFixture(),
     a = await completeArchive(f, 'A', transform({ x: 'winner' })),

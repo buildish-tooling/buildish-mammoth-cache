@@ -45,7 +45,7 @@ entry. Verification uses an isolated temporary keyring with automatic key retrie
 
 The streaming family identity binds `CACHE_SCHEMA_VERSION` from
 `src/config/types.ts`, the resolved partition model, and the named wire,
-native, generation and local profiles. The current family uses schema 8 and
+native, generation and local profiles. The current family uses schema 9 and
 the v2 worker, native, generation and local profiles. An incompatible
 format change needs corresponding profiles, vectors, Action docs and a
 coordinated upgrade. Old backend families start cold.

@@ -289,6 +289,33 @@ it('preserves disjoint Gradle module coverage and single-writer metadata authori
   expect(() => model.owner('caches/modules-2/metadata-2.107/gc.properties')).toThrow('excluded');
 });
 
+it('excludes Gradle fine-grained cleanup bookkeeping from the Kotlin DSL partition', () => {
+  const hard = gradleAdapter.getHardCacheExcludeGlobs();
+  const model = resolveCacheModel(
+    {
+      buildToolId: 'gradle',
+      hardCacheExcludeGlobs: hard,
+      partitions: createCachePartitions([], gradleAdapter.getBuiltInPartitionPresets(), hard),
+    },
+    'layer-',
+    1,
+  );
+  const hash = 'a'.repeat(32);
+  for (const store of ['accessors', 'scripts']) {
+    for (const file of [
+      'gc.properties',
+      `gc/${hash}-VC/soft.deleted`,
+      `gc/${hash}-VC/gc.properties`,
+    ]) {
+      const path = `caches/9.9.2/kotlin-dsl/${store}/.internal/${file}`;
+      expect(() => model.owner(path), path).toThrow('Unowned');
+    }
+  }
+  expect(model.owner(`caches/9.9.2/kotlin-dsl/accessors/${hash}-VC/metadata.bin`)[0]).toBe(
+    'kotlin-dsl',
+  );
+});
+
 it('rejects retired Gradle overrides and allows disabling both artifact replacements', () => {
   const presets = gradleAdapter.getBuiltInPartitionPresets(),
     hard = gradleAdapter.getHardCacheExcludeGlobs();

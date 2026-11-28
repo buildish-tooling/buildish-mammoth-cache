@@ -92,11 +92,14 @@ to reject conflicting complete workspace views. Single-writer publication is uns
 
 The `kotlin-dsl` partition uses the same whole-workspace transport for recognized
 `caches/<version>/kotlin-dsl/scripts/<32-hex-key>/` and
-`accessors/<32-hex-key>/` or `accessors/<32-hex-key>-PS/` roots. Supported scripts
+`accessors/<32-hex-key>/`, `accessors/<32-hex-key>-PS/` (plugin-spec accessors) or
+`accessors/<32-hex-key>-VC/` (version-catalog accessors) roots. Supported scripts
 contain `metadata.bin`, `classes/` and `instrumented/classes/`; accessor workspaces
 contain metadata plus either `classes.jar`/`sources.jar`, or `classes/`/`sources/`
-for directory-based accessors, including `-PS`. Empty output directories are preserved. Unknown or incomplete modern
+for directory-based accessors, including `-PS` and `-VC`. Empty output directories are preserved. Unknown or incomplete modern
 layouts are skipped with warnings, and partial configured ownership fails.
+Gradle 9 cleanup bookkeeping under `kotlin-dsl/accessors/.internal/` and
+`kotlin-dsl/scripts/.internal/` is host-local and excluded.
 Legacy `caches/<version>/scripts/` files and generated Gradle API JARs remain
 ordinary strict files in this partition. Set `conflict-handling: default` to
 reject conflicting complete workspace views while retaining whole-unit capture.
