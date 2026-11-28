@@ -30,14 +30,7 @@ import {
   isReplaceTargetError,
   validateAbsoluteExecutablePath,
 } from '../../src/util/fs';
-import {
-  createDetailsSection,
-  createHtmlLink,
-  createHtmlTable,
-  escapeHtml,
-  escapeSummaryText,
-  safeHtml,
-} from '../../src/util/html';
+import { createHtmlLink, escapeHtml, escapeSummaryText } from '../../src/util/html';
 import { normalizeUserSuppliedRelativePath } from '../../src/util/paths';
 import { parseSerializedJson, parseWithZod } from '../../src/util/serialization';
 import { buildMinimalChildEnv } from '../../src/util/spawn';
@@ -128,34 +121,6 @@ describe('html utilities', () => {
     expect(escapeSummaryText('<feature/branch>')).toBe('\\<feature/branch\\>');
     expect(escapeSummaryText('`code`')).toBe('\\`code\\`');
     expect(escapeSummaryText('')).toBe('');
-  });
-
-  it('wraps body lines in an HTML details/summary block with an escaped title', () => {
-    expect(createDetailsSection('My <title>', ['line 1', 'line 2'])).toEqual([
-      '<details>',
-      '<summary>My &lt;title&gt;</summary>',
-      '',
-      'line 1',
-      'line 2',
-      '',
-      '</details>',
-    ]);
-  });
-
-  it('renders an HTML table with escaped headers and verbatim cell content', () => {
-    expect(
-      createHtmlTable(
-        ['Col <A>', 'Col B'],
-        [[safeHtml('plain'), safeHtml('<a href="x">link</a>')]],
-      ),
-    ).toEqual([
-      '<table>',
-      '  <thead><tr><th>Col &lt;A&gt;</th><th>Col B</th></tr></thead>',
-      '  <tbody>',
-      '    <tr><td>plain</td><td><a href="x">link</a></td></tr>',
-      '  </tbody>',
-      '</table>',
-    ]);
   });
 
   it('creates an HTML anchor tag with both href and label HTML-escaped', () => {

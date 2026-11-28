@@ -44,61 +44,10 @@ export function safeHtml(value: string): SafeHtml {
 }
 
 /**
- * Wraps `bodyLines` in an HTML `<details>/<summary>` block for use inside GitHub job summaries.
- *
- * The `title` is HTML-escaped automatically and rendered as the `<summary>` label.
- *
- * `bodyLines` are embedded verbatim inside the `<details>` element. GitHub's job-summary renderer
- * treats this content as **Markdown**, not as HTML, so callers must sanitize any user-supplied
- * values with {@link escapeSummaryText} before including them in `bodyLines`. Do **not** pass raw
- * HTML strings here — unlike {@link createHtmlTable}, which enforces {@link SafeHtml} for every
- * cell at compile time, this function cannot enforce that constraint because the body is Markdown.
- *
- * Returns the complete block as an array of strings, each representing one rendered line.
- */
-export function createDetailsSection(
-  title: string,
-  bodyLines: readonly string[],
-): readonly string[] {
-  return [
-    '<details>',
-    `<summary>${escapeHtml(title)}</summary>`,
-    '',
-    ...bodyLines,
-    '',
-    '</details>',
-  ];
-}
-
-/**
- * Renders an HTML `<table>` as an array of lines suitable for GitHub job summaries.
- *
- * Header cells are HTML-escaped automatically. Each cell in `rows` must be a {@link SafeHtml}
- * value, which requires callers to explicitly acknowledge they have sanitised the content —
- * either by calling {@link escapeHtml}, by calling {@link createHtmlLink}, or by using the
- * {@link safeHtml} opt-in constructor for trusted literals. This is a compile-time check; there
- * is no runtime overhead.
- */
-export function createHtmlTable(
-  headers: readonly string[],
-  rows: readonly (readonly SafeHtml[])[],
-): readonly string[] {
-  const headerCells = headers.map((header) => `<th>${escapeHtml(header)}</th>`).join('');
-  return [
-    '<table>',
-    `  <thead><tr>${headerCells}</tr></thead>`,
-    '  <tbody>',
-    ...rows.map((row) => `    <tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`),
-    '  </tbody>',
-    '</table>',
-  ];
-}
-
-/**
  * Returns an HTML anchor tag as a {@link SafeHtml} value.
  *
  * Both the `href` attribute and the visible label are HTML-escaped, so the result is safe to
- * embed verbatim in HTML output or pass directly to {@link createHtmlTable}.
+ * embed verbatim in HTML output.
  */
 export function createHtmlLink(url: string, label: string): SafeHtml {
   return safeHtml(`<a href="${escapeHtml(url)}">${escapeHtml(label)}</a>`);
