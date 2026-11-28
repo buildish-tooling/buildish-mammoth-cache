@@ -16,12 +16,15 @@
 
 /**
  * Runs `gradle --stop` for one captured installation under an owned, bounded process tree.
- * Timeouts terminate only that client pipeline, never a discovered daemon PID. Build JVM
- * options are cleared so the client does not inherit heaps or agents.
+ * Timeouts terminate only that client pipeline, never a discovered daemon PID. The client
+ * gets a minimal allowlisted environment, so it inherits no CI secrets, heaps or agents.
  */
 
 import { spawn } from 'node:child_process';
 import path from 'node:path';
+
+import { buildMinimalChildEnv } from '../../util/spawn';
+
 /** Installation fields from a registration record. */
 export interface GradleInstallation {
   readonly gradleHome: string;
@@ -77,21 +80,15 @@ export async function stopGradleInstallation(
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1) {
     throw new Error('Invalid stop-client deadline.');
   }
-  const env = {
-    ...process.env,
+  // Minimal environment: no CI secrets, and no build JVM heaps/agents (JAVA_OPTS, GRADLE_OPTS,
+  // JAVA_TOOL_OPTIONS, ...) or NODE_OPTIONS; launcher defaults are enough for `--stop`.
+  const env = buildMinimalChildEnv(process.env, {
     JAVA_HOME: installation.javaHome,
     GRADLE_USER_HOME: installation.gradleUserHome,
-    // Launcher defaults are small; do not inherit build JVM heaps/agents into stop clients.
-    JAVA_OPTS: '',
-    GRADLE_OPTS: '',
-    JAVA_TOOL_OPTIONS: '',
-    JDK_JAVA_OPTIONS: '',
-    _JAVA_OPTIONS: '',
-    NODE_OPTIONS: '',
     MAMMOTH_STOP_HOME: installation.gradleHome,
     MAMMOTH_STOP_USER_HOME: installation.gradleUserHome,
     MAMMOTH_STOP_SECONDS: String(Math.max(1, Math.ceil(timeoutMs / 1000))),
-  };
+  });
   const windows = process.platform === 'win32',
     command = windows ? 'powershell.exe' : process.execPath,
     args = windows

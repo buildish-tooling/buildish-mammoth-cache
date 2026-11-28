@@ -38,46 +38,46 @@ async function fixture(hang: boolean | 'tree' = false) {
   if (hang === 'tree') {
     await writeFile(
       leaf,
-      "process.on('SIGTERM',()=>{});require('fs').writeFileSync(process.env.MAMMOTH_TEST_LOG+'.resistant','ready');setTimeout(()=>process.exit(0),10000);",
+      `process.on('SIGTERM',()=>{});require('fs').writeFileSync(${JSON.stringify(log + '.resistant')},'ready');setTimeout(()=>process.exit(0),10000);`,
     );
   }
   await writeFile(
     script,
-    `require('fs').writeFileSync(process.env.MAMMOTH_TEST_LOG,JSON.stringify({pid:process.pid,args:process.argv.slice(2),java:process.env.JAVA_HOME,opts:process.env.JAVA_OPTS,gradle:process.env.GRADLE_OPTS}));${hang === 'tree' ? `const child=require('child_process').spawn(process.execPath,[${JSON.stringify(leaf)}],{stdio:'ignore'});require('fs').writeFileSync(process.env.MAMMOTH_TEST_LOG+'.child',String(child.pid));setInterval(()=>{},1000);` : hang ? 'setTimeout(()=>{},60000);' : ''}`,
+    `require('fs').writeFileSync(${JSON.stringify(log)},JSON.stringify({pid:process.pid,args:process.argv.slice(2),java:process.env.JAVA_HOME,opts:process.env.JAVA_OPTS,gradle:process.env.GRADLE_OPTS,token:process.env.GITHUB_TOKEN}));${hang === 'tree' ? `const child=require('child_process').spawn(process.execPath,[${JSON.stringify(leaf)}],{stdio:'ignore'});require('fs').writeFileSync(${JSON.stringify(log + '.child')},String(child.pid));setInterval(()=>{},1000);` : hang ? 'setTimeout(()=>{},60000);' : ''}`,
   );
+  // The stop client gets a minimal environment, so the launcher embeds its own paths.
   const launcher = home + '/bin/' + (process.platform === 'win32' ? 'gradle.bat' : 'gradle');
   await writeFile(
     launcher,
     process.platform === 'win32'
-      ? '@echo off\r\n"%MAMMOTH_TEST_NODE%" "%MAMMOTH_TEST_SCRIPT%" %*\r\nexit /b %ERRORLEVEL%\r\n'
-      : '#!/bin/sh\nexec "$MAMMOTH_TEST_NODE" "$MAMMOTH_TEST_SCRIPT" "$@"\n',
+      ? `@echo off\r\n"${process.execPath}" "${script}" %*\r\nexit /b %ERRORLEVEL%\r\n`
+      : `#!/bin/sh\nexec '${process.execPath}' '${script}' "$@"\n`,
   );
   if (process.platform !== 'win32') {
     await chmod(launcher, 0o755);
   }
-  vi.stubEnv('MAMMOTH_TEST_NODE', process.execPath);
-  vi.stubEnv('MAMMOTH_TEST_SCRIPT', script);
-  vi.stubEnv('MAMMOTH_TEST_LOG', log);
-  vi.stubEnv('unexpanded', 'WRONG_EXPANSION');
+  vi.stubEnv('GITHUB_TOKEN', 'secret');
   vi.stubEnv('JAVA_OPTS', '-Xmx4g');
   vi.stubEnv('GRADLE_OPTS', '-Xmx4g');
   return {
     installation: {
       gradleHome: home,
-      gradleUserHome: root + '/user home & %unexpanded% é',
+      // TEMP stays in the minimal Windows environment, so expansion would be visible.
+      gradleUserHome: root + '/user home & %TEMP% é',
       javaHome: root + '/java home',
     },
     log,
   };
 }
-it('passes literal homes through the native launcher bridge and avoids inherited build JVM heaps', async () => {
+it('passes literal homes through the native launcher bridge and inherits no secrets or JVM heaps', async () => {
   const f = await fixture();
   await stopGradleInstallation(f.installation, new AbortController().signal, 15000);
   const result = JSON.parse(await readFile(f.log, 'utf8'));
   expect(result.args).toEqual(['--stop', '--gradle-user-home', f.installation.gradleUserHome]);
   expect(result.java).toBe(f.installation.javaHome);
-  expect(result.opts).toBe('');
-  expect(result.gradle).toBe('');
+  expect(result.opts).toBeUndefined();
+  expect(result.gradle).toBeUndefined();
+  expect(result.token).toBeUndefined();
 }, 30000);
 it('settles a timed-out owned client and its native pipeline without signalling discovered daemons', async () => {
   const f = await fixture(true);
