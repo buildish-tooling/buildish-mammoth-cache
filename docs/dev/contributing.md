@@ -99,7 +99,21 @@ make integration-test
 # Individual tests
 make integration-test-build-reporting           # multi-build Gradle flow with build-reporting
 make integration-test-maven-repository-semantics # installed Resolver, controlled file remotes
+make integration-test-native-processes         # stops real Gradle daemons; dedicated host only
 ```
+
+The native-process target stops Gradle daemons of two installed Gradle versions and runs the
+bundled entrypoints around real Gradle and Maven builds. It refuses to run while any other Gradle
+daemon is alive, so it runs in its own CI job on a fresh runner. Locally, it needs
+`MAMMOTH_TEST_GRADLE_HOMES` (a JSON array of two Gradle homes), `MAMMOTH_TEST_JAVA_HOME`,
+`MAMMOTH_TEST_ENTRYPOINT_GRADLE_HOME`, `MAMMOTH_TEST_ENTRYPOINT_MAVEN_HOME` and `JAVA_HOME`.
+
+Distributed worker → aggregator → offline reader flows with real builds are covered by
+`gradle-layered-dependencies` (worker and dependency-metadata writer) and by the
+`maven-repository-semantics` test that merges disjoint real worker directories. Custom partitions,
+single-writer snapshot partitions and `dependent-delta-artifact-count` are covered with fake builds
+in `test/ci/streaming-entrypoint-scenarios.test.ts`; sweep and publisher eligibility without
+dependent jobs in `test/cache/streaming/provider-composition-sweep.test.ts`.
 
 The repository-semantics suite requires an installed Maven 3.9+ distribution, `java`, `javac`,
 and GNU tar. It compiles a small harness against that distribution's own Resolver libraries and

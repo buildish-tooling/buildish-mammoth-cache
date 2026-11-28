@@ -283,6 +283,58 @@ jobs:
           path: node_modules/.vite/vitest/**/results.json
           key: ${{ steps.vitest-timings.outputs.cache-primary-key }}
 
+  native-process-integration-tests:
+    # A fresh runner has no Gradle daemons, which these suites require before stopping any.
+    name: Native process integration tests (Java 21)
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js and npm
+        uses: $/.github/actions/setup-node-npm
+        with:
+          cache: ${{ github.ref == 'refs/heads/main' && 'npm' || '' }}
+          cache-dependency-path: '**/package-lock.json'
+
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Provision pinned Maven
+        run: node .github/scripts/it-setup-maven.mjs
+
+      # Two different installed versions; nothing here starts a daemon.
+      - name: Provision pinned Gradle installations
+        run: |
+          root="$RUNNER_TEMP/mammoth-gradle-tools"
+          mkdir -p "$root"
+          while read -r version sha256; do
+            curl -fsSL --retry 3 -o "$root/gradle-$version-bin.zip" \
+              "https://services.gradle.org/distributions/gradle-$version-bin.zip"
+            echo "$sha256  $root/gradle-$version-bin.zip" | sha256sum -c -
+            unzip -q "$root/gradle-$version-bin.zip" -d "$root"
+          done <<'VERSIONS'
+          8.14.6 7988ed071b2a07900e2ec715fca15c6ab72bce6db433af301fa7fa7e9407bd24
+          9.6.1 9c0f7faeeb306cb14e4279a3e084ca6b596894089a0638e68a07c945a32c9e14
+          VERSIONS
+          {
+            echo "MAMMOTH_TEST_GRADLE_HOMES=[\"$root/gradle-8.14.6\",\"$root/gradle-9.6.1\"]"
+            echo "MAMMOTH_TEST_ENTRYPOINT_GRADLE_HOME=$root/gradle-9.6.1"
+            echo "MAMMOTH_TEST_ENTRYPOINT_MAVEN_HOME=$(dirname "$(dirname "$(command -v mvn)")")"
+            echo "MAMMOTH_TEST_JAVA_HOME=$JAVA_HOME"
+          } >> "$GITHUB_ENV"
+
+      - name: Build the project
+        run: make build
+
+      - name: Run native process integration tests
+        run: make integration-test-native-processes
+
   integration-trusted-gradle:
     name: Trusted GitHub integration scenarios (Gradle)
     if: github.event_name == 'push'

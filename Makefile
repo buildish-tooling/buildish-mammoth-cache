@@ -26,7 +26,7 @@ ARCHIVE_OUTPUT_DIR ?= build/release-archives
 ARCHIVE_CONSUMER_NODE ?= node
 HELP_TARGETS := $(MAKEFILE_LIST)
 
-.PHONY: archive-consumer-check archive-consumer-test build check clean clean-all distribution-check help integration-test integration-test-build-reporting integration-test-maven-repository-semantics lint-check lint-fix rat-check rebuild release-archives release-archives-test release-launcher-test release-legal-check release-legal-incompatible-license-check release-tooling-qualification release-workflow-test sanity-check smoke-test test versioned-docs-test zizmor-check
+.PHONY: archive-consumer-check archive-consumer-test build check clean clean-all distribution-check help integration-test integration-test-build-reporting integration-test-maven-repository-semantics integration-test-native-processes lint-check lint-fix rat-check rebuild release-archives release-archives-test release-launcher-test release-legal-check release-legal-incompatible-license-check release-tooling-qualification release-workflow-test sanity-check smoke-test test versioned-docs-test zizmor-check
 
 help: ## Show available Make targets.
 	@awk 'BEGIN {FS = ":.*## "; printf "Available targets:\n"} /^[a-zA-Z0-9_.-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(HELP_TARGETS)
@@ -145,6 +145,9 @@ integration-test: build ## Run all local integration tests via Vitest (requires 
 
 integration-test-build-reporting: build ## Run the local multi-build Gradle build-reporting integration test.
 	INTEGRATION_TESTS=1 $(NPM) exec -- vitest run --reporter=verbose test/integration/build-reporting.test.ts
+
+integration-test-native-processes: build ## Stop real Gradle daemons and run actual entrypoints around real builds (needs a host without other Gradle daemons; see docs/dev/contributing.md).
+	INTEGRATION_TESTS=1 MAMMOTH_REQUIRE_NATIVE_QUIESCENCE=1 MAMMOTH_REQUIRE_ENTRYPOINT_NATIVE=1 $(NPM) exec -- vitest run --reporter=verbose --no-file-parallelism test/integration/streaming-gradle-quiescence.test.ts test/integration/streaming-entrypoint-native.test.ts
 
 integration-test-maven-repository-semantics: build ## Test Maven origin tracking with the installed Resolver (requires mvn, javac, java, and GNU tar; no public remotes).
 	INTEGRATION_TESTS=1 $(NPM) exec -- vitest run --reporter=verbose test/integration/maven-repository-semantics.test.ts
