@@ -15,7 +15,7 @@
  */
 import { expect, it } from 'vitest';
 import { createCachePartitions } from '../../src/cache/model';
-import { resolveCacheModel } from '../../src/cache/streaming/model';
+import { resolveCacheModel } from '../../src/cache/streaming/codec/model';
 import { parseCachePartitionsInput } from '../../src/config/shared';
 import { MavenBuildToolAdapter } from '../../src/build-tool/maven/adapter';
 import {

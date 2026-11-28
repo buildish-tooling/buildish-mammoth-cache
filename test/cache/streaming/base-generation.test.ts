@@ -20,12 +20,12 @@ import { metadataFixture, currentRef, type MetadataFixture } from './base-public
 import {
   MetadataBaseRestore,
   readMetadataGeneration,
-} from '../../../src/cache/streaming/metadata-base-restore';
-import { resolveModel, lineageId } from '../../../src/cache/streaming/model';
-import { H } from '../../../src/cache/streaming/encoding';
-import { STREAMING_PROFILES } from '../../../src/cache/streaming/profiles';
+} from '../../../src/cache/streaming/metadata/metadata-base-restore';
+import { resolveModel, lineageId } from '../../../src/cache/streaming/codec/model';
+import { H } from '../../../src/cache/streaming/codec/encoding';
+import { STREAMING_PROFILES } from '../../../src/cache/streaming/codec/profiles';
 import { mkdir } from 'node:fs/promises';
-import { encodeRecord } from '../../../src/cache/streaming/encoding';
+import { encodeRecord } from '../../../src/cache/streaming/codec/encoding';
 const fixtures: MetadataFixture[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();

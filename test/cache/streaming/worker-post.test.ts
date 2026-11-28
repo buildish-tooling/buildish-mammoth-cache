@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-import { NativeRoot } from '../../../src/cache/streaming/native';
-import { NativeReadPhase } from '../../../src/cache/streaming/native-read-phase';
-import * as nativeWalk from '../../../src/cache/streaming/native-walk';
+import { NativeRoot } from '../../../src/cache/streaming/native/native';
+import { NativeReadPhase } from '../../../src/cache/streaming/native/native-read-phase';
+import * as nativeWalk from '../../../src/cache/streaming/native/native-walk';
 import { afterEach, expect, it, vi } from 'vitest';
 import { rm, readFile, writeFile } from 'node:fs/promises';
 import { composedFixture } from './composed-fixture';
@@ -27,11 +27,11 @@ import {
   postStreamingReadOnly,
   reconcileDisabledRoot,
 } from '../../../src/cache/streaming/passive-lifecycle';
-import { FrozenWorkerArchive } from '../../../src/cache/streaming/worker-package';
-import { WorkerSources } from '../../../src/cache/streaming/worker-walk';
-import { MetadataSnapshot } from '../../../src/cache/streaming/metadata-snapshot';
-import { readWorkerArchive } from '../../../src/cache/streaming/worker-codec';
-import { DiskMembership } from '../../../src/cache/streaming/worker-spool';
+import { FrozenWorkerArchive } from '../../../src/cache/streaming/worker/worker-package';
+import { WorkerSources } from '../../../src/cache/streaming/worker/worker-walk';
+import { MetadataSnapshot } from '../../../src/cache/streaming/metadata/metadata-snapshot';
+import { readWorkerArchive } from '../../../src/cache/streaming/worker/worker-codec';
+import { DiskMembership } from '../../../src/cache/streaming/worker/worker-spool';
 import { Readable } from 'node:stream';
 const fixtures: Awaited<ReturnType<typeof composedFixture>>[] = [];
 afterEach(async () => {

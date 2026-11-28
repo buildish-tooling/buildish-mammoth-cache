@@ -42,28 +42,31 @@ import { mkdir, mkdtemp, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createCachePartitions } from '../../cache/model';
-import { resolveCacheModel, lineageId, invocationId } from '../../cache/streaming/model';
-import { lineagePrefix } from '../../cache/streaming/native-records';
-import { contextSchema } from '../../cache/streaming/schema';
-import { WorkingBudget } from '../../cache/streaming/tree-state';
+import { resolveCacheModel, lineageId, invocationId } from '../../cache/streaming/codec/model';
+import { lineagePrefix } from '../../cache/streaming/codec/native-records';
+import { contextSchema } from '../../cache/streaming/codec/schema';
+import { WorkingBudget } from '../../cache/streaming/store/tree-state';
 import { prepareStreaming, type StreamingPrepareResult } from '../../cache/streaming/prepare';
-import { dependencyGcSchedule } from '../../cache/streaming/dependency-gc-schedule';
-import { MetadataBaseRestore } from '../../cache/streaming/metadata-base-restore';
-import type { MetadataGeneration } from '../../cache/streaming/metadata-base-records';
-import { LocalCodec } from '../../cache/streaming/local-schema';
-import { OwnedStore } from '../../cache/streaming/owned-store';
-import { NativeRoot } from '../../cache/streaming/native';
+import { dependencyGcSchedule } from '../../cache/streaming/lifecycle/dependency-gc-schedule';
+import { MetadataBaseRestore } from '../../cache/streaming/metadata/metadata-base-restore';
+import type { MetadataGeneration } from '../../cache/streaming/metadata/metadata-base-records';
+import { LocalCodec } from '../../cache/streaming/store/local-schema';
+import { OwnedStore } from '../../cache/streaming/store/owned-store';
+import { NativeRoot } from '../../cache/streaming/native/native';
 import {
   CACHE_METADATA_DIRECTORY,
   CACHE_METADATA_VERSION_DIRECTORY,
 } from '../../cache/metadata-paths';
 import { reconcileDisabledRoot } from '../../cache/streaming/passive-lifecycle';
-import { disabledInvocationAnchor, encodeInvocationAnchor } from '../../cache/streaming/invocation';
+import {
+  disabledInvocationAnchor,
+  encodeInvocationAnchor,
+} from '../../cache/streaming/lifecycle/invocation';
 import {
   claimSingleRunPrepareExecution,
   JOB_PREPARE_FAILED_STATE,
 } from '../../guard/job-single-run';
-import type { LifecycleOptions } from '../../cache/streaming/lifecycle-options';
+import type { LifecycleOptions } from '../../cache/streaming/lifecycle/lifecycle-options';
 import type { BuildToolAdapter, BuildToolProvisioning } from '../../build-tool/types';
 import type { CiPlatformAdapter } from '../../ci';
 import type { NormalizedActionConfig } from '../../config/types';

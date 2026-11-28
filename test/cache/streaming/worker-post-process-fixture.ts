@@ -18,7 +18,10 @@ import { writeFile, readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { prepareStreaming } from '../../../src/cache/streaming/prepare';
 import { postStreamingWorker } from '../../../src/cache/streaming/worker-post';
-import { OpenedInvocation, invocationAnchor } from '../../../src/cache/streaming/invocation';
+import {
+  OpenedInvocation,
+  invocationAnchor,
+} from '../../../src/cache/streaming/lifecycle/invocation';
 import { installFixture } from './install-fixture';
 import {
   STANDARD_WORKFLOW_ARTIFACT_BACKEND_CAPABILITIES,

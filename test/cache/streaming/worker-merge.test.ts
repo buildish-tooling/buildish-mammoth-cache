@@ -18,18 +18,21 @@ import { mkdtemp, rm, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { Writable } from 'node:stream';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import * as encoding from '../../../src/cache/streaming/encoding';
+import * as encoding from '../../../src/cache/streaming/codec/encoding';
 import { afterEach, expect, it, vi } from 'vitest';
-import { OwnedStore } from '../../../src/cache/streaming/owned-store';
-import { LocalCodec } from '../../../src/cache/streaming/local-schema';
-import { resolveModel } from '../../../src/cache/streaming/model';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
-import { writeWorkerArchive, type WorkerEvent } from '../../../src/cache/streaming/worker-codec';
-import { WorkerFrontier } from '../../../src/cache/streaming/worker-frontier';
-import { mergeWorkerArchives } from '../../../src/cache/streaming/worker-merge';
-import { WorkerStage } from '../../../src/cache/streaming/worker-stage';
-import { WorkerSpool, DiskMembership } from '../../../src/cache/streaming/worker-spool';
-import { tuple } from '../../../src/cache/streaming/encoding';
+import { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
+import { LocalCodec } from '../../../src/cache/streaming/store/local-schema';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
+import {
+  writeWorkerArchive,
+  type WorkerEvent,
+} from '../../../src/cache/streaming/worker/worker-codec';
+import { WorkerFrontier } from '../../../src/cache/streaming/worker/worker-frontier';
+import { mergeWorkerArchives } from '../../../src/cache/streaming/worker/worker-merge';
+import { WorkerStage } from '../../../src/cache/streaming/worker/worker-stage';
+import { WorkerSpool, DiskMembership } from '../../../src/cache/streaming/worker/worker-spool';
+import { tuple } from '../../../src/cache/streaming/codec/encoding';
 import { localOptions } from './local-fixtures';
 import { byteSource } from './protocol-fixtures';
 const roots: string[] = [];

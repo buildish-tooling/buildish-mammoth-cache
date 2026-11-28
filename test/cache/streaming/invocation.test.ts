@@ -25,11 +25,11 @@ import {
   encodeInvocationAnchor,
   decodeInvocationAnchor,
   disabledInvocationAnchor,
-} from '../../../src/cache/streaming/invocation';
-import { NativeRoot } from '../../../src/cache/streaming/native';
-import { resolveModel } from '../../../src/cache/streaming/model';
-import { rawSha, tuple } from '../../../src/cache/streaming/encoding';
-import { captureObservations } from '../../../src/cache/streaming/observation-capture';
+} from '../../../src/cache/streaming/lifecycle/invocation';
+import { NativeRoot } from '../../../src/cache/streaming/native/native';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
+import { rawSha, tuple } from '../../../src/cache/streaming/codec/encoding';
+import { captureObservations } from '../../../src/cache/streaming/observation/observation-capture';
 import {
   observationFixture,
   captureFixtureObservations,

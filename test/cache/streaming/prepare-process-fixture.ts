@@ -16,12 +16,12 @@
 
 import { mkdir } from 'node:fs/promises';
 import { prepareStreaming } from '../../../src/cache/streaming/prepare';
-import { resolveModel } from '../../../src/cache/streaming/model';
-import { OpenedInvocation } from '../../../src/cache/streaming/invocation';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
+import { OpenedInvocation } from '../../../src/cache/streaming/lifecycle/invocation';
 import { postStreamingBase } from '../../../src/cache/streaming/base-post';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import type { BaseCacheBackend } from '../../../src/cache/backend';
-import type { Context } from '../../../src/cache/streaming/schema';
+import type { Context } from '../../../src/cache/streaming/codec/schema';
 const [mode, root, point] = process.argv.slice(2),
   budget = new WorkingBudget(),
   hard = ['.mammoth/**'];

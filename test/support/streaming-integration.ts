@@ -32,7 +32,7 @@ import {
 } from '../../src/build-tool/maven/config';
 import type { BaseCacheBackend } from '../../src/cache/backend';
 import type { WorkflowArtifactBackend } from '../../src/delta/backend';
-import type { OverlayMountDriver } from '../../src/cache/streaming/overlay-mount';
+import type { OverlayMountDriver } from '../../src/cache/streaming/overlay/overlay-mount';
 import { createGitHubPlatform } from '../../src/ci/github';
 import { gitHubStreamingFactories } from '../../src/ci/github/streaming';
 import { runStreamingPrepare } from '../../src/phases/streaming/prepare';

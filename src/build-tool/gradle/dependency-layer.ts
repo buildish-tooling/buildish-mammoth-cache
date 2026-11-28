@@ -29,32 +29,32 @@ import type { DependencyLayerPolicy } from '../lifecycle-types';
 import { cacheInvocationSeedPrefix } from '../../cache/metadata-paths';
 import { randomUUID } from 'node:crypto';
 import { rename, mkdir } from 'node:fs/promises';
-import { equal } from '../../cache/streaming/encoding';
-import type { LocalOptions } from '../../cache/streaming/local-schema';
+import { equal } from '../../cache/streaming/codec/encoding';
+import type { LocalOptions } from '../../cache/streaming/store/local-schema';
 import {
   dependencyLayerSchema,
   type DependencyLayer,
-} from '../../cache/streaming/dependency-layer-descriptor';
+} from '../../cache/streaming/lifecycle/dependency-layer-descriptor';
 import {
   IndexDirectories,
   indexedEntries,
   nodeIsIntact,
   nodeMask,
   partitionBit,
-} from '../../cache/streaming/install-index';
-import { InstallParentPhase } from '../../cache/streaming/install-parent-phase';
+} from '../../cache/streaming/install/install-index';
+import { InstallParentPhase } from '../../cache/streaming/install/install-parent-phase';
 import {
   sameNative,
   sameRename,
   sameObject,
   type NativeIdentity,
-} from '../../cache/streaming/native';
-import { retireOwnedDirectory } from '../../cache/streaming/owned-retirement';
-import { ownsLocalSnapshot, type ResolvedModel } from '../../cache/streaming/model';
-import type { MetadataBaseRestore } from '../../cache/streaming/metadata-base-restore';
-import type { IndexedMetadataInput } from '../../cache/streaming/metadata-install-context';
-import type { OwnedStore } from '../../cache/streaming/owned-store';
-import type { NativeOperationOptions } from '../../cache/streaming/native-operation';
+} from '../../cache/streaming/native/native';
+import { retireOwnedDirectory } from '../../cache/streaming/store/owned-retirement';
+import { ownsLocalSnapshot, type ResolvedModel } from '../../cache/streaming/codec/model';
+import type { MetadataBaseRestore } from '../../cache/streaming/metadata/metadata-base-restore';
+import type { IndexedMetadataInput } from '../../cache/streaming/metadata/metadata-install-context';
+import type { OwnedStore } from '../../cache/streaming/store/owned-store';
+import type { NativeOperationOptions } from '../../cache/streaming/native/native-operation';
 
 export const GRADLE_MODULES = 'caches/modules-2';
 export const GRADLE_ARTIFACTS = GRADLE_MODULES + '/files-2.1';

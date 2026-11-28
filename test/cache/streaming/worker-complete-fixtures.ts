@@ -17,25 +17,28 @@
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { Writable } from 'node:stream';
-import { OwnedStore } from '../../../src/cache/streaming/owned-store';
-import { LocalCodec } from '../../../src/cache/streaming/local-schema';
-import { resolveModel, invocationId } from '../../../src/cache/streaming/model';
+import { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
+import { LocalCodec } from '../../../src/cache/streaming/store/local-schema';
+import { resolveModel, invocationId } from '../../../src/cache/streaming/codec/model';
 import {
   WorkingBudget,
   compareName,
   parentPath,
   baseName,
-} from '../../../src/cache/streaming/tree-state';
-import { DiskMembership } from '../../../src/cache/streaming/worker-spool';
-import { writeWorkerArchive, type WorkerEvent } from '../../../src/cache/streaming/worker-codec';
+} from '../../../src/cache/streaming/store/tree-state';
+import { DiskMembership } from '../../../src/cache/streaming/worker/worker-spool';
+import {
+  writeWorkerArchive,
+  type WorkerEvent,
+} from '../../../src/cache/streaming/worker/worker-codec';
 import { workspaceRoot, workspaceKind } from '../../../src/cache/immutable-workspaces';
-import type { Value } from '../../../src/cache/streaming/encoding';
-import type { Unit, Context } from '../../../src/cache/streaming/schema';
+import type { Value } from '../../../src/cache/streaming/codec/encoding';
+import type { Unit, Context } from '../../../src/cache/streaming/codec/schema';
 import { localFixtures, localOptions, nonce } from './local-fixtures';
 import { byteSource } from './protocol-fixtures';
-import { MetadataSnapshot } from '../../../src/cache/streaming/metadata-snapshot';
-import type { WorkerMergeInput } from '../../../src/cache/streaming/worker-merge';
-import type { WorkerWriter } from '../../../src/cache/streaming/worker-codec';
+import { MetadataSnapshot } from '../../../src/cache/streaming/metadata/metadata-snapshot';
+import type { WorkerMergeInput } from '../../../src/cache/streaming/worker/worker-merge';
+import type { WorkerWriter } from '../../../src/cache/streaming/worker/worker-codec';
 const roots: string[] = [];
 export async function cleanupCompleteFixtures() {
   for (const root of roots.splice(0)) {

@@ -15,8 +15,8 @@
  */
 
 // Test-only aggregate counters on actual delegated NativeRoot operations.
-export * from '../../src/cache/streaming/native';
-import { NativeRoot } from '../../src/cache/streaming/native';
+export * from '../../src/cache/streaming/native/native';
+import { NativeRoot } from '../../src/cache/streaming/native/native';
 import { appendFileSync } from 'node:fs';
 const roots = new Set<NativeRoot>(),
   bind = NativeRoot.bind;

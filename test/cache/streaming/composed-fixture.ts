@@ -17,7 +17,7 @@
 import { vi } from 'vitest';
 import { installFixture } from './install-fixture';
 import type { StreamingPrepareRequest } from '../../../src/cache/streaming/prepare';
-import type { ResolvedModel } from '../../../src/cache/streaming/model';
+import type { ResolvedModel } from '../../../src/cache/streaming/codec/model';
 import type { BaseCacheBackend } from '../../../src/cache/backend';
 export async function composedFixture(
   overrides: Partial<StreamingPrepareRequest> = {},

@@ -18,9 +18,9 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { writeFile, appendFile, readdir } from 'node:fs/promises';
 import { installFixture } from './install-fixture';
 import { freezeInstallPlan } from './install-plan-fixture';
-import { executeInstall } from '../../../src/cache/streaming/install-execute';
-import { InstallScratch } from '../../../src/cache/streaming/install-scratch';
-import type { Value } from '../../../src/cache/streaming/encoding';
+import { executeInstall } from '../../../src/cache/streaming/install/install-execute';
+import { InstallScratch } from '../../../src/cache/streaming/install/install-scratch';
+import type { Value } from '../../../src/cache/streaming/codec/encoding';
 const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();

@@ -15,7 +15,7 @@
  */
 
 import { afterEach, expect, it, vi } from 'vitest';
-import type { Value } from '../../../src/cache/streaming/encoding';
+import type { Value } from '../../../src/cache/streaming/codec/encoding';
 import { readFile } from 'node:fs/promises';
 import { installFixture } from './install-fixture';
 const fixtures: Awaited<ReturnType<typeof installFixture>>[] = [];

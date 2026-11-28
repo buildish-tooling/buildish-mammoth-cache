@@ -16,20 +16,20 @@
 
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
-import { encodeRecord, rawSha } from '../../../src/cache/streaming/encoding';
-import { resolveModel } from '../../../src/cache/streaming/model';
+import { encodeRecord, rawSha } from '../../../src/cache/streaming/codec/encoding';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
 import {
   objectKey,
   RecoveryGroups,
   type ObjectIdentity,
   type ObjectRef,
-} from '../../../src/cache/streaming/native-records';
+} from '../../../src/cache/streaming/codec/native-records';
 import {
   createMetadataGeneration as createGeneration,
   decodeMetadataGeneration as decodeGeneration,
   createMetadataDescriptor,
   decodeMetadataDescriptor,
-} from '../../../src/cache/streaming/metadata-base-records';
+} from '../../../src/cache/streaming/metadata/metadata-base-records';
 import { modelVector } from './protocol-fixtures';
 const model = () => resolveModel(modelVector, 'vectors-', 1);
 const h = 'a'.repeat(64);

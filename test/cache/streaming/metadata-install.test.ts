@@ -17,18 +17,18 @@
 import { mkdir, writeFile, readFile, rename } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import { installFixture } from './install-fixture';
-import { resolveModel } from '../../../src/cache/streaming/model';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
 import {
   createMetadataDescriptor,
   createMetadataGeneration,
-} from '../../../src/cache/streaming/metadata-base-records';
-import type { GenerationEntry } from '../../../src/cache/streaming/native-records';
-import { MetadataInstallContext } from '../../../src/cache/streaming/metadata-install-context';
-import { freezeMetadataInstallPlan } from '../../../src/cache/streaming/install-plan';
-import { executeInstall } from '../../../src/cache/streaming/install-execute';
-import { InstallAdmission } from '../../../src/cache/streaming/install-admission';
-import type { nativeWork } from '../../../src/cache/streaming/native';
-import { recordEncodingWork, type Value } from '../../../src/cache/streaming/encoding';
+} from '../../../src/cache/streaming/metadata/metadata-base-records';
+import type { GenerationEntry } from '../../../src/cache/streaming/codec/native-records';
+import { MetadataInstallContext } from '../../../src/cache/streaming/metadata/metadata-install-context';
+import { freezeMetadataInstallPlan } from '../../../src/cache/streaming/install/install-plan';
+import { executeInstall } from '../../../src/cache/streaming/install/install-execute';
+import { InstallAdmission } from '../../../src/cache/streaming/install/install-admission';
+import type { nativeWork } from '../../../src/cache/streaming/native/native';
+import { recordEncodingWork, type Value } from '../../../src/cache/streaming/codec/encoding';
 const h = 'a'.repeat(64);
 const fixtures: Awaited<ReturnType<typeof installFixture>>[] = [];
 const contexts: MetadataInstallContext[] = [];

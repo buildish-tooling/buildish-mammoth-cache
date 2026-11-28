@@ -24,7 +24,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { composedFixture } from './composed-fixture';
 import { prepareStreaming } from '../../../src/cache/streaming/prepare';
 import { registrationDirectory } from '../../../src/build-tool/gradle/registrations';
-import { H, encodeRecord } from '../../../src/cache/streaming/encoding';
+import { H, encodeRecord } from '../../../src/cache/streaming/codec/encoding';
 export async function quiescenceFixture(options: Parameters<typeof composedFixture>[2] = {}) {
   const f = await composedFixture({}, undefined, options, 'gradle');
   const ready = await prepareStreaming({

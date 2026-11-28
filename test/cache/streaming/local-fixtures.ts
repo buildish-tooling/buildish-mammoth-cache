@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-import { LocalCodec, type LocalOptions } from '../../../src/cache/streaming/local-schema';
-import { invocationId, resolveModel, decisionId } from '../../../src/cache/streaming/model';
-import { rawSha, type Value } from '../../../src/cache/streaming/encoding';
+import { LocalCodec, type LocalOptions } from '../../../src/cache/streaming/store/local-schema';
+import { invocationId, resolveModel, decisionId } from '../../../src/cache/streaming/codec/model';
+import { rawSha, type Value } from '../../../src/cache/streaming/codec/encoding';
 import { modelVector, context } from './protocol-fixtures';
 export const nonce = 'a'.repeat(32),
   h = 'a'.repeat(64);

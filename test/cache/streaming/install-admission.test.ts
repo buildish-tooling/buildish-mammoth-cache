@@ -18,10 +18,10 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { writeFile, link, rename, mkdir } from 'node:fs/promises';
 import { installFixture } from './install-fixture';
 import { freezeInstallPlan } from './install-plan-fixture';
-import { takeInstallIndexes } from '../../../src/cache/streaming/install-plan';
-import { InstallScratch } from '../../../src/cache/streaming/install-scratch';
-import type { Value } from '../../../src/cache/streaming/encoding';
-import { InstallAdmission } from '../../../src/cache/streaming/install-admission';
+import { takeInstallIndexes } from '../../../src/cache/streaming/install/install-plan';
+import { InstallScratch } from '../../../src/cache/streaming/install/install-scratch';
+import type { Value } from '../../../src/cache/streaming/codec/encoding';
+import { InstallAdmission } from '../../../src/cache/streaming/install/install-admission';
 const fixtures: Awaited<ReturnType<typeof installFixture>>[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();

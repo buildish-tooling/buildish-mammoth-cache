@@ -18,9 +18,9 @@ import { utimes } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import { observationFixture } from './observation-fixtures';
 import { captureFixtureObservations as captureObservations } from './observation-fixtures';
-import { GcSurvivorOwner } from '../../../src/cache/streaming/gc-execute';
-import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata-publication-source';
-import { sameNative } from '../../../src/cache/streaming/native';
+import { GcSurvivorOwner } from '../../../src/cache/streaming/observation/gc-execute';
+import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata/metadata-publication-source';
+import { sameNative } from '../../../src/cache/streaming/native/native';
 const fixtures: Awaited<ReturnType<typeof observationFixture>>[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();

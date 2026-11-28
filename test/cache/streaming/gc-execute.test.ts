@@ -16,15 +16,15 @@
 
 import { utimes, writeFile, unlink, readFile, readdir } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
-import { GcSurvivorOwner } from '../../../src/cache/streaming/gc-execute';
+import { GcSurvivorOwner } from '../../../src/cache/streaming/observation/gc-execute';
 import {
   executeFixtureGc as executeGc,
   captureFixtureObservations as captureObservations,
 } from './observation-fixtures';
-import { Digest } from '../../../src/cache/streaming/encoding';
-import { InstallParentPhase } from '../../../src/cache/streaming/install-parent-phase';
-import { GcProgram } from '../../../src/cache/streaming/gc-program';
-import { InstallScratch } from '../../../src/cache/streaming/install-scratch';
+import { Digest } from '../../../src/cache/streaming/codec/encoding';
+import { InstallParentPhase } from '../../../src/cache/streaming/install/install-parent-phase';
+import { GcProgram } from '../../../src/cache/streaming/observation/gc-program';
+import { InstallScratch } from '../../../src/cache/streaming/install/install-scratch';
 import { observationFixture } from './observation-fixtures';
 const fixtures: Awaited<ReturnType<typeof observationFixture>>[] = [];
 afterEach(async () => {
@@ -247,7 +247,7 @@ it('retains actual partial deletions on failure and grants no completion or repl
 });
 
 it('counts original capture, actual selected GC and cleanup across shared-parent units', async () => {
-  const { recordEncodingWork } = await import('../../../src/cache/streaming/encoding');
+  const { recordEncodingWork } = await import('../../../src/cache/streaming/codec/encoding');
   const results = [];
   for (const count of [4, 16]) {
     const f = await observationFixture('maven');

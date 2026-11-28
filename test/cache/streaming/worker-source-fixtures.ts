@@ -16,9 +16,9 @@
 
 import { mkdir, writeFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { resolveModel, type ResolvedModel } from '../../../src/cache/streaming/model';
-import { compareName } from '../../../src/cache/streaming/tree-state';
-import type { Value } from '../../../src/cache/streaming/encoding';
+import { resolveModel, type ResolvedModel } from '../../../src/cache/streaming/codec/model';
+import { compareName } from '../../../src/cache/streaming/store/tree-state';
+import type { Value } from '../../../src/cache/streaming/codec/encoding';
 import { installFixture } from './install-fixture';
 import {
   initializeObservationFixture,

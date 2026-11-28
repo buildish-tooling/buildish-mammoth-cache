@@ -17,13 +17,16 @@
 import {
   createMetadataGeneration,
   createMetadataDescriptor,
-} from '../../../src/cache/streaming/metadata-base-records';
-import { MetadataInstallContext } from '../../../src/cache/streaming/metadata-install-context';
-import { freezeMetadataInstallPlan } from '../../../src/cache/streaming/install-plan';
-import type { OwnedStore } from '../../../src/cache/streaming/owned-store';
-import type { WorkingBudget } from '../../../src/cache/streaming/tree-state';
-import type { ObjectRef, GenerationEntry } from '../../../src/cache/streaming/native-records';
-export { assertFrozenInstall, type FrozenInstall } from '../../../src/cache/streaming/install-plan';
+} from '../../../src/cache/streaming/metadata/metadata-base-records';
+import { MetadataInstallContext } from '../../../src/cache/streaming/metadata/metadata-install-context';
+import { freezeMetadataInstallPlan } from '../../../src/cache/streaming/install/install-plan';
+import type { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
+import type { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
+import type { ObjectRef, GenerationEntry } from '../../../src/cache/streaming/codec/native-records';
+export {
+  assertFrozenInstall,
+  type FrozenInstall,
+} from '../../../src/cache/streaming/install/install-plan';
 const contexts = new WeakMap<OwnedStore, Set<MetadataInstallContext>>();
 export async function closeFixtureInstallPlans(store: OwnedStore): Promise<void> {
   const values = contexts.get(store);

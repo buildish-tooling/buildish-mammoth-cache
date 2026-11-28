@@ -22,10 +22,10 @@ import {
   cleanupCompleteFixtures,
   preparedSnapshotFixture,
 } from './worker-complete-fixtures';
-import { mergeWorkerArchives as rawMerge } from '../../../src/cache/streaming/worker-merge';
-import { tuple, type Value } from '../../../src/cache/streaming/encoding';
-import { ActivityProjection } from '../../../src/cache/streaming/worker-activity';
-import { MetadataSnapshot } from '../../../src/cache/streaming/metadata-snapshot';
+import { mergeWorkerArchives as rawMerge } from '../../../src/cache/streaming/worker/worker-merge';
+import { tuple, type Value } from '../../../src/cache/streaming/codec/encoding';
+import { ActivityProjection } from '../../../src/cache/streaming/worker/worker-activity';
+import { MetadataSnapshot } from '../../../src/cache/streaming/metadata/metadata-snapshot';
 import { byteSource } from './protocol-fixtures';
 const results: Awaited<ReturnType<typeof rawMerge>>[] = [];
 afterEach(async () => {

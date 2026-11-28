@@ -18,10 +18,10 @@ import path from 'node:path';
 import { mkdtemp, rm } from 'node:fs/promises';
 import type { BaseCacheBackend } from '../../../src/cache/backend';
 import type { WorkflowArtifactBackend } from '../../../src/delta/backend';
-import { resolveModel, type ResolvedModel } from '../../../src/cache/streaming/model';
+import { resolveModel, type ResolvedModel } from '../../../src/cache/streaming/codec/model';
 import { prepareStreaming } from '../../../src/cache/streaming/prepare';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
-import type { Context } from '../../../src/cache/streaming/schema';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
+import type { Context } from '../../../src/cache/streaming/codec/schema';
 const roots: string[] = [];
 export async function cleanupLifecycleFixtures() {
   for (const root of roots.splice(0)) {

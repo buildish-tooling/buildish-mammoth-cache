@@ -18,11 +18,11 @@ import { setImmediate as scheduleImmediate, clearImmediate } from 'node:timers';
 import { afterEach, expect, it, vi } from 'vitest';
 import { writeFile, open, rm, type FileHandle } from 'node:fs/promises';
 import { installFixture } from './install-fixture';
-import { BufferedWriter } from '../../../src/cache/streaming/buffered-writer';
-import { InstallScratch } from '../../../src/cache/streaming/install-scratch';
-import { WorkerSpool } from '../../../src/cache/streaming/worker-spool';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
-import { encodeRecord, type Value } from '../../../src/cache/streaming/encoding';
+import { BufferedWriter } from '../../../src/cache/streaming/store/buffered-writer';
+import { InstallScratch } from '../../../src/cache/streaming/install/install-scratch';
+import { WorkerSpool } from '../../../src/cache/streaming/worker/worker-spool';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
+import { encodeRecord, type Value } from '../../../src/cache/streaming/codec/encoding';
 const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();

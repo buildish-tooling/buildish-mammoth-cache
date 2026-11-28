@@ -46,14 +46,14 @@ import {
   bindInvocationRoot,
   decodeInvocationAnchor,
   OpenedInvocation,
-} from '../../cache/streaming/invocation';
-import { WorkingBudget } from '../../cache/streaming/tree-state';
-import { LifecycleHandoff } from '../../cache/streaming/lifecycle-handoff';
-import { type LifecycleOptions } from '../../cache/streaming/lifecycle-options';
+} from '../../cache/streaming/lifecycle/invocation';
+import { WorkingBudget } from '../../cache/streaming/store/tree-state';
+import { LifecycleHandoff } from '../../cache/streaming/lifecycle/lifecycle-handoff';
+import { type LifecycleOptions } from '../../cache/streaming/lifecycle/lifecycle-options';
 import { postStreamingBase } from '../../cache/streaming/base-post';
 import { postStreamingWorker, postFailedPrepareLayer } from '../../cache/streaming/worker-post';
 import { postStreamingReadOnly } from '../../cache/streaming/passive-lifecycle';
-import { PartitionSummaries } from '../../cache/streaming/partition-summaries';
+import { PartitionSummaries } from '../../cache/streaming/observation/partition-summaries';
 import {
   STREAMING_INVOCATION_STATE,
   STREAMING_LAYER_ADVERTISEMENT_STATE,
@@ -63,7 +63,7 @@ import type { HostReporter, HostStateStore, ReportSink } from '../../host/types'
 import type { BaseCacheBackend } from '../../cache/backend';
 import type { WorkflowArtifactBackend } from '../../delta/backend';
 import type { BuildReport } from '../../build-tool/types';
-import type { Context } from '../../cache/streaming/schema';
+import type { Context } from '../../cache/streaming/codec/schema';
 /** Everything post needs from the provider entry point; backends are created lazily. */
 export interface StreamingPostDependencies extends Omit<LifecycleOptions, 'budget'> {
   readonly budget?: WorkingBudget;

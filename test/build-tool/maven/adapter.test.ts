@@ -19,7 +19,7 @@ import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { createCachePartitions } from '../../../src/cache/model';
-import { resolveCacheModel } from '../../../src/cache/streaming/model';
+import { resolveCacheModel } from '../../../src/cache/streaming/codec/model';
 import { gitHubStreamingFactories } from '../../../src/ci/github/streaming';
 import { MavenBuildToolAdapter } from '../../../src/build-tool/maven/adapter';
 import type { NormalizedMavenConfig } from '../../../src/config/types';

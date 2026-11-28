@@ -18,8 +18,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { installFixture } from './install-fixture';
 import { freezeInstallPlan } from './install-plan-fixture';
-import { executeInstall } from '../../../src/cache/streaming/install-execute';
-import type { InstallScratch as InstallScratchType } from '../../../src/cache/streaming/install-scratch';
+import { executeInstall } from '../../../src/cache/streaming/install/install-execute';
+import type { InstallScratch as InstallScratchType } from '../../../src/cache/streaming/install/install-scratch';
 const fixtures: Awaited<ReturnType<typeof installFixture>>[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -64,8 +64,9 @@ it('requires admitted operations before constructing an executable program', asy
     f.budget,
   );
   const { InstallProgram, InstallReaders } =
-    await import('../../../src/cache/streaming/install-program');
-  const { InstallAdmission } = await import('../../../src/cache/streaming/install-admission');
+    await import('../../../src/cache/streaming/install/install-program');
+  const { InstallAdmission } =
+    await import('../../../src/cache/streaming/install/install-admission');
   const admission = await InstallAdmission.create(f.store, plan, f.budget);
   const readers = new InstallReaders(f.store, f.budget, 100000, admission);
   try {
@@ -113,7 +114,8 @@ it('cancels during endpoint checks before initiating another rename', async () =
   await f.files('', { data: null });
   const input = await f.incoming('data', { 'data/a': 'a' }),
     plan = await freezeInstallPlan(f.store, [input], f.budget);
-  const { InstallParentPhase } = await import('../../../src/cache/streaming/install-parent-phase');
+  const { InstallParentPhase } =
+    await import('../../../src/cache/streaming/install/install-parent-phase');
   const stat = InstallParentPhase.prototype.stat;
   let n = 0;
   const mock = vi.spyOn(InstallParentPhase.prototype, 'stat').mockImplementation(async function (
@@ -143,8 +145,9 @@ it('releases all later owners when an earlier cleanup reports failure', async ()
       f.budget,
     );
   const { InstallProgram, InstallReaders } =
-    await import('../../../src/cache/streaming/install-program');
-  const { InstallAdmission } = await import('../../../src/cache/streaming/install-admission');
+    await import('../../../src/cache/streaming/install/install-program');
+  const { InstallAdmission } =
+    await import('../../../src/cache/streaming/install/install-admission');
   const close = InstallProgram.prototype.close;
   vi.spyOn(InstallProgram.prototype, 'close').mockImplementationOnce(async function (
     this: typeof InstallProgram.prototype,
@@ -342,7 +345,7 @@ it('owns an incoming placement whose post-rename observation fails', async () =>
   expect(f.budget.retained).toBe(0);
 });
 it('retains ownership when recording the completed backup fails', async () => {
-  const { InstallScratch } = await import('../../../src/cache/streaming/install-scratch');
+  const { InstallScratch } = await import('../../../src/cache/streaming/install/install-scratch');
   const f = await fixture();
   await f.files('', { 'state/old': 'old' });
   const plan = await freezeInstallPlan(
@@ -393,7 +396,7 @@ it('reports retained endpoints when reverse cleanup rename succeeds before its o
 it.each(['file-backups', 'directory-backup'] as const)(
   'keeps %s retirement work linear with fixed scratch and durable cycles',
   async (shape) => {
-    const { InstallScratch } = await import('../../../src/cache/streaming/install-scratch');
+    const { InstallScratch } = await import('../../../src/cache/streaming/install/install-scratch');
     async function measure(count: number) {
       const f = await fixture();
       const old = Object.fromEntries(

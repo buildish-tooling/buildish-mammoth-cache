@@ -16,7 +16,7 @@
 
 import { expect, it } from 'vitest';
 import { timed, formatElapsed } from '../../../src/util/timing';
-import { settleNativeCleanup } from '../../../src/cache/streaming/native-operation';
+import { settleNativeCleanup } from '../../../src/cache/streaming/native/native-operation';
 
 it('formats elapsed monotonic time with stable correlation and unbounded minutes', async () => {
   let now = 10;

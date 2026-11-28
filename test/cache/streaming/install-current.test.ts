@@ -17,11 +17,11 @@
 import { mkdtemp, mkdir, writeFile, symlink, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, expect, it } from 'vitest';
-import { installCurrentRows } from '../../../src/cache/streaming/install-current';
-import { OwnedStore } from '../../../src/cache/streaming/owned-store';
-import { walkWork } from '../../../src/cache/streaming/native-walk';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
-import { type Value } from '../../../src/cache/streaming/encoding';
+import { installCurrentRows } from '../../../src/cache/streaming/install/install-current';
+import { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
+import { walkWork } from '../../../src/cache/streaming/native/native-walk';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
+import { type Value } from '../../../src/cache/streaming/codec/encoding';
 import { localFixtures } from './local-fixtures';
 const roots: string[] = [];
 afterEach(async () => {

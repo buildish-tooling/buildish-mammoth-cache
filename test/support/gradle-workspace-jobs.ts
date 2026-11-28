@@ -18,7 +18,7 @@ import { execFile } from 'node:child_process';
 import { access, cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import type { ResolvedModel } from '../../src/cache/streaming/model';
+import type { ResolvedModel } from '../../src/cache/streaming/codec/model';
 import { nativeCacheBackend } from '../cache/streaming/native-cache-fixture';
 import { memoryArtifacts } from '../cache/streaming/memory-artifact-fixture';
 import { streamingIntegrationJob } from './streaming-integration';

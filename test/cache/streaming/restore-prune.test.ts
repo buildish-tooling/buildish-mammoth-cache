@@ -18,9 +18,9 @@ import { readFile } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import { installFixture } from './install-fixture';
 import { freezeInstallPlan } from './install-plan-fixture';
-import { executeInstall } from '../../../src/cache/streaming/install-execute';
-import * as current from '../../../src/cache/streaming/install-current';
-import type { Value } from '../../../src/cache/streaming/encoding';
+import { executeInstall } from '../../../src/cache/streaming/install/install-execute';
+import * as current from '../../../src/cache/streaming/install/install-current';
+import type { Value } from '../../../src/cache/streaming/codec/encoding';
 import { prepareStreaming } from '../../../src/cache/streaming/prepare';
 const fixtures: Awaited<ReturnType<typeof installFixture>>[] = [];
 afterEach(async () => {

@@ -21,7 +21,7 @@
  */
 
 import { GradleBuildToolAdapter } from '../../../build-tool/gradle/adapter';
-import { linuxOverlayMount } from '../../../cache/streaming/overlay-mount';
+import { linuxOverlayMount } from '../../../cache/streaming/overlay/overlay-mount';
 import {
   readGradleActionInputs,
   resolveGradleActionInputsFromConfigFile,

@@ -17,8 +17,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { metadataFixture, type MetadataFixture } from './base-publication-fixtures';
-import { OpenedInvocation } from '../../../src/cache/streaming/invocation';
-import { PostAttempt } from '../../../src/cache/streaming/lifecycle-attempt';
+import { OpenedInvocation } from '../../../src/cache/streaming/lifecycle/invocation';
+import { PostAttempt } from '../../../src/cache/streaming/lifecycle/lifecycle-attempt';
 const fixtures: MetadataFixture[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();

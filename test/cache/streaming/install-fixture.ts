@@ -17,17 +17,21 @@
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { cacheMetadataDirectory } from '../../../src/cache/metadata-paths';
-import { OwnedStore } from '../../../src/cache/streaming/owned-store';
-import { LocalCodec } from '../../../src/cache/streaming/local-schema';
-import { resolveModel, invocationId, type ResolvedModel } from '../../../src/cache/streaming/model';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
-import { createMetadataDescriptor } from '../../../src/cache/streaming/metadata-base-records';
+import { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
+import { LocalCodec } from '../../../src/cache/streaming/store/local-schema';
+import {
+  resolveModel,
+  invocationId,
+  type ResolvedModel,
+} from '../../../src/cache/streaming/codec/model';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
+import { createMetadataDescriptor } from '../../../src/cache/streaming/metadata/metadata-base-records';
 import { randomUUID } from 'node:crypto';
-import type { ObjectRef } from '../../../src/cache/streaming/native-records';
+import type { ObjectRef } from '../../../src/cache/streaming/codec/native-records';
 import { closeFixtureInstallPlans } from './install-plan-fixture';
 import { localFixtures, localOptions, nonce } from './local-fixtures';
-import type { Failpoint } from '../../../src/cache/streaming/native';
-import type { Context } from '../../../src/cache/streaming/schema';
+import type { Failpoint } from '../../../src/cache/streaming/native/native';
+import type { Context } from '../../../src/cache/streaming/codec/schema';
 export async function installFixture(
   tool: 'gradle' | 'maven' = 'gradle',
   configuration: {

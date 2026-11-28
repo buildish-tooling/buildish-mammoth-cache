@@ -19,7 +19,7 @@
  * installation registrations into the invocation's `registrations/` directory.
  */
 
-import type { OwnedStore } from '../../cache/streaming/owned-store';
+import type { OwnedStore } from '../../cache/streaming/store/owned-store';
 import { registrationDirectory } from './registrations';
 import { installGradleBuildResultCapture } from './build-results';
 import type { CiJobContext } from '../../ci/types';

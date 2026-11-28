@@ -18,11 +18,11 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { metadataFixture, type MetadataFixture } from './base-publication-fixtures';
 import { postStreamingBase, type BasePostRequest } from '../../../src/cache/streaming/base-post';
-import { OpenedInvocation } from '../../../src/cache/streaming/invocation';
-import { NativeRoot } from '../../../src/cache/streaming/native';
-import { resolveModel } from '../../../src/cache/streaming/model';
-import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata-publication-source';
-import { ObservationIndex } from '../../../src/cache/streaming/observation-index';
+import { OpenedInvocation } from '../../../src/cache/streaming/lifecycle/invocation';
+import { NativeRoot } from '../../../src/cache/streaming/native/native';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
+import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata/metadata-publication-source';
+import { ObservationIndex } from '../../../src/cache/streaming/observation/observation-index';
 import { gradleResolver } from './quiescence-fixture';
 const fixtures: MetadataFixture[] = [];
 afterEach(async () => {

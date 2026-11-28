@@ -18,10 +18,10 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { Readable } from 'node:stream';
 import { ends, paxRecord, tarMember } from './tar-fixtures';
-import type { Unit } from '../../../src/cache/streaming/schema';
-import type { WorkerEvent } from '../../../src/cache/streaming/worker-codec';
-import type { Membership, MembershipSpool } from '../../../src/cache/streaming/worker-state';
-import type { Value } from '../../../src/cache/streaming/encoding';
+import type { Unit } from '../../../src/cache/streaming/codec/schema';
+import type { WorkerEvent } from '../../../src/cache/streaming/worker/worker-codec';
+import type { Membership, MembershipSpool } from '../../../src/cache/streaming/worker/worker-state';
+import type { Value } from '../../../src/cache/streaming/codec/encoding';
 export const vectors = readFileSync('docs/dev/cache-protocol-vectors.md', 'utf8');
 export const modelVector = [
   'model',

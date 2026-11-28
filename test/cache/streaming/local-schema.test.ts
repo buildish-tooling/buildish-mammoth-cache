@@ -20,8 +20,8 @@ import {
   nativeIdentitySchema,
   nativePathSchema,
   policyId,
-} from '../../../src/cache/streaming/local-schema';
-import { rawSha, type Value } from '../../../src/cache/streaming/encoding';
+} from '../../../src/cache/streaming/store/local-schema';
+import { rawSha, type Value } from '../../../src/cache/streaming/codec/encoding';
 import { localFixtures, localOptions, native, h } from './local-fixtures';
 it('matches canonical local identity bytes without losing native precision', () => {
   const f = localFixtures(),

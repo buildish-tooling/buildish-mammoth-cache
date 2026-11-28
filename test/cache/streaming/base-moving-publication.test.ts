@@ -17,9 +17,9 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import { metadataFixture, h, type MetadataFixture } from './base-publication-fixtures';
-import { resolveModel } from '../../../src/cache/streaming/model';
-import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata-publication-source';
-import { publishMetadataBase } from '../../../src/cache/streaming/metadata-publication';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
+import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata/metadata-publication-source';
+import { publishMetadataBase } from '../../../src/cache/streaming/metadata/metadata-publication';
 const fixtures: MetadataFixture[] = [],
   sources: MetadataPublicationSource[] = [];
 afterEach(async () => {

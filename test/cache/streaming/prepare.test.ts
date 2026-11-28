@@ -31,13 +31,16 @@ import {
   resolveCacheModel,
   resolveModel,
   type ResolvedModel,
-} from '../../../src/cache/streaming/model';
-import { OpenedInvocation, decodeInvocationAnchor } from '../../../src/cache/streaming/invocation';
+} from '../../../src/cache/streaming/codec/model';
+import {
+  OpenedInvocation,
+  decodeInvocationAnchor,
+} from '../../../src/cache/streaming/lifecycle/invocation';
 import {
   postStreamingReadOnly,
   reconcileDisabledRoot,
 } from '../../../src/cache/streaming/passive-lifecycle';
-import { LifecycleHandoff } from '../../../src/cache/streaming/lifecycle-handoff';
+import { LifecycleHandoff } from '../../../src/cache/streaming/lifecycle/lifecycle-handoff';
 import { metadataFixture, type MetadataFixture } from './base-publication-fixtures';
 import type { BaseCacheBackend } from '../../../src/cache/backend';
 import { cleanupBaseFixtures } from './base-fixtures';
@@ -50,19 +53,19 @@ import {
 import {
   freezeWorkerArtifact,
   uploadWorkerArtifact,
-} from '../../../src/cache/streaming/worker-service';
+} from '../../../src/cache/streaming/worker/worker-service';
 import { createCachePartitions } from '../../../src/cache/model';
 import { MavenBuildToolAdapter } from '../../../src/build-tool/maven/adapter';
 import {
   normalizeMavenActionConfig,
   readMavenActionInputs,
 } from '../../../src/build-tool/maven/config';
-import { NativeRoot } from '../../../src/cache/streaming/native';
-import { walkWork } from '../../../src/cache/streaming/native-walk';
-import { assertEmptyManagedArea } from '../../../src/cache/streaming/prepare-admission';
+import { NativeRoot } from '../../../src/cache/streaming/native/native';
+import { walkWork } from '../../../src/cache/streaming/native/native-walk';
+import { assertEmptyManagedArea } from '../../../src/cache/streaming/lifecycle/prepare-admission';
 import { gradleResolver } from './quiescence-fixture';
 import { fixtureCi } from '../../support/ci-fixture';
-import * as workerMerge from '../../../src/cache/streaming/worker-merge';
+import * as workerMerge from '../../../src/cache/streaming/worker/worker-merge';
 
 vi.mock('node:fs/promises', async (original) => {
   const actual = await original<typeof fs>();

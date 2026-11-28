@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-import { assertNoDetachedMetadata, NativeRoot } from './native';
-import { assertNoRootIntents, completedPreviousOwner } from './owned-store';
+import { assertNoDetachedMetadata, NativeRoot } from './native/native';
+import { assertNoRootIntents, completedPreviousOwner } from './store/owned-store';
 import { lstat } from 'node:fs/promises';
-import { OpenedInvocation, type InvocationAnchor } from './invocation';
-import type { LifecycleOptions } from './lifecycle-options';
-import { PostAttempt } from './lifecycle-attempt';
+import { OpenedInvocation, type InvocationAnchor } from './lifecycle/invocation';
+import type { LifecycleOptions } from './lifecycle/lifecycle-options';
+import { PostAttempt } from './lifecycle/lifecycle-attempt';
 
 /** Read-only post reads owned metadata, never managed content or a provider backend. */
 export async function postStreamingReadOnly(anchor: InvocationAnchor, options: LifecycleOptions) {

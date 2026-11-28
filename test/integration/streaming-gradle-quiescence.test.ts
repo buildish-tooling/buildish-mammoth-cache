@@ -33,7 +33,7 @@ import { composedFixture } from '../cache/streaming/composed-fixture';
 import { prepareStreaming } from '../../src/cache/streaming/prepare';
 import { installGradleLifecycleCapture } from '../../src/build-tool/gradle/lifecycle-capture';
 import { toGroovySingleQuotedString } from '../../src/build-tool/gradle/build-result-capture-scripts';
-import { ExclusiveWindow } from '../../src/cache/streaming/quiescence';
+import { ExclusiveWindow } from '../../src/cache/streaming/lifecycle/quiescence';
 import {
   registrationDirectory,
   registrationFailure,
@@ -42,8 +42,8 @@ import { createGradleLifecycle } from '../../src/build-tool/gradle/lifecycle';
 
 import { inspectGradleDaemons } from '../../src/build-tool/gradle/process-inspection';
 import { stopGradleInstallation } from '../../src/build-tool/gradle/stop-client';
-import { sameNative } from '../../src/cache/streaming/native';
-import { H, decodeRecord } from '../../src/cache/streaming/encoding';
+import { sameNative } from '../../src/cache/streaming/native/native';
+import { H, decodeRecord } from '../../src/cache/streaming/codec/encoding';
 const exec = promisify(execFile);
 const configured = process.env.MAMMOTH_TEST_GRADLE_HOMES && process.env.MAMMOTH_TEST_JAVA_HOME;
 const required = process.env.MAMMOTH_REQUIRE_NATIVE_QUIESCENCE === '1';

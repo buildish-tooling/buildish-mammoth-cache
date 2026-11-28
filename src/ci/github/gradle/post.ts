@@ -23,7 +23,7 @@
 import { createGitHubHost } from '../host';
 import { gitHubStreamingFactories } from '../streaming';
 import { runStreamingPost } from '../../../phases/streaming/post';
-import { linuxOverlayMount } from '../../../cache/streaming/overlay-mount';
+import { linuxOverlayMount } from '../../../cache/streaming/overlay/overlay-mount';
 
 const runtimeHost = createGitHubHost();
 runStreamingPost({

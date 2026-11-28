@@ -22,16 +22,16 @@ import {
   cleanupCompleteFixtures,
   initializeCompleteFixture,
 } from './worker-complete-fixtures';
-import { mergeWorkerArchives } from '../../../src/cache/streaming/worker-merge';
+import { mergeWorkerArchives } from '../../../src/cache/streaming/worker/worker-merge';
 import {
   acceptWorkerMerge,
   installWorkerMerge,
-} from '../../../src/cache/streaming/worker-incoming';
-import { tuple, type Value } from '../../../src/cache/streaming/encoding';
-import { WorkerStage } from '../../../src/cache/streaming/worker-stage';
-import { LocalCodec } from '../../../src/cache/streaming/local-schema';
-import { OwnedStore } from '../../../src/cache/streaming/owned-store';
-import { resolveModel } from '../../../src/cache/streaming/model';
+} from '../../../src/cache/streaming/worker/worker-incoming';
+import { tuple, type Value } from '../../../src/cache/streaming/codec/encoding';
+import { WorkerStage } from '../../../src/cache/streaming/worker/worker-stage';
+import { LocalCodec } from '../../../src/cache/streaming/store/local-schema';
+import { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
 const results: Awaited<ReturnType<typeof mergeWorkerArchives>>[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();

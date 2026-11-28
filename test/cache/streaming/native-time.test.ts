@@ -17,11 +17,11 @@
 import { createHash } from 'node:crypto';
 import { afterEach, expect, it, vi } from 'vitest';
 import { baseFixture, cleanupBaseFixtures } from './base-fixtures';
-import { resolveModel } from '../../../src/cache/streaming/model';
-import { WorkerStage } from '../../../src/cache/streaming/worker-stage';
-import { WorkerNativeIndex } from '../../../src/cache/streaming/worker-native';
-import { MetadataSnapshot } from '../../../src/cache/streaming/metadata-snapshot';
-import * as native from '../../../src/cache/streaming/native';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
+import { WorkerStage } from '../../../src/cache/streaming/worker/worker-stage';
+import { WorkerNativeIndex } from '../../../src/cache/streaming/worker/worker-native';
+import { MetadataSnapshot } from '../../../src/cache/streaming/metadata/metadata-snapshot';
+import * as native from '../../../src/cache/streaming/native/native';
 afterEach(async () => {
   vi.restoreAllMocks();
   await cleanupBaseFixtures();

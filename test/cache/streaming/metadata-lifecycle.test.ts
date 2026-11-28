@@ -28,26 +28,26 @@ import {
 } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import { mavenLifecycle } from '../../../src/build-tool/maven/lifecycle';
-import { resolveModel } from '../../../src/cache/streaming/model';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
 import { prepareStreaming } from '../../../src/cache/streaming/prepare';
 import { postStreamingWorker } from '../../../src/cache/streaming/worker-post';
 import { memoryArtifacts } from './memory-artifact-fixture';
 import type { WorkflowArtifactBackend } from '../../../src/delta/backend';
-import type { ResolvedModel } from '../../../src/cache/streaming/model';
+import type { ResolvedModel } from '../../../src/cache/streaming/codec/model';
 import { postStreamingBase } from '../../../src/cache/streaming/base-post';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
-import { OpenedInvocation } from '../../../src/cache/streaming/invocation';
-import { MetadataSnapshot } from '../../../src/cache/streaming/metadata-snapshot';
-import { WorkerNativeIndex } from '../../../src/cache/streaming/worker-native';
-import { NativeRoot } from '../../../src/cache/streaming/native';
-import * as observationCapture from '../../../src/cache/streaming/observation-capture';
-import { RecoveryGroups } from '../../../src/cache/streaming/native-records';
-import { LifecycleHandoff } from '../../../src/cache/streaming/lifecycle-handoff';
-import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata-publication-source';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
+import { OpenedInvocation } from '../../../src/cache/streaming/lifecycle/invocation';
+import { MetadataSnapshot } from '../../../src/cache/streaming/metadata/metadata-snapshot';
+import { WorkerNativeIndex } from '../../../src/cache/streaming/worker/worker-native';
+import { NativeRoot } from '../../../src/cache/streaming/native/native';
+import * as observationCapture from '../../../src/cache/streaming/observation/observation-capture';
+import { RecoveryGroups } from '../../../src/cache/streaming/codec/native-records';
+import { LifecycleHandoff } from '../../../src/cache/streaming/lifecycle/lifecycle-handoff';
+import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata/metadata-publication-source';
 import type { BaseCacheBackend } from '../../../src/cache/backend';
 import { registrationDirectory } from '../../../src/build-tool/gradle/registrations';
 import { gradleResolver } from './quiescence-fixture';
-import type { Context } from '../../../src/cache/streaming/schema';
+import type { Context } from '../../../src/cache/streaming/codec/schema';
 const roots: string[] = [];
 const gradleLifecycle = gradleResolver({
   inspect: async () => ({ remaining: false, uncertain: false }),

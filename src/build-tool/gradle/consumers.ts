@@ -25,11 +25,11 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { opendir, lstat } from 'node:fs/promises';
 import path from 'node:path';
-import type { OwnedStore, Reference } from '../../cache/streaming/owned-store';
-import { H, tuple } from '../../cache/streaming/encoding';
-import { sameNative } from '../../cache/streaming/native';
-import type { WorkingBudget } from '../../cache/streaming/tree-state';
-import { readLocalStream } from '../../cache/streaming/local-stream';
+import type { OwnedStore, Reference } from '../../cache/streaming/store/owned-store';
+import { H, tuple } from '../../cache/streaming/codec/encoding';
+import { sameNative } from '../../cache/streaming/native/native';
+import type { WorkingBudget } from '../../cache/streaming/store/tree-state';
+import { readLocalStream } from '../../cache/streaming/store/local-stream';
 import { inspectGradleDaemons } from './process-inspection';
 import { stopGradleInstallation } from './stop-client';
 import type { ConsumerWindowInput } from '../lifecycle-types';

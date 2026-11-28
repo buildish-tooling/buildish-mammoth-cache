@@ -21,9 +21,9 @@ import {
   captureFixtureObservations,
   executeFixtureGc,
 } from './observation-fixtures';
-import { WorkerSources } from '../../../src/cache/streaming/worker-walk';
-import { resolveModel } from '../../../src/cache/streaming/model';
-import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata-publication-source';
+import { WorkerSources } from '../../../src/cache/streaming/worker/worker-walk';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
+import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata/metadata-publication-source';
 const fixtures: Awaited<ReturnType<typeof observationFixture>>[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();

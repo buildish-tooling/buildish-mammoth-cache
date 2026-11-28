@@ -14,27 +14,27 @@
  * limitations under the License.
  */
 
-import { policySchema } from '../../../src/cache/streaming/local-schema';
+import { policySchema } from '../../../src/cache/streaming/store/local-schema';
 import { vectors } from './protocol-fixtures';
 import { localOptions } from './local-fixtures';
-import { LocalCodec } from '../../../src/cache/streaming/local-schema';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
-import { writeLocalStream, readLocalStream } from '../../../src/cache/streaming/local-stream';
+import { LocalCodec } from '../../../src/cache/streaming/store/local-schema';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
+import { writeLocalStream, readLocalStream } from '../../../src/cache/streaming/store/local-stream';
 import { afterEach, expect, it } from 'vitest';
 import { installFixture } from './install-fixture';
-import { resolveModel } from '../../../src/cache/streaming/model';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
 import {
   LifecycleHandoff,
   checkHandoffGeneration,
   type HandoffEntry,
   type HandoffHeader,
-} from '../../../src/cache/streaming/lifecycle-handoff';
-import { createMetadataGeneration } from '../../../src/cache/streaming/metadata-base-records';
+} from '../../../src/cache/streaming/lifecycle/lifecycle-handoff';
+import { createMetadataGeneration } from '../../../src/cache/streaming/metadata/metadata-base-records';
 import {
   metadataSummaryProfile,
   emptyPartitionMetadata,
-} from '../../../src/cache/streaming/partition-metadata';
-import { encodeRecord, type Value } from '../../../src/cache/streaming/encoding';
+} from '../../../src/cache/streaming/metadata/partition-metadata';
+import { encodeRecord, type Value } from '../../../src/cache/streaming/codec/encoding';
 const fixtures: Awaited<ReturnType<typeof installFixture>>[] = [];
 afterEach(async () => {
   for (const f of fixtures.splice(0)) {

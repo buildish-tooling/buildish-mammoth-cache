@@ -20,7 +20,7 @@
  * prepare phase. Failures are reported through `setFailed`, never thrown to the runtime.
  */
 
-import { linuxOverlayMount } from '../../../cache/streaming/overlay-mount';
+import { linuxOverlayMount } from '../../../cache/streaming/overlay/overlay-mount';
 import { MavenBuildToolAdapter } from '../../../build-tool/maven/adapter';
 import {
   readMavenActionInputs,

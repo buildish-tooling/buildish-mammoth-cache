@@ -18,14 +18,14 @@ import { mkdir, readFile, readdir, writeFile, stat } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import { installFixture } from './install-fixture';
 import { nativeCacheBackend, cleanupBaseFixtures } from './native-cache-fixture';
-import { resolveModel } from '../../../src/cache/streaming/model';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
 import {
   MetadataPublicationSource,
   MetadataPublicationSet,
-} from '../../../src/cache/streaming/metadata-publication-source';
-import { publishMetadataBase } from '../../../src/cache/streaming/metadata-publication';
+} from '../../../src/cache/streaming/metadata/metadata-publication-source';
+import { publishMetadataBase } from '../../../src/cache/streaming/metadata/metadata-publication';
 import type { BaseCacheBackend } from '../../../src/cache/backend';
-import { recordEncodingWork } from '../../../src/cache/streaming/encoding';
+import { recordEncodingWork } from '../../../src/cache/streaming/codec/encoding';
 const h = 'a'.repeat(64),
   request = { lineage: h, writer: h, decision: h };
 const fixtures: Awaited<ReturnType<typeof installFixture>>[] = [],

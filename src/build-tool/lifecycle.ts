@@ -17,7 +17,7 @@
 /** Lazy `BuildToolLifecycle` selection, so post loads only the bound tool's modules. */
 
 import type { BuildToolLifecycle, LifecycleResolver } from './lifecycle-types';
-import type { Context } from '../cache/streaming/schema';
+import type { Context } from '../cache/streaming/codec/schema';
 
 const defaultResolver: LifecycleResolver = async (tool) => {
   if (tool === 'gradle') {

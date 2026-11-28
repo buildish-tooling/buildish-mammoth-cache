@@ -14,32 +14,32 @@
  * limitations under the License.
  */
 
-import type { Value } from '../../../src/cache/streaming/encoding';
+import type { Value } from '../../../src/cache/streaming/codec/encoding';
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
-import { encodeRecord, rawSha } from '../../../src/cache/streaming/encoding';
-import { resolveModel } from '../../../src/cache/streaming/model';
-import { STREAMING_PROFILES } from '../../../src/cache/streaming/profiles';
+import { encodeRecord, rawSha } from '../../../src/cache/streaming/codec/encoding';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
+import { STREAMING_PROFILES } from '../../../src/cache/streaming/codec/profiles';
 import {
   objectKey,
   RecoveryGroups,
   type ObjectIdentity,
   type ObjectRef,
-} from '../../../src/cache/streaming/native-records';
+} from '../../../src/cache/streaming/codec/native-records';
 import {
   createMetadataDescriptor,
   decodeMetadataDescriptor,
   createMetadataGeneration,
   decodeMetadataGeneration,
-} from '../../../src/cache/streaming/metadata-base-records';
+} from '../../../src/cache/streaming/metadata/metadata-base-records';
 import { modelVector, vectors } from './protocol-fixtures';
 import {
   decodePinnedPartitionMetadata,
   emptyPartitionMetadata,
   metadataSummaryProfile,
   PartitionMetadataSummary,
-} from '../../../src/cache/streaming/partition-metadata';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
+} from '../../../src/cache/streaming/metadata/partition-metadata';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 const h = 'a'.repeat(64),
   familyId = 'mammoth-s1-maven-db28172d252fd67b0feb15f23ac18c39c38164039839912ff27f4d5da44be3ef';
 const model = () => resolveModel(modelVector, 'vectors-', 1);

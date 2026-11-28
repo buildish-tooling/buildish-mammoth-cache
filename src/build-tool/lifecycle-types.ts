@@ -25,17 +25,17 @@
  * Protocol: `docs/dev/cache-lifecycle-protocol.md#build-tool-lifecycle-boundary`.
  */
 
-import type { OwnedStore, Reference } from '../cache/streaming/owned-store';
-import type { WorkingBudget } from '../cache/streaming/tree-state';
-import type { Context } from '../cache/streaming/schema';
+import type { OwnedStore, Reference } from '../cache/streaming/store/owned-store';
+import type { WorkingBudget } from '../cache/streaming/store/tree-state';
+import type { Context } from '../cache/streaming/codec/schema';
 import type { CiJobContext } from '../ci';
-import type { DependencyLayer } from '../cache/streaming/dependency-layer-descriptor';
-import type { MetadataBaseRestore } from '../cache/streaming/metadata-base-restore';
-import type { NativeOperationOptions } from '../cache/streaming/native-operation';
-import type { Overlay, OverlayCapture } from '../cache/streaming/overlay';
-import type { HandoffEntry } from '../cache/streaming/lifecycle-handoff';
-import type { LocalOptions } from '../cache/streaming/local-schema';
-import type { ResolvedModel } from '../cache/streaming/model';
+import type { DependencyLayer } from '../cache/streaming/lifecycle/dependency-layer-descriptor';
+import type { MetadataBaseRestore } from '../cache/streaming/metadata/metadata-base-restore';
+import type { NativeOperationOptions } from '../cache/streaming/native/native-operation';
+import type { Overlay, OverlayCapture } from '../cache/streaming/overlay/overlay';
+import type { HandoffEntry } from '../cache/streaming/lifecycle/lifecycle-handoff';
+import type { LocalOptions } from '../cache/streaming/store/local-schema';
+import type { ResolvedModel } from '../cache/streaming/codec/model';
 
 /** Prepare-time facts that decide whether a layer may be offered. */
 export interface LayerInputs {

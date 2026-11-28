@@ -17,19 +17,19 @@
 import { mkdir, writeFile, rm, link, symlink, utimes } from 'node:fs/promises';
 import { afterEach, expect, it } from 'vitest';
 import { baseFixture, cleanupBaseFixtures } from './base-fixtures';
-import { resolveModel } from '../../../src/cache/streaming/model';
-import { createMetadataDescriptor } from '../../../src/cache/streaming/metadata-base-records';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
+import { createMetadataDescriptor } from '../../../src/cache/streaming/metadata/metadata-base-records';
 import {
   DiscoveredMetadataBase,
   checkMetadataBaseLayout,
   metadataBaseObjectPaths,
-} from '../../../src/cache/streaming/metadata-base-source';
+} from '../../../src/cache/streaming/metadata/metadata-base-source';
 import {
   decodePinnedPartitionMetadata,
   encodePinnedPartitionMetadata,
   type NativeMetadataRow,
-} from '../../../src/cache/streaming/partition-metadata';
-import { WorkerNativeIndex } from '../../../src/cache/streaming/worker-native';
+} from '../../../src/cache/streaming/metadata/partition-metadata';
+import { WorkerNativeIndex } from '../../../src/cache/streaming/worker/worker-native';
 const h = 'a'.repeat(64);
 afterEach(cleanupBaseFixtures);
 async function fixture(units = 2, tool: 'maven' | 'gradle' = 'maven') {
@@ -205,7 +205,9 @@ it.each(['tree', 'missing', 'hardlink', 'reserved', 'wrong-owner', 'budget'])(
           f.root,
           f.reference,
           {
-            budget: new (await import('../../../src/cache/streaming/tree-state')).WorkingBudget(1),
+            budget: new (
+              await import('../../../src/cache/streaming/store/tree-state')
+            ).WorkingBudget(1),
           },
           async () => {},
         ),

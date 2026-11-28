@@ -18,7 +18,7 @@ import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import { metadataFixture, type MetadataFixture } from './base-publication-fixtures';
 import { memoryArtifacts } from './memory-artifact-fixture';
-import { LifecycleHandoff } from '../../../src/cache/streaming/lifecycle-handoff';
+import { LifecycleHandoff } from '../../../src/cache/streaming/lifecycle/lifecycle-handoff';
 const fixtures: MetadataFixture[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -99,7 +99,7 @@ it.each([false, true])(
   },
 );
 it('keeps an unavailable connected Maven group cold while an independent available group installs', async () => {
-  const { resolveModel } = await import('../../../src/cache/streaming/model');
+  const { resolveModel } = await import('../../../src/cache/streaming/codec/model');
   const hard = ['.mammoth/**'],
     model = resolveModel(
       [

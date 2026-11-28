@@ -20,7 +20,7 @@
  * file is identical for both tools apart from the bundle it ends up in.
  */
 
-import { linuxOverlayMount } from '../../../cache/streaming/overlay-mount';
+import { linuxOverlayMount } from '../../../cache/streaming/overlay/overlay-mount';
 import { createGitHubHost } from '../host';
 import { gitHubStreamingFactories } from '../streaming';
 import { runStreamingPost } from '../../../phases/streaming/post';

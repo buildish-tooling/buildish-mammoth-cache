@@ -15,7 +15,7 @@
  */
 
 import { installFixture } from './install-fixture';
-import { resolveModel } from '../../../src/cache/streaming/model';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
 export function mixedDirectoryModel() {
   const hard = ['.mammoth/**', '**/*.lock'];
   return resolveModel(

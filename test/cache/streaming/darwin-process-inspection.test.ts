@@ -28,7 +28,7 @@ import {
   GRADLE_DAEMON_MAIN as main,
   inspectGradleDaemons,
 } from '../../../src/build-tool/gradle/process-inspection';
-import { ExclusiveWindow } from '../../../src/cache/streaming/quiescence';
+import { ExclusiveWindow } from '../../../src/cache/streaming/lifecycle/quiescence';
 import { quiescenceFixture, gradleResolver } from './quiescence-fixture';
 const cleanup: (() => Promise<void>)[] = [];
 vi.mock('node:child_process', async (original) => {
