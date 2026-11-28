@@ -18,6 +18,7 @@ import { execFileSync } from 'node:child_process';
 import { isBuiltin } from 'node:module';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build } from 'esbuild';
 import { expect, it } from 'vitest';
@@ -26,7 +27,11 @@ import { ends, tarMember } from './tar-fixtures';
 
 it('bundles the adapter and patched parser without a generated runtime path dependency', async () => {
   const result = await build({
-    entryPoints: ['src/cache/streaming/worker/worker-transport.ts'],
+    entryPoints: [
+      fileURLToPath(
+        new URL('../../../src/cache/streaming/worker/worker-transport.ts', import.meta.url),
+      ),
+    ],
     bundle: true,
     platform: 'node',
     format: 'cjs',

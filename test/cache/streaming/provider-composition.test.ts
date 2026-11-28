@@ -17,6 +17,7 @@
 import { gradleResolver } from './quiescence-fixture';
 import { mkdtemp, rm, mkdir, writeFile, readFile, utimes, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import { build } from 'esbuild';
@@ -971,7 +972,10 @@ it('a denied Gradle window reports retained activity once without report/sink/ba
 });
 it('guard and GitHub factory modules defer provider SDK/config/build-tool graphs and streaming entrypoints are selected', async () => {
   const built = await build({
-    entryPoints: ['src/phases/streaming/post.ts', 'src/ci/github/streaming.ts'],
+    entryPoints: [
+      '../../../src/phases/streaming/post.ts',
+      '../../../src/ci/github/streaming.ts',
+    ].map((entry) => fileURLToPath(new URL(entry, import.meta.url))),
     outdir: 'build/unused-streaming-graph',
     bundle: true,
     write: false,

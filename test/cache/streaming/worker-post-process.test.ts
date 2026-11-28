@@ -16,6 +16,7 @@
 
 import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { build } from 'esbuild';
 import { beforeAll, afterAll, afterEach, expect, it } from 'vitest';
@@ -27,7 +28,7 @@ beforeAll(async () => {
   directory = await mkdtemp(path.resolve('build/worker-post-process-'));
   bundle = directory + '/fixture.mjs';
   await build({
-    entryPoints: ['test/cache/streaming/worker-post-process-fixture.ts'],
+    entryPoints: [fileURLToPath(new URL('./worker-post-process-fixture.ts', import.meta.url))],
     outfile: bundle,
     bundle: true,
     packages: 'external',

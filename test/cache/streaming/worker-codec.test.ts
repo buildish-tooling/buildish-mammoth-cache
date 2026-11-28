@@ -15,6 +15,7 @@
  */
 
 import { Writable } from 'node:stream';
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { buildSync } from 'esbuild';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -928,8 +929,8 @@ it('owns retained basenames without retaining each long full-path backing string
   const program = buildSync({
     stdin: {
       contents: `
-    import {WorkingBudget} from './src/cache/streaming/codec/working-budget';
-    import {TreeState} from './src/cache/streaming/store/tree-state';
+    import {WorkingBudget} from '../../../src/cache/streaming/codec/working-budget';
+    import {TreeState} from '../../../src/cache/streaming/store/tree-state';
     global.gc(); const before=process.memoryUsage().heapUsed;
     const tree=new TreeState(new WorkingBudget());
     const parent='p'.repeat(14000); tree.open(''); tree.open(parent);
@@ -938,7 +939,7 @@ it('owns retained basenames without retaining each long full-path backing string
     if(growth>6*1024*1024) throw Error('Retained full paths: '+growth);
     tree.dispose();
   `,
-      resolveDir: process.cwd(),
+      resolveDir: fileURLToPath(new URL('.', import.meta.url)),
     },
     bundle: true,
     platform: 'node',

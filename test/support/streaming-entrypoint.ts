@@ -16,9 +16,14 @@
 
 import { mkdtemp, mkdir, readFile, writeFile, appendFile, cp, utimes } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { build } from 'esbuild';
+
+/** Absolute path of a repository file, independent of the working directory. */
+const repositoryPath = (relative: string) =>
+  fileURLToPath(new URL('../../' + relative, import.meta.url));
 
 export function fileCommands(text: string): Record<string, string> {
   const lines = text.split(/\r?\n/),
@@ -47,7 +52,7 @@ export async function entrypointBundles(root: string, native = false) {
     for (const phase of ['main', 'post']) {
       const outfile = root + '/' + tool + '-' + phase + '.cjs';
       const result = await build({
-        entryPoints: ['src/ci/github/' + tool + '/' + phase + '.ts'],
+        entryPoints: [repositoryPath('src/ci/github/' + tool + '/' + phase + '.ts')],
         outfile,
         bundle: true,
         platform: 'node',
@@ -55,8 +60,8 @@ export async function entrypointBundles(root: string, native = false) {
         format: 'cjs',
         metafile: true,
         alias: {
-          '@actions/cache': path.resolve('test/support/entrypoint-sdk.ts'),
-          '@actions/artifact': path.resolve('test/support/entrypoint-sdk.ts'),
+          '@actions/cache': repositoryPath('test/support/entrypoint-sdk.ts'),
+          '@actions/artifact': repositoryPath('test/support/entrypoint-sdk.ts'),
         },
         plugins: native
           ? []
@@ -67,21 +72,21 @@ export async function entrypointBundles(root: string, native = false) {
                   b.onResolve({ filter: /native$/ }, (args) => {
                     if (
                       path.resolve(args.importer) ===
-                      path.resolve('test/support/entrypoint-native-work.ts')
+                      repositoryPath('test/support/entrypoint-native-work.ts')
                     ) {
                       return undefined;
                     }
                     return path.resolve(args.resolveDir, args.path) ===
-                      path.resolve('src/cache/streaming/native/native')
-                      ? { path: path.resolve('test/support/entrypoint-native-work.ts') }
+                      repositoryPath('src/cache/streaming/native/native')
+                      ? { path: repositoryPath('test/support/entrypoint-native-work.ts') }
                       : undefined;
                   });
                   b.onResolve({ filter: /^\.\/wrapper\/download$/ }, () => ({
-                    path: path.resolve('test/support/entrypoint-wrapper.ts'),
+                    path: repositoryPath('test/support/entrypoint-wrapper.ts'),
                   }));
                   b.onResolve({ filter: /^\.\/process-inspection$/ }, (args) =>
-                    path.dirname(args.importer) === path.resolve('src/build-tool/gradle')
-                      ? { path: path.resolve('test/support/entrypoint-process-evidence.ts') }
+                    path.dirname(args.importer) === repositoryPath('src/build-tool/gradle')
+                      ? { path: repositoryPath('test/support/entrypoint-process-evidence.ts') }
                       : undefined,
                   );
                 },
@@ -113,7 +118,7 @@ export async function entrypointJob(
     await writeFile(job + '/' + file, '');
   }
   if (tool === 'gradle') {
-    await cp(path.resolve('test/fixtures/smoke/gradle'), workspace + '/gradle', {
+    await cp(repositoryPath('test/fixtures/smoke/gradle'), workspace + '/gradle', {
       recursive: true,
     });
   }
