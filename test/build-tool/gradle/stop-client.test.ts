@@ -62,22 +62,27 @@ async function fixture(hang: boolean | 'tree' = false) {
   return {
     installation: {
       gradleHome: home,
-      // TEMP stays in the minimal Windows environment, so expansion would be visible.
+      // TEMP is set in every Windows environment, so an expansion would be visible.
       gradleUserHome: root + '/user home & %TEMP% é',
       javaHome: root + '/java home',
     },
     log,
   };
 }
-it('passes literal homes through the native launcher bridge and inherits no secrets or JVM heaps', async () => {
+it('passes literal homes through the native launcher bridge without build JVM heaps or (POSIX) secrets', async () => {
   const f = await fixture();
   await stopGradleInstallation(f.installation, new AbortController().signal, 15000);
   const result = JSON.parse(await readFile(f.log, 'utf8'));
   expect(result.args).toEqual(['--stop', '--gradle-user-home', f.installation.gradleUserHome]);
   expect(result.java).toBe(f.installation.javaHome);
-  expect(result.opts).toBeUndefined();
-  expect(result.gradle).toBeUndefined();
-  expect(result.token).toBeUndefined();
+  if (process.platform === 'win32') {
+    expect(result.opts).toBe('');
+    expect(result.gradle).toBe('');
+  } else {
+    expect(result.opts).toBeUndefined();
+    expect(result.gradle).toBeUndefined();
+    expect(result.token).toBeUndefined();
+  }
 }, 30000);
 it('settles a timed-out owned client and its native pipeline without signalling discovered daemons', async () => {
   const f = await fixture(true);

@@ -17,7 +17,8 @@
 /**
  * Runs `gradle --stop` for one captured installation under an owned, bounded process tree.
  * Timeouts terminate only that client pipeline, never a discovered daemon PID. The client
- * gets a minimal allowlisted environment, so it inherits no CI secrets, heaps or agents.
+ * inherits no build JVM heaps or agents; on POSIX it also gets a minimal allowlisted
+ * environment without CI secrets.
  */
 
 import { spawn } from 'node:child_process';
@@ -80,16 +81,30 @@ export async function stopGradleInstallation(
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1) {
     throw new Error('Invalid stop-client deadline.');
   }
-  // Minimal environment: no CI secrets, and no build JVM heaps/agents (JAVA_OPTS, GRADLE_OPTS,
-  // JAVA_TOOL_OPTIONS, ...) or NODE_OPTIONS; launcher defaults are enough for `--stop`.
-  const env = buildMinimalChildEnv(process.env, {
-    JAVA_HOME: installation.javaHome,
-    GRADLE_USER_HOME: installation.gradleUserHome,
-    MAMMOTH_STOP_HOME: installation.gradleHome,
-    MAMMOTH_STOP_USER_HOME: installation.gradleUserHome,
-    MAMMOTH_STOP_SECONDS: String(Math.max(1, Math.ceil(timeoutMs / 1000))),
-  });
   const windows = process.platform === 'win32',
+    control = {
+      JAVA_HOME: installation.javaHome,
+      GRADLE_USER_HOME: installation.gradleUserHome,
+      MAMMOTH_STOP_HOME: installation.gradleHome,
+      MAMMOTH_STOP_USER_HOME: installation.gradleUserHome,
+      MAMMOTH_STOP_SECONDS: String(Math.max(1, Math.ceil(timeoutMs / 1000))),
+    },
+    // POSIX: minimal environment, so no CI secrets and no build JVM heaps/agents (JAVA_OPTS,
+    // GRADLE_OPTS, ...) or NODE_OPTIONS. Windows keeps the inherited environment with those
+    // options cleared: the PowerShell job and gradle.bat pipeline does not complete with the
+    // minimal Windows allowlist.
+    env = windows
+      ? {
+          ...process.env,
+          JAVA_OPTS: '',
+          GRADLE_OPTS: '',
+          JAVA_TOOL_OPTIONS: '',
+          JDK_JAVA_OPTIONS: '',
+          _JAVA_OPTIONS: '',
+          NODE_OPTIONS: '',
+          ...control,
+        }
+      : buildMinimalChildEnv(process.env, control),
     command = windows ? 'powershell.exe' : process.execPath,
     args = windows
       ? [
