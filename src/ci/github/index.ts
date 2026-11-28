@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** GitHub provider barrel for tests and tooling; entry points import modules directly. */
+
 export {
   createGitHubContext,
   createGitHubPlatform,

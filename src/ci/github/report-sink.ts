@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** `ReportSink` over `@actions/core` log groups and the step summary. */
+
 import { writeFile } from 'node:fs/promises';
 
 import * as core from '@actions/core';

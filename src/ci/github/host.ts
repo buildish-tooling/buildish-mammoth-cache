@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** `CompositeHost` over `@actions/core`. */
+
 import * as core from '@actions/core';
 
 import type { CompositeHost } from '../../host/types';

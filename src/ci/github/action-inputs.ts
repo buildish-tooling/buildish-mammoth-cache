@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * GitHub-specific direct-only inputs (token, check-run id, context overrides for reusable
+ * workflows). They are excluded from config files so repository content cannot supply them.
+ */
+
 import type { InputProvider } from '../../config/types';
 import { getPublicActionInput, type ActionBuildTool } from '../../config/public-contract';
 
