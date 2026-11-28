@@ -1,0 +1,84 @@
+##
+## Copyright 2026 The Buildish Authors
+##
+## Licensed under the Apache License, Version 2.0 (the "License");
+## you may not use this file except in compliance with the License.
+## You may obtain a copy of the License at
+##
+## http://www.apache.org/licenses/LICENSE-2.0
+##
+## Unless required by applicable law or agreed to in writing, software
+## distributed under the License is distributed on an "AS IS" BASIS,
+## WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+## See the License for the specific language governing permissions and
+## limitations under the License.
+
+name: Unsupported cache layout
+description: Report cache files that Mammoth omitted because it does not recognize their layout.
+title: 'Unsupported cache layout'
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Mammoth links to this form from the job summary when a capture omits files. The
+        prefilled fields come from that job. Review them before submitting: the job link names
+        your repository, and file patterns can contain project-specific names. Remove anything
+        private, and do not include credentials or other sensitive information.
+  - type: input
+    id: mammoth-version
+    attributes:
+      label: Mammoth version
+      description: The action reference used by the workflow, for example `v0.8.0` or a commit SHA.
+    validations:
+      required: true
+  - type: input
+    id: build-tool
+    attributes:
+      label: Build tool
+      description: Gradle or Maven.
+    validations:
+      required: true
+  - type: input
+    id: build-tool-version
+    attributes:
+      label: Build tool version
+      description: The Gradle or Maven version of the build, for example `9.9.3`.
+    validations:
+      required: true
+  - type: input
+    id: runner
+    attributes:
+      label: Runner
+      description: Operating system and architecture, and whether the runner is GitHub-hosted or self-hosted.
+  - type: input
+    id: job
+    attributes:
+      label: Job link
+      description: Link to the job whose summary reported the files, if it is public.
+  - type: textarea
+    id: patterns
+    attributes:
+      label: Omitted file patterns
+      description: >-
+        The pattern table from the job summary or the warning. The log group "Mammoth omitted
+        cache files" lists individual files if a pattern is too coarse.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: custom-partitions
+    attributes:
+      label: Custom partitions
+      description: Does the workflow set the `cache-partitions` input?
+      options:
+        - 'No'
+        - 'Yes'
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Plugins or build features that might create these files, if known.

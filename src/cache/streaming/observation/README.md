@@ -31,6 +31,7 @@ dependency GC that runs on top of that capture
 | [`gc-metadata.ts`](gc-metadata.ts)                 | Original unit members for GC deletion.                                   |
 | [`partition-summaries.ts`](partition-summaries.ts) | Per-partition diagnostics for logs and the job summary.                  |
 | [`omitted-patterns.ts`](omitted-patterns.ts)       | Bounded grouping of omitted files into path patterns with exact counts.  |
+| [`omitted-report.ts`](omitted-report.ts)           | Omitted-file log group, job-summary section and prefilled issue link.    |
 
 ## Invariants
 

@@ -75,7 +75,7 @@ export interface OmittedPattern {
  */
 export class OmittedPatterns {
   private readonly counts = new Map<string, number>();
-  private readonly releases = new Map<string, () => void>();
+  private readonly charges = new Map<string, number>();
   private folded = false;
   private folds = 0;
   private total = 0;
@@ -112,9 +112,11 @@ export class OmittedPatterns {
   private count(key: string, files: number) {
     let current = this.counts.get(key);
     if (current === undefined) {
-      try {
-        this.releases.set(key, this.budget.holdRecord(128 + 2 * key.length));
-      } catch {
+      // Charged at about its in-memory size (UTF-16 plus map entry overhead).
+      const charge = 64 + 2 * key.length;
+      if (this.budget.tryRetainNames(charge)) {
+        this.charges.set(key, charge);
+      } else {
         // Diagnostics never fail the operation: count the file under the partition's catch-all
         // pattern, which holds no budget and exists at most once per partition.
         this.folded = true;
@@ -126,10 +128,10 @@ export class OmittedPatterns {
   }
 
   private clear() {
-    for (const release of this.releases.values()) {
-      release();
+    for (const charge of this.charges.values()) {
+      this.budget.release(charge);
     }
-    this.releases.clear();
+    this.charges.clear();
     this.counts.clear();
   }
 

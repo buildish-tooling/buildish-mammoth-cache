@@ -18,6 +18,11 @@ limitations under the License.
 
 ## Unreleased
 
+- Report every omitted cache file instead of a sample of eight. The warning groups omitted files
+  into path patterns with exact counts, and the post step adds an "Omitted cache files" section
+  to the job summary with the largest patterns and a link to a prefilled issue form. A collapsed
+  log group lists the individual files, up to 10,000.
+
 - Cache the Kotlin DSL incremental-compilation state that Gradle 9.9 and later keep under
   `caches/<version>/kotlin-dsl/ic/<key>/` as complete units (one producer per entry), and the
   content-addressed classpath snapshots under `kotlin-dsl/classpath-snapshots/snapshots/` as

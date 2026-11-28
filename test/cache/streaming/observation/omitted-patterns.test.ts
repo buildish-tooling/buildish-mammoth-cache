@@ -110,6 +110,18 @@ describe('OmittedPatterns', () => {
     expect(budget.retained).toBe(0);
   });
 
+  it('holds its full pattern limit within the 512 KB diagnostics budget', () => {
+    const budget = new WorkingBudget(512 * 1024),
+      p = new OmittedPatterns(budget);
+    for (let i = 0; i < 256; i++) {
+      p.add('kotlin-dsl', `caches/9.9.3/kotlin-dsl/some-new-store/entry-${i}/` + 'x'.repeat(200));
+    }
+    expect(p.patterns()).toHaveLength(256);
+    expect(p.shortened).toBe(false);
+    p.dispose();
+    expect(budget.retained).toBe(0);
+  });
+
   it('folds patterns beyond its limit while keeping exact totals', () => {
     const budget = new WorkingBudget(),
       p = new OmittedPatterns(budget, 8);

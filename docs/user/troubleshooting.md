@@ -84,6 +84,39 @@ even on the same branch with no dependency changes.
 
 ---
 
+## Omitted cache files
+
+**Symptom:** The post step warns "Omitted N Gradle files outside a supported workspace", and
+the job summary shows an "Omitted cache files" section.
+
+Mammoth caches Gradle workspace directories only when it recognizes their layout, because a
+partially restored workspace can break a build. Files in an unrecognized layout are left out
+of the cache. The build is not affected; it regenerates the files in every job, which costs
+time.
+
+**What the reports contain:**
+
+- The warning and the job summary group the omitted files into path patterns with exact counts.
+  Hash and generated-ID path segments are shown as `<hash>` and `<id>`, and a pattern ends with
+  `...` below the first hashed directory. The warning lists up to 20 patterns, the job summary
+  up to 10.
+- The collapsed log group "Mammoth omitted cache files" lists the individual files, up to
+  10,000.
+
+**What to do:**
+
+1. Check whether a newer Mammoth release supports the layout. New Gradle versions add cache
+   directories, and Mammoth adds support for them in later releases.
+2. If not, use the **Report this layout** link in the job summary. It opens a prefilled issue
+   form in the Mammoth repository with the patterns, the build tool, the runner and a link to
+   the job. Review the form before submitting: the job link names your repository, and patterns
+   can contain project-specific names.
+
+A custom partition whose includes cover a directory the built-in partitions leave out can also
+cause omissions. Narrow its includes, or exclude the directory.
+
+---
+
 ## GitHub Actions cache storage keeps filling up
 
 **Symptom:** Repository cache storage approaches the GitHub Actions cache cap, cache saves stop

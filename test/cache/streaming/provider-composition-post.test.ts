@@ -288,7 +288,12 @@ it.each(['failure', 'cancel', 'analytics-disabled'] as const)(
     if (mode === 'analytics-disabled') {
       expect((await post).outcome).toBe('worker-uploaded');
       expect(captureLines(f)).toEqual([]);
-      expect(f.sink.publishLogGroup).not.toHaveBeenCalled();
+      // Partition groups need analytics; the omitted-file list is reported like the warning.
+      expect(f.sink.publishLogGroup).toHaveBeenCalledExactlyOnceWith(
+        'Mammoth omitted cache files',
+        ['data: ' + member],
+        expect.any(Function),
+      );
     } else {
       await expect(post).rejects.toBe(reason);
       expect(captureLines(f)).toEqual([

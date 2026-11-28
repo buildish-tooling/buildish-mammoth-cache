@@ -198,19 +198,22 @@ it('escapes omitted file patterns and survives a throwing reporter', () => {
 
 it('bounds omitted file patterns with exact totals and releases their budget on dispose', () => {
   const { out, budget } = summary();
-  const charges = vi.spyOn(WorkingBudget.prototype, 'holdRecord');
+  const charges = vi.spyOn(WorkingBudget.prototype, 'tryRetainNames');
   out.capture(false);
   for (let i = 0; i < 1000; i++) {
     out.unsupportedLayout('data', `caches/ic/${i}/` + 'é'.repeat(800));
   }
-  const sampleBudget = charges.mock.contexts[0] as WorkingBudget;
-  expect(sampleBudget).not.toBe(budget);
+  const diagnostics = new Set(charges.mock.contexts as WorkingBudget[]);
+  expect(diagnostics.has(budget)).toBe(false);
   expect(budget.retained).toBe(0);
   const omitted = out.omitted();
   expect(omitted.files).toBe(1000);
   expect(omitted.shortened).toBe(true);
   expect(omitted.patterns.length).toBeLessThanOrEqual(256);
   expect(omitted.patterns.reduce((files, p) => files + p.files, 0)).toBe(1000);
+  expect(omitted.listTruncated).toBe(false);
+  expect(omitted.listed).toHaveLength(1000);
+  expect(omitted.listed[0]).toMatch(/^data: caches\/ic\/0\/é+… \[truncated\]$/u);
   const warning = vi.fn();
   out.finishCapture(true, undefined, warning);
   const message = String(warning.mock.calls[0][0]);
@@ -219,9 +222,25 @@ it('bounds omitted file patterns with exact totals and releases their budget on 
   expect(message.split('\n').filter((line) => line.startsWith('  ')).length).toBeLessThanOrEqual(
     21,
   );
-  expect(sampleBudget.retained).toBeGreaterThan(0);
+  expect([...diagnostics].every((b) => b.retained > 0)).toBe(true);
   out.dispose();
-  expect(sampleBudget.retained).toBe(0);
+  for (const b of diagnostics) {
+    expect(b.retained).toBe(0);
+  }
+});
+
+it('lists at most 10,000 omitted files', () => {
+  const { out } = summary();
+  out.capture(false);
+  for (let i = 0; i < 10_001; i++) {
+    out.unsupportedLayout('data', `caches/9.9.3/new-store/${i}/entry.bin`);
+  }
+  const omitted = out.omitted();
+  expect(omitted.files).toBe(10_001);
+  expect(omitted.listed).toHaveLength(10_000);
+  expect(omitted.listed[9_999]).toBe('data: caches/9.9.3/new-store/9999/entry.bin');
+  expect(omitted.listTruncated).toBe(true);
+  out.dispose();
 });
 
 it('keeps totals when the diagnostic budget cannot hold any patterns', () => {

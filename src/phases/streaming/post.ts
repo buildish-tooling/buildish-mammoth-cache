@@ -54,6 +54,12 @@ import { postStreamingWorker, postFailedPrepareLayer } from '../../cache/streami
 import { postStreamingReadOnly } from '../../cache/streaming/passive-lifecycle';
 import { PartitionSummaries } from '../../cache/streaming/observation/partition-summaries';
 import {
+  createOmittedLogLines,
+  createOmittedSummaryLines,
+  OMITTED_LOG_GROUP,
+  type OmittedIssueContext,
+} from '../../cache/streaming/observation/omitted-report';
+import {
   STREAMING_INVOCATION_STATE,
   STREAMING_LAYER_ADVERTISEMENT_STATE,
   STREAMING_LAYER_ACTIVATED_STATE,
@@ -74,6 +80,8 @@ export interface StreamingPostDependencies extends Omit<LifecycleOptions, 'budge
   readonly loadReport: (tool: Context[7], tempDirectory: string | null) => Promise<BuildReport>;
   readonly reportSink?: () => Promise<ReportSink>;
   readonly analytics?: boolean;
+  /** Job facts for the omitted-files issue link; without it the summary has no link. */
+  readonly omittedIssueContext?: () => Promise<Omit<OmittedIssueContext, 'buildTool'>>;
 }
 
 /** Liveness check before ordinary work; honors `signal`. */
@@ -280,8 +288,30 @@ async function runStreamingPostImpl(d: StreamingPostDependencies) {
     }
     // Core recovery, observation/purge, source return and receipt precede these content/provider reads.
     // A due worker reads the build report earlier, after its capture, to decide on sweep evidence.
-    const sink = await emit(host, d, await loadReport(), [], result.outcome);
+    const tool = opened.store.codec.options.context[7];
+    let omitted: ReturnType<PartitionSummaries['omitted']> | undefined;
+    let omittedSummary: string[] = [];
     try {
+      omitted = summaries.omitted();
+      if (omitted.files) {
+        const context = d.omittedIssueContext
+          ? {
+              buildTool: tool === 'gradle' ? 'Gradle' : 'Maven',
+              ...(await d.omittedIssueContext()),
+            }
+          : null;
+        omittedSummary = createOmittedSummaryLines(omitted, context);
+      }
+    } catch {
+      // Omitted-file diagnostics must not change the finalization outcome.
+    }
+    const sink = await emit(host, d, await loadReport(), [], result.outcome, omittedSummary);
+    try {
+      if (sink && omitted?.files) {
+        sink.publishLogGroup(OMITTED_LOG_GROUP, createOmittedLogLines(omitted), (line) =>
+          host.info(line),
+        );
+      }
       summaries.emit(host, sink);
     } catch {
       // Partition diagnostics must not change the finalization outcome.
@@ -298,6 +328,7 @@ async function emit(
   report: BuildReport,
   warnings: readonly string[],
   outcome: string,
+  omittedSummary: readonly string[] = [],
 ) {
   assertCurrent(d);
   for (const warning of [...warnings, ...report.warnings]) {
@@ -313,6 +344,7 @@ async function emit(
       '## Mammoth cache post',
       `Outcome: ${outcome}.`,
       ...report.summaryLines,
+      ...omittedSummary,
     ]);
   }
   assertCurrent(d);

@@ -68,6 +68,7 @@ function displayPath(path: string) {
   return displayed;
 }
 const WARNING_PATTERNS = 20;
+const LISTED_FILES = 10_000;
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 function releaseSamples(s: Samples) {
   for (const release of s.releases) {
@@ -106,9 +107,13 @@ export class PartitionSummaries {
   >();
   private readonly opaque = samples();
   private readonly unknown: OmittedPatterns;
+  // Full omitted-file list for the log group, bounded separately from the patterns.
+  private readonly listed = { paths: [] as string[], charged: 0, truncated: false };
+  private readonly listBudget: WorkingBudget;
   private readonly unattributed = exclusions();
   private readonly sampleBudget: WorkingBudget;
   private prunedDirectories = 0;
+  private partial = false;
   private capturing = false;
   private closed = false;
 
@@ -120,6 +125,8 @@ export class PartitionSummaries {
     // Samples cannot consume record capacity needed later by the operation.
     this.sampleBudget = new WorkingBudget(Math.min(budget.limit, 512 * 1024));
     this.unknown = new OmittedPatterns(this.sampleBudget);
+    // About 13,000 typical paths, so the line limit usually ends the list first.
+    this.listBudget = new WorkingBudget(Math.min(budget.limit, 4 * 1024 * 1024));
     if (!analytics) {
       return;
     }
@@ -197,6 +204,27 @@ export class PartitionSummaries {
       this.cell(id).unsupportedLayouts++;
     }
     this.unknown.add(id, path);
+    this.list(id + ': ' + displayPath(path));
+  }
+
+  // Patterns come from raw file names; escape control and format characters once for all reports.
+  private displayPatterns() {
+    return this.unknown.patterns().map((p) => ({ ...p, pattern: displayPath(p.pattern) }));
+  }
+
+  private list(line: string) {
+    const l = this.listed;
+    if (l.truncated) {
+      return;
+    }
+    // The patterns keep exact counts; the list only stops early.
+    const charge = 64 + 2 * line.length;
+    if (l.paths.length < LISTED_FILES && this.listBudget.tryRetainNames(charge)) {
+      l.charged += charge;
+      l.paths.push(line);
+      return;
+    }
+    l.truncated = true;
   }
 
   /** Omitted files grouped into patterns; available until {@link dispose}. */
@@ -204,8 +232,11 @@ export class PartitionSummaries {
     this.assert(this.model);
     return {
       files: this.unknown.files,
-      patterns: this.unknown.patterns(),
+      patterns: this.displayPatterns(),
       shortened: this.unknown.shortened,
+      listed: [...this.listed.paths],
+      listTruncated: this.listed.truncated,
+      partial: this.partial,
     };
   }
 
@@ -253,13 +284,14 @@ export class PartitionSummaries {
       return;
     }
     this.capturing = false;
+    this.partial = !complete;
     try {
       if (this.unknown.files) {
         const scope = complete ? '' : ' (partial capture)';
-        const patterns = this.unknown.patterns(),
+        const patterns = this.displayPatterns(),
           shown = patterns.slice(0, WARNING_PATTERNS);
         const lines = shown.map(
-          (p) => `\n  ${p.partition}: ${displayPath(p.pattern)} (${plural(p.files, 'file')})`,
+          (p) => `\n  ${p.partition}: ${p.pattern} (${plural(p.files, 'file')})`,
         );
         if (patterns.length > shown.length) {
           lines.push(`\n  +${plural(patterns.length - shown.length, 'more pattern')}`);
@@ -397,6 +429,8 @@ export class PartitionSummaries {
     this.closed = true;
     releaseSamples(this.opaque);
     this.unknown.dispose();
+    this.listBudget.release(this.listed.charged);
+    this.listed.charged = this.listed.paths.length = 0;
     for (const c of this.cells.values()) {
       releaseSamples(c.examples);
     }

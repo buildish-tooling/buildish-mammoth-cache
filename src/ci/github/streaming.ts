@@ -29,7 +29,10 @@ import type { StreamingPrepareDependencies } from '../../phases/streaming/prepar
 export function gitHubStreamingFactories(
   root?: string,
 ): Pick<StreamingPrepareDependencies, 'cacheBackend' | 'artifactBackend'> &
-  Pick<StreamingPostDependencies, 'cacheBackend' | 'removeHooks' | 'loadReport' | 'reportSink'> {
+  Pick<
+    StreamingPostDependencies,
+    'cacheBackend' | 'removeHooks' | 'loadReport' | 'reportSink' | 'omittedIssueContext'
+  > {
   return {
     cacheBackend: async (operationRoot: string | undefined = root) => {
       const { createGitHubBaseCacheBackend } = await import('./cache');
@@ -53,6 +56,14 @@ export function gitHubStreamingFactories(
     reportSink: async () => {
       const { createGitHubReportSink } = await import('./report-sink');
       return createGitHubReportSink({ env: process.env });
+    },
+    omittedIssueContext: async () => {
+      const { createGitHubPlatform } = await import('./provider');
+      const { context, executionUrls } = createGitHubPlatform();
+      return {
+        runner: `${context.runnerOs}/${context.runnerArch}`,
+        jobUrl: executionUrls.jobUrl,
+      };
     },
   };
 }

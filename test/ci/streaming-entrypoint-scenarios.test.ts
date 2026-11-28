@@ -375,6 +375,15 @@ it.each(['standalone', 'distributed-worker'] as const)(
     expect(post.stdout).toContain('Omitted 1 Gradle file outside a supported workspace');
     expect(post.stdout).toContain('caches/transforms-3/<hash>/transformed/... (1 file)');
     expect(post.stdout).toContain('Mammoth capture summary (complete)');
+    expect(post.stdout).toContain(
+      '::group::Mammoth omitted cache files\ntransforms-metadata: ' + unknown + '\n::endgroup::',
+    );
+    const summary = await readFile(j.job + '/summary', 'utf8');
+    expect(summary).toContain('### ⚠️ Omitted cache files');
+    expect(summary).toContain('> 1 file was not cached');
+    expect(summary).toContain(
+      'issues/new?template=unsupported-cache-layout.yml&amp;title=Unsupported+Gradle+cache+layout',
+    );
     expect(post.stdout).toContain('captured=1 files/13 logical bytes');
     expect(await readFile(j.home + '/' + unknown, 'utf8')).toBe('keep-unknown-local');
     expect(await readFile(j.home + '/data/a', 'utf8')).toBe('valid-content');
