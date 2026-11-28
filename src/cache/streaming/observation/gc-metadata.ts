@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** Streams the original members of a complete unit as GC deletes it. */
+
 import { ObservationIndex } from './observation-index';
 import { equal, type Value } from '../codec/encoding';
 import { isCacheMetadataPath } from '../../metadata-paths';

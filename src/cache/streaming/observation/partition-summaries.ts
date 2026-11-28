@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * `PartitionSummaries`: operation-local per-partition counts and purge outcomes for the job
+ * summary and logs. Diagnostics only; never evidence or persisted state.
+ */
+
 import type { HostReporter, ReportSink } from '../../../host/types';
 import type { ResolvedModel, Partition } from '../codec/model';
 import type { NativeChild } from '../native/native-walk';

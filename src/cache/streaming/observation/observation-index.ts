@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * `ObservationIndex`: the scratch-backed index of the original capture (files, directories,
+ * complete units and summaries). GC and publication read it as their only view of the
+ * captured tree, so no later phase re-walks the root.
+ */
+
 import type { LocalRow } from '../store/local-stream';
 import type { OwnedStore, Reference } from '../store/owned-store';
 import { Digest } from '../codec/encoding';

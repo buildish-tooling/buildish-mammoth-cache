@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * Executes GC batches against the live tree with selected-target and parent checks. Only the
+ * original capture's index can run it, and on success it yields a `GcSurvivorOwner` that
+ * publication uses to read the surviving tree.
+ */
+
 import { mkdir, unlink, rmdir } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { tuple, canonical, type Value } from '../codec/encoding';

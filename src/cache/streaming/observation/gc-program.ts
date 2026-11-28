@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * `GcProgram`: plans dependency-GC deletions from the observation index into batches
+ * (`['gc-batch', start, end]`) held in operation-local scratch.
+ */
+
 import { encodeRecord, tuple, type Value } from '../codec/encoding';
 import { InstallScratch } from '../install/install-scratch';
 import { originalGcMembers } from './gc-metadata';
