@@ -86,8 +86,11 @@ it('passes literal homes through the native launcher bridge without build JVM he
 }, 30000);
 it('settles a timed-out owned client and its native pipeline without signalling discovered daemons', async () => {
   const f = await fixture(true);
+  // The deadline itself is under test. It only has to outlast the client writing its PID log,
+  // which takes longer on Windows runners.
+  const deadline = process.platform === 'win32' ? 3000 : 1000;
   await expect(
-    stopGradleInstallation(f.installation, new AbortController().signal, 5000),
+    stopGradleInstallation(f.installation, new AbortController().signal, deadline),
   ).rejects.toThrow('deadline');
   const result = JSON.parse(await readFile(f.log, 'utf8'));
   expect(() => process.kill(result.pid, 0)).toThrow();
