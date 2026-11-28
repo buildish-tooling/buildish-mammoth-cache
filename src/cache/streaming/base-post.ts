@@ -14,6 +14,16 @@
  * limitations under the License.
  */
 
+/**
+ * `postStreamingBase`: post for writable standalone jobs and aggregators.
+ *
+ * Order: claim the invocation (`PostAttempt`), verify any overlay, establish the exclusive
+ * window (or finish `skipped-not-quiescent`), remove build-tool hooks, capture observations
+ * once (with purge), run dependency GC when due, plan partition reuse, publish objects and
+ * the generation record, then retire owned metadata and any mount and record the terminal
+ * outcome.
+ */
+
 import { timed, timingDecision } from '../../util/timing';
 import type { Value } from './codec/encoding';
 import { OpenedInvocation, type InvocationAnchor } from './lifecycle/invocation';

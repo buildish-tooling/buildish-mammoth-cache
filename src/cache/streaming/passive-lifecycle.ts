@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * Lifecycles that never touch managed content: read-only post (records the `read-only`
+ * outcome) and the disabled-cache check that refuses a root still owned by an earlier
+ * invocation.
+ */
+
 import { assertNoDetachedMetadata, NativeRoot } from './native/native';
 import { assertNoRootIntents, completedPreviousOwner } from './store/owned-store';
 import { lstat } from 'node:fs/promises';

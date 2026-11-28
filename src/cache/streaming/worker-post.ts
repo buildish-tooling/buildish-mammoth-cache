@@ -14,6 +14,14 @@
  * limitations under the License.
  */
 
+/**
+ * `postStreamingWorker`: post for distributed workers. It captures observations like base
+ * post, runs ordinary GC on its writable head, builds the worker archive from the selected
+ * contributions and uploads it once (`worker-uploaded`, or `abandoned`).
+ * `postFailedPrepareLayer` is the cleanup-only post for a Gradle seed or overlay whose
+ * prepare did not reach its activation marker.
+ */
+
 import { ExclusiveWindow } from './lifecycle/quiescence';
 import {
   projectOverlay,

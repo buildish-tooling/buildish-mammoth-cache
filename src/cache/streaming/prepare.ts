@@ -14,6 +14,18 @@
  * limitations under the License.
  */
 
+/**
+ * `prepareStreaming`: the cache work of the prepare step, called by
+ * `phases/streaming/prepare.ts`.
+ *
+ * Order: write bindings and `prepare-pending` state; check consumers are absent and the
+ * managed area is empty; provision the build tool; restore the base generation (or a Gradle
+ * read-only seed); on an aggregator, discover, download and merge worker archives; install
+ * base and worker content through the shared installer; optionally mount OverlayFS; install
+ * build-tool hooks; write the handoff; and move the state to `build-ready`. Any failure
+ * moves the state to `prepare-failed`, which post never claims.
+ */
+
 import { timed } from '../../util/timing';
 import { resolveLifecycle } from '../../build-tool/lifecycle';
 import type { BuildToolLifecycle, LayerInputs } from '../../build-tool/lifecycle-types';
