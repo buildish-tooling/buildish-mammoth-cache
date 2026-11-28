@@ -17,7 +17,7 @@
 /**
  * Post's single native capture of the managed root: it walks the tree once (running any
  * configured purge first), classifies every file by owning partition and activity, and
- * writes the frozen `observations` stream plus an in-memory-bounded `ObservationIndex`.
+ * writes the frozen `observations` stream plus a scratch-backed `ObservationIndex`.
  * Row order and tuples are specified in
  * [frozen observation and GC schemas](../../../../docs/dev/cache-lifecycle-protocol.md#frozen-observation-and-gc-schemas).
  */

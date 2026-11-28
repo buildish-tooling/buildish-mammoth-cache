@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * Worker artifact names (`<family>-w<producerSha>-a<attempt>-d<decisionSha>.tar.gz`),
+ * attempt parsing, digest normalization and the raw-transport backend scope. See
+ * [worker artifact names and discovery](../../../../docs/dev/cache-protocol.md#worker-artifact-names-and-discovery).
+ */
+
 import { GcSurvivorOwner } from '../observation/gc-execute';
 import { z } from 'zod';
 import type {

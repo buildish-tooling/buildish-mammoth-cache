@@ -14,6 +14,13 @@
  * limitations under the License.
  */
 
+/**
+ * Aggregator k-way merge of worker archives: advances readers in global key order, groups
+ * equal paths and complete-unit roots, applies the winner and
+ * [ordinary-file reduction](../../../../docs/dev/cache-protocol.md#ordinary-file-reduction) rules, and stages the result.
+ * See [streaming merge and acceptance](../../../../docs/dev/cache-protocol.md#streaming-merge-and-acceptance).
+ */
+
 import type { Readable } from 'node:stream';
 import { withAbort } from '../native/abort';
 import { contextSchema, nameSchema, unitSchema, type Context } from '../codec/schema';

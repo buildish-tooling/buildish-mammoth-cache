@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * `WorkerSpool` and `DiskMembership`: operation-local sequential record spools with a running
+ * digest, used for usage membership and staged facts. Never recovery authority.
+ */
+
 import { z } from 'zod';
 import { InstallScratch } from '../install/install-scratch';
 import type { OwnedStore } from '../store/owned-store';

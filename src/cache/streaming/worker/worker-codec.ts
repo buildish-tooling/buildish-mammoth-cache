@@ -14,6 +14,13 @@
  * limitations under the License.
  */
 
+/**
+ * Worker archive member grammar: the writer emits ordered control records, file bodies and
+ * immediate file metadata; `readWorkerArchive` enforces the
+ * [reader state machine](../../../../docs/dev/cache-protocol.md#reader-state-machine) and
+ * [file metadata pairing](../../../../docs/dev/cache-protocol.md#file-metadata-pairing).
+ */
+
 import { createHash } from 'node:crypto';
 import { Readable, type Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';

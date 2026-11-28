@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * `WorkerNativeIndex`: final native acceptance of the staged tree (identities re-read and
+ * indexed) so the installer can consume it as a verified source.
+ */
+
 import type { OwnedStore } from '../store/owned-store';
 import { InstallScratch } from '../install/install-scratch';
 import { buildObservedInstallIndex, indexedNode, indexedEntries } from '../install/install-index';

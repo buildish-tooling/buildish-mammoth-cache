@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * Forward-only gzip+TAR reader for worker archives with the strict header profile and
+ * bounded backpressure. See [worker transport](../../../../docs/dev/cache-protocol.md#worker-transport) and
+ * [TAR profile](../../../../docs/dev/cache-protocol.md#tar-profile).
+ */
+
 import { Transform, Writable, type Readable, type TransformOptions } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createInflateRaw, crc32, type ZlibOptions } from 'node:zlib';

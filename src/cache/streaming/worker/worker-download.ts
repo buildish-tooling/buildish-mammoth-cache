@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * `DownloadedWorkerArchive`: one downloaded artifact in isolated staging, bound by native
+ * identity and verified against the expected service digest before it is parsed.
+ */
+
 import type { TimingOptions } from '../../../util/timing';
 import { timed } from '../../../util/timing';
 import { opendir, lstat, open } from 'node:fs/promises';

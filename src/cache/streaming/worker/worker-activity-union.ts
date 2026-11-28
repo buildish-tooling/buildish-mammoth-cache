@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * Unions validated worker usage into the aggregator's selected `activity` stream, narrowing
+ * each worker's usage to the partitions it actually restored.
+ */
+
 import { directoryBreadthError, TreeTopologyConflict } from '../store/tree-state';
 import { WorkerNativeIndex } from './worker-native';
 import type { ActivityProjection } from './worker-activity';

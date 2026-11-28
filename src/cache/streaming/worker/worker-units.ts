@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * `mergeCompleteUnit`: whole-unit arbitration between workers' copies of one complete unit;
+ * losing copies never enter the staged tree.
+ */
+
 import { equal, tuple, type Value } from '../codec/encoding';
 import { normalizeMode } from '../store/tree-state';
 import { unitSchema, type Unit } from '../codec/schema';

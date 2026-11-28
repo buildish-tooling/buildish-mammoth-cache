@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * `acceptWorkerMerge` and `installWorkerMerge`: final acceptance of a completed merge and its
+ * installation into the live tree through the shared installer. See
+ * [complete-unit and final acceptance](../../../../docs/dev/cache-protocol.md#complete-unit-and-final-acceptance).
+ */
+
 import { timed, type TimingOptions } from '../../../util/timing';
 import type { OwnedStore, Reference } from '../store/owned-store';
 import {

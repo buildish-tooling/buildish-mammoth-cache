@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * `ActivityProjection`: validates one archive's usage (upsert or used) channels into a
+ * spool. See [usage validation](../../../../docs/dev/cache-protocol.md#usage-validation).
+ */
+
 import type { OwnedStore } from '../store/owned-store';
 import { WorkerSpool } from './worker-spool';
 import { baseName, parentPath, TreeState, type WorkingBudget } from '../store/tree-state';

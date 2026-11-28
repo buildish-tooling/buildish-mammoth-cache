@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * Worker transport service: freeze and upload this worker's archive, and on the aggregator
+ * discover the newest admissible artifact per configured producer and download it.
+ */
+
 import type { TimingOptions } from '../../../util/timing';
 import path from 'node:path';
 import type {

@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * `WorkerSources`: on a worker, selects what to contribute (changed files, units and usage)
+ * from the post capture's survivor view in one pass, without a new native inventory.
+ */
+
 import { z } from 'zod';
 import { ownsLocalSnapshot } from '../codec/model';
 import { tuple, type Value } from '../codec/encoding';

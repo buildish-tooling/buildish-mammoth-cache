@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * `FrozenWorkerArchive`: the finished immutable `.tar.gz` and its one upload attempt
+ * (`fresh` → `active` → `confirmed` | `unconfirmed`). Only a confirmed upload may be retired;
+ * an unconfirmed one keeps its file for diagnosis.
+ */
+
 import { unlink } from 'node:fs/promises';
 import { PassThrough, Readable } from 'node:stream';
 import path from 'node:path';

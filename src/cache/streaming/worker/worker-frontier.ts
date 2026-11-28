@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * `WorkerFrontier`: a one-slot rendezvous over a worker archive reader, so the merge can
+ * pause each reader at its next header or unit boundary.
+ */
+
 import type { Readable } from 'node:stream';
 import { withAbort } from '../native/abort';
 import { add, type Value } from '../codec/encoding';

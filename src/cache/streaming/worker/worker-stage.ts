@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * `WorkerStage`: the private staging tree the merge writes into, one root per partition. It
+ * never touches the live cache; acceptance later moves whole partition roots.
+ */
+
 import { cacheInvocationSnapshotPrefix } from '../../metadata-paths';
 import { mkdir, open, lstat, chmod, utimes } from 'node:fs/promises';
 import { constants } from 'node:fs';

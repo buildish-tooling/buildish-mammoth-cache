@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * Shared worker types and channel state: the `WorkerContext` passed through reading and
+ * writing, membership spools, per-channel counts and digests, sweep evidence and the global
+ * channel key that orders channels across archives.
+ */
+
 import { z } from 'zod';
 import { add, Digest, equal, tuple, type Value } from '../codec/encoding';
 import { STREAMING_PROFILES } from '../codec/profiles';
