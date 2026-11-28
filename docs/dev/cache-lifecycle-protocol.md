@@ -66,7 +66,7 @@ are bindings, model, handoff, envelope and generation; opaque worker archives re
 their independent mandatory raw binding.
 
 The only active stream purposes are model, handoff, activity, installations,
-observations and install-plan. Prefix/restart/progress formats and old source,
+observations, install-plan and sweep-baseline. Prefix/restart/progress formats and old source,
 producer, current, evidence, digest, publication and recovery package purposes are
 not accepted by local-v2. Active scratch rows remain process-local real work, not
 serialized restart authority.
