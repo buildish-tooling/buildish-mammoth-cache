@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** JSON and zod parsing wrappers that turn failures into short, labelled error messages. */
+
 type ParseResult<T> =
   | { readonly success: true; readonly data: T }
   | {

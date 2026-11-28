@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** Timestamp normalization for protocol records. */
+
 /** Portable protocol timestamps use integer milliseconds; native stability checks must not. */
 export function canonicalTimestampMs(value: number): number {
   if (!Number.isFinite(value) || value < 0) {

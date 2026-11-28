@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** Validation of user-supplied paths, accepting POSIX and Windows spellings portably. */
+
 import path from 'node:path';
 
 const WINDOWS_DRIVE_PREFIX_PATTERN = /^[A-Za-z]:/u;

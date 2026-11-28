@@ -15,6 +15,11 @@
  */
 
 /**
+ * HTML and Markdown escaping for GitHub job summaries. Escaping is enforced at compile time
+ * through the {@link SafeHtml} brand rather than at render time.
+ */
+
+/**
  * Opaque branded type for content that has already been HTML-sanitised and is safe to embed
  * verbatim in HTML output.
  *

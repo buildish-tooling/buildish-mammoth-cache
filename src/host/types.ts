@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * Provider-neutral host capabilities that shared code uses instead of a CI SDK. Each
+ * provider implements them (GitHub: `ci/github/host.ts`, `ci/github/report-sink.ts`);
+ * phases declare the narrowest intersection they need.
+ */
+
 import type { InputProvider } from '../config/types';
 
 /** Host capability for resolving action inputs. */
@@ -21,6 +27,7 @@ export type HostInputSource = InputProvider;
 
 /** Host capability for persisting cross-phase action state. */
 export interface HostStateStore {
+  /** Returns the value saved by an earlier step of this job, or `''` when none was saved. */
   getState(name: string): string;
   saveState(name: string, value: string): void;
 }

@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** Environment scrubbing for child processes that must not inherit CI secrets. */
+
 /**
  * POSIX environment variables required for reliable subprocess execution.
  *

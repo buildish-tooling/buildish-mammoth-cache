@@ -15,6 +15,12 @@
  */
 
 /**
+ * Optional elapsed-time log lines (`Mammoth: Started ...` / `Finished ... after mm:ss.mmm`)
+ * around top-level operations. Timing output is diagnostic only and never affects results:
+ * logger and clock failures are swallowed.
+ */
+
+/**
  * Operation-local wall time only; never lifecycle authority. Nested spans overlap,
  * and concurrent durations cannot be summed. SDK spans include archive utilities,
  * compression/extraction, service calls and network waits; they do not isolate
@@ -29,6 +35,7 @@ export interface TimingOptions {
   readonly signal?: AbortSignal;
 }
 
+/** Formats a duration as `mm:ss.mmm`; negative values clamp to zero. */
 export function formatElapsed(milliseconds: number): string {
   const ms = Math.max(0, Math.floor(milliseconds));
   return `${String(Math.floor(ms / 60000)).padStart(2, '0')}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}.${String(ms % 1000).padStart(3, '0')}`;
@@ -40,9 +47,17 @@ function emit(options: TimingOptions, message: string): void {
     /* Timing must not affect work. */
   }
 }
+/** Logs a single `label (outcome).` line for a decision that has no duration. */
 export function timingDecision(options: TimingOptions, label: string, outcome: string): void {
   emit(options, `${label} (${outcome}).`);
 }
+/**
+ * Runs `work`, logging start and finish lines with the elapsed time and an outcome label.
+ *
+ * Without `options.timing` this is a plain call. `outcome` labels a successful result and
+ * `failure` labels a rejection (default `cancelled` when `options.signal` is aborted,
+ * otherwise `failed`); the original result or error is always propagated unchanged.
+ */
 export async function timed<T>(
   options: TimingOptions,
   label: string,
