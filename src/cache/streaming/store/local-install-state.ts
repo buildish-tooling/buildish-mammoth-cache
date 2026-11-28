@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * Grammar for `install-plan` and `installations` streams: ordered insert/replace/delete rows
+ * grouped by complete unit, each bound to owned source and current metadata members.
+ */
+
 import { z } from 'zod';
 import { type Value } from '../codec/encoding';
 import { filePathSchema, unitKindSchema } from '../codec/schema';

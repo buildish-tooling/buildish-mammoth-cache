@@ -14,6 +14,20 @@
  * limitations under the License.
  */
 
+/**
+ * Invocation-owned metadata under `.mammoth/v1/<invocation>/`.
+ *
+ * Immutable files are written once under a random name and addressed by a reference
+ * `Q = ['ref', purpose, ownedPath, bytes, sha256]`; readers verify size and hash. Mutable
+ * state is limited to fixed documents replaced atomically by candidate-and-rename: the
+ * root `current` locator (`['current', 1, invocation, statePath]`) and the invocation's
+ * `local-state` (`['local-state', 2, invocation, revision, status, bindingsRef,
+ * handoffRef | null, terminal | null]`), whose revision must advance by exactly one.
+ *
+ * Retirement only removes files this store wrote or admitted in the same process (tracked
+ * by object identity in `WeakMap`s), never paths derived from decoded data.
+ */
+
 import {
   CACHE_METADATA_DIRECTORY,
   CACHE_METADATA_LOCATOR,
@@ -135,6 +149,7 @@ export async function completedPreviousOwner(root: NativeRoot): Promise<string |
 }
 
 // Protocol: docs/dev/cache-lifecycle-protocol.md#durable-replacement-and-cursors
+/** Writer and reader for one invocation's owned metadata; see the file header. */
 export class OwnedStore {
   private readonly writtenReferences = new WeakMap<object, Reference>();
   private readonly writtenNative = new WeakMap<object, NativeIdentity>();
@@ -206,6 +221,7 @@ export class OwnedStore {
     }
   }
 
+  /** Writes an immutable owned file from `source` and returns its reference. */
   async write(
     purpose: string,
     source: AsyncIterable<Uint8Array>,
@@ -415,6 +431,7 @@ export class OwnedStore {
     );
   }
 
+  /** Writes a framed local stream after validating every row against its purpose grammar. */
   async writeStream(
     purpose: LocalPurpose,
     options: Omit<LocalStreamOptions, 'codec'>,
@@ -665,6 +682,7 @@ export class OwnedStore {
     return value === null ? null : locatorSchema.parse(value);
   }
 
+  /** The `local-state` document; throws unless `current` names this invocation. */
   async state(): Promise<Value> {
     const locator = await this.locator();
     if (!locator || locator[2] !== this.codec.options.invocation) {
@@ -677,6 +695,10 @@ export class OwnedStore {
     return this.codec.schemas.documents['local-state'].parse(value);
   }
 
+  /**
+   * Starts this invocation: writes the bindings document, its `prepare-pending` state and
+   * then the `current` locator. Refuses pending intents or a restart of the same invocation.
+   */
   async initialize(bindings: Value, previous?: OwnedStore): Promise<Value> {
     if (
       previous &&

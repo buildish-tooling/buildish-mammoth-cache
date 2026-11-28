@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * Schemas of local (invocation-owned) documents and stream rows, built per invocation by
+ * `localSchemas` so owned paths, partitions and the build tool are checked against that
+ * invocation's model. `LocalCodec` validates, encodes and decodes these documents.
+ */
+
 import { cacheInvocationPrefix } from '../../metadata-paths';
 import path from 'node:path';
 import { z } from 'zod';
@@ -78,6 +84,10 @@ export type Role = z.infer<typeof roleSchema>;
 
 export type Access = z.infer<typeof accessSchema>;
 
+/**
+ * `['policy', 1, role, access, restoreCleanup, ordinaryAgeMode, ordinaryCutoffMs | null,
+ * reserved null, ordinaryPolicy, maxDirectoryEntries, ordinaryOrder]`.
+ */
 export const policySchema = z
   .tuple([
     z.literal('policy'),
@@ -122,6 +132,7 @@ export function ownedPathSchema(invocation: string) {
         .toUpperCase() !== 'RETIRED',
   ); // Detached garbage cannot be a live reference/source.
 }
+/** Purposes an owned reference `Q` may carry. */
 export const referencePurposes = [
   'bindings',
   'model',
@@ -271,6 +282,7 @@ export function localSchemas(options: LocalOptions) {
 }
 export type LocalSchemas = ReturnType<typeof localSchemas>;
 
+/** Validating codec for one invocation's local documents. */
 export class LocalCodec {
   readonly schemas: LocalSchemas;
 

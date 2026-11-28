@@ -14,6 +14,13 @@
  * limitations under the License.
  */
 
+/**
+ * Removal of disposable owned containers (reserved scratch directories, parent ledgers,
+ * `retired/<invocation>` and install staging). Only names matching the reserved layout are
+ * accepted; the tree is deleted bottom-up with identity checks on every entry, so cleanup
+ * cannot follow a link into, or delete, a live cache tree.
+ */
+
 import type { NativeOperationOptions } from '../native/native-operation';
 import { lstat, opendir, unlink, rmdir } from 'node:fs/promises';
 import { checkPostRootBinding } from '../lifecycle/post-admission';

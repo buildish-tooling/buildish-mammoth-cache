@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** Fixed-size buffering for owned-file writes, charged to the operation's budget. */
+
 import type { FileHandle } from 'node:fs/promises';
 import { add } from '../codec/encoding';
 import type { WorkingBudget } from './tree-state';

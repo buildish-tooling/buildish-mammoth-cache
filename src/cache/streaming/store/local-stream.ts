@@ -14,6 +14,14 @@
  * limitations under the License.
  */
 
+/**
+ * Framed local streams: `['local-stream', 1, purpose, invocation, model, family, null]`,
+ * ordered purpose rows, then `['local-end', dataRecords, eventSha]`. The writer and readers
+ * apply the same per-purpose grammar (`LocalStreamGrammar`). Rows yielded by the readers are
+ * provisional until the stream reaches a verified end, so callers must not act on them
+ * irrevocably before the read completes.
+ */
+
 import { setImmediate } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
@@ -57,6 +65,7 @@ export interface LocalStreamSeal {
   eventSha: string;
 }
 
+/** Row-by-row validator for one stream purpose (delegates to tree, handoff or install grammars). */
 export class LocalStreamGrammar {
   private readonly tree?: LocalTreeState;
   private readonly handoff?: HandoffGrammar;
@@ -465,6 +474,7 @@ async function* readFrameBatches<G extends StreamGrammar>(
     grammar.dispose();
   }
 }
+/** Encodes and validates a stream; `sealed` receives size, count and digests at the end. */
 export async function* writeLocalStream(
   records: AsyncIterable<Value>,
   purpose: LocalPurpose,

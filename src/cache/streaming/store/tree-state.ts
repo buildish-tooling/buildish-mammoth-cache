@@ -14,6 +14,14 @@
  * limitations under the License.
  */
 
+/**
+ * Tree-shape primitives shared by every streamed tree grammar: the `WorkingBudget` that
+ * bounds retained names and decoded records, path helpers and byte-order `compareName`,
+ * `TreeState` (enforces files-first, ordered, depth- and breadth-bounded open/file/close
+ * sequences), mode normalization, complete-unit recognition and `UnitProjection`
+ * (incremental per-unit counts and digests).
+ */
+
 import { UnitMarkers } from '../codec/unit-markers';
 import { workspaceRoot, workspaceKind, isWorkspaceCachePath } from '../../immutable-workspaces';
 import { add, Digest, type Value } from '../codec/encoding';
@@ -39,6 +47,7 @@ export class DirectoryBreadthError extends Error {
   }
 }
 
+/** Error for a directory with more than `cache-max-directory-entries` children. */
 export function directoryBreadthError(path: string, limit: number, phase: string): Error {
   return new DirectoryBreadthError(path, limit, phase);
 }
@@ -48,6 +57,11 @@ export function decodedRecordCharge(bytes: number): number {
 }
 
 // Protocol: docs/dev/cache-protocol.md#paths-and-order and #resource-accounting
+/**
+ * Per-operation memory budget (default 16 MiB) charged separately for retained names
+ * (`retain`/`release`) and decoded records (`holdRecord`). Exceeding either fails the
+ * operation; an optional `onNamePressure` scope may drop optional names first.
+ */
 export class WorkingBudget {
   private names = 0;
   private records = 0;
@@ -122,9 +136,11 @@ export class WorkingBudget {
     return this.names + this.records;
   }
 }
+/** Canonical sibling order: UTF-8 byte comparison. */
 export function compareName(a: string, b: string): number {
   return Buffer.compare(Buffer.from(a), Buffer.from(b));
 }
+/** Key under which two names collide on a case-insensitive (macOS, Windows) filesystem. */
 export function nativeAliasKey(name: string, platform = process.platform): string {
   if (platform === 'darwin') {
     return name.normalize('NFD').toUpperCase();
@@ -157,6 +173,10 @@ interface Frame {
 
 export class TreeTopologyConflict extends Error {}
 
+/**
+ * Validates one streamed tree: an empty root opened first, each directory's files before
+ * its subdirectories, names strictly ordered, at most 100 levels and `maxEntries` children.
+ */
 export class TreeState {
   private readonly frames: Frame[] = [];
   private started = false;
@@ -307,6 +327,7 @@ export class TreeState {
     }
   }
 }
+/** Fresh `Counts` (five checked counters; index 0 counts files and 4 their bytes). */
 export function newCounts(): Counts {
   return [0, 0, 0, 0, 0];
 }
@@ -315,6 +336,7 @@ export function countInto(target: Counts, source: Counts): void {
     target[i] = add(target[i], source[i]);
   }
 }
+/** Portable mode for a cached file: wrapper launchers are `0755`, others `0644` plus exec bits. */
 export function normalizeMode(buildTool: string, path: string, mode: number): number {
   const launcher =
     buildTool === 'gradle'
@@ -339,6 +361,7 @@ export function recognizedRoot(model: ResolvedModel, path: string): string | nul
   }
   return root;
 }
+/** Asserts `unit` is a recognized complete-unit root for this model. */
 export function validateUnit(model: ResolvedModel, unit: Unit): void {
   unitSchema.parse(unit);
   const [kind, root] = unit;

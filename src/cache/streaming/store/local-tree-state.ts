@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * Grammar for the tree-shaped `activity` and `observations` streams: directory frames,
+ * files and complete-unit boundaries, on top of `TreeState`.
+ */
+
 import { z } from 'zod';
 import { UnitMarkers } from '../codec/unit-markers';
 import { Digest, equal, type Value } from '../codec/encoding';
