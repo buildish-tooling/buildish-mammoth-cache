@@ -50,7 +50,7 @@ export interface MetadataPublicationRequest {
   readonly lineage: string;
   readonly writer: string;
   readonly decision: string;
-  /** LS4 supplies provenance-checked choices; default is new for nonempty selected sources. */
+  /** Base post supplies provenance-checked choices; default is new for nonempty selected sources. */
   readonly choices?: readonly MetadataPublicationChoice[];
   readonly groups?: readonly (readonly string[])[];
   readonly lastDependencyGcSweepAt?: number | null;

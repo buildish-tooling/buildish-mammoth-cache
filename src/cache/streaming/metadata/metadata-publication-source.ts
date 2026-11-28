@@ -52,7 +52,10 @@ interface PublicationHierarchy {
 }
 
 const sources = new WeakSet<MetadataPublicationSource>();
-/** Staged, operation-local source. LS4 supplies its genuine survivor owner to this same index seam. */
+/**
+ * Staged, operation-local source. Base post supplies its genuine GC survivor owner to this same
+ * index seam.
+ */
 export class MetadataPublicationSource {
   #active = true;
   #claimed = false;
@@ -456,7 +459,10 @@ async function foldMetadata(
 }
 
 const sets = new WeakSet<MetadataPublicationSet>();
-/** Genuine source selection only. LS4 binds its survivor owner and independent snapshot owners here. */
+/**
+ * Genuine source selection only. Base post binds its GC survivor owner and independent snapshot
+ * owners here.
+ */
 export class MetadataPublicationSet {
   #claimed = false;
   readonly store: OwnedStore;
