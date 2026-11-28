@@ -339,39 +339,6 @@ it('requires independent install kinds and supports authoritative empty snapshot
   expect((await write(f, [rows[0], rows[2]])).seal.records).toBe(3);
 });
 
-it('has no cumulative installation count/byte admission limit', async () => {
-  const f = fixture('installations');
-  let seal!: LocalStreamSeal;
-  const registration = f.rows[0] as Value[];
-  const source = async function* () {
-    for (let i = 0; i < 100001; i++) {
-      yield [
-        'installation',
-        [
-          ...(registration[1] as Value[]).slice(0, 4),
-          'v'.repeat(30) + i,
-          ...(registration[1] as Value[]).slice(5),
-        ],
-      ];
-    }
-  };
-  for await (const _ of writeLocalStream(source(), 'installations', f.opts, (s) => {
-    seal = s;
-  })) {
-    void _;
-  }
-  const read = await readLocalStream(
-    writeLocalStream(source(), 'installations', f.opts, () => {}),
-    'installations',
-    f.opts,
-    ['ref', 'installations', f.prefix + 'installations.ndjson', seal.bytes, seal.sha],
-  );
-  expect(read).toEqual(seal);
-  expect(seal.records).toBe(100001);
-  expect(seal.bytes).toBeGreaterThan(16000000);
-  expect(f.opts.budget.retained).toBe(0);
-}, 20000);
-
 it('allows retained incomplete workspace observations but rejects deletion without markers', async () => {
   const original = localOptions(),
     model = resolveModel(

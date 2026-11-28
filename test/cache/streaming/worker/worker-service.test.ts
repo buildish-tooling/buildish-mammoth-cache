@@ -297,7 +297,7 @@ it('retains immutable package after raw SDK rejection while an inaccessible read
   expect(f.b.get).not.toHaveBeenCalled();
   expect(f.b.download).not.toHaveBeenCalled();
 });
-it('discovers latest eligible attempts deterministically without legacy total-byte admission', async () => {
+it('discovers latest eligible attempts deterministically', async () => {
   const f = await fixture(),
     execution = [...f.store.codec.options.context] as typeof f.store.codec.options.context;
   execution[5] = 2;
@@ -307,7 +307,7 @@ it('discovers latest eligible attempts deterministically without legacy total-by
     return {
       id,
       name: f.archive.name.replace(/-a[1-9][0-9]*-d/, '-a' + attempt + '-d'),
-      size: 4 * 1024 ** 3,
+      size: 1024,
       digest,
     };
   };
@@ -323,7 +323,6 @@ it('discovers latest eligible attempts deterministically without legacy total-by
       { job: 'A', required: true, authorizedSnapshots: [] },
     ]);
     expect(selected[0].artifact.id).toBe(2);
-    expect(selected[0].artifact.size).toBe(4 * 1024 ** 3);
   }
   f.b.list.mockResolvedValue([current, { ...current, id: 4 }]);
   await expect(

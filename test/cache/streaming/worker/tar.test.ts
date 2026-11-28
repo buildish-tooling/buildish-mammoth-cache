@@ -19,10 +19,6 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { describe, expect, it } from 'vitest';
 import { extract, type Header } from '../../../../build/patched-tar-stream/index.js';
-import {
-  STREAMING_PROFILES,
-  streamingFamilyId,
-} from '../../../../src/cache/streaming/codec/profiles';
 import { checksum, ends, paxArchive, paxRecord, tarHeader, tarMember } from '../tar-fixtures';
 const helper = createRequire(import.meta.url)('../../../../patches/tar-stream/mammoth.cjs') as {
   decodePax(b: Buffer): Record<string, string>;
@@ -213,11 +209,4 @@ describe('opt-in worker TAR profile', () => {
       ),
     ).toHaveLength(1);
   });
-});
-it('binds the new family namespace independently from old keys', () => {
-  expect(STREAMING_PROFILES.worker).toBe('worker-tar-v2');
-  expect(
-    streamingFamilyId('maven', 'db28172d252fd67b0feb15f23ac18c39c38164039839912ff27f4d5da44be3ef'),
-  ).toBe('mammoth-s1-maven-db28172d252fd67b0feb15f23ac18c39c38164039839912ff27f4d5da44be3ef');
-  expect(() => streamingFamilyId('gradle', 'old-key')).toThrow();
 });

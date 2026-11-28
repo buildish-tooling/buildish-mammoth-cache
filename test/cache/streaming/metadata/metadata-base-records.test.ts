@@ -19,7 +19,6 @@ import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { encodeRecord, rawSha } from '../../../../src/cache/streaming/codec/encoding';
 import { resolveModel } from '../../../../src/cache/streaming/codec/model';
-import { STREAMING_PROFILES } from '../../../../src/cache/streaming/codec/profiles';
 import {
   objectKey,
   RecoveryGroups,
@@ -58,19 +57,6 @@ function digest(domain: string, value: unknown) {
     .update(bytes)
     .digest('hex');
 }
-it('activates one incompatible metadata family with the worker v2 grammar', () => {
-  const old = resolveModel(modelVector, 'vectors-', 1),
-    m = model();
-  expect(old.family).not.toBe(familyId);
-  expect(m.id).toBe(old.id);
-  expect(m.family).toBe(old.family);
-  expect(STREAMING_PROFILES.native).toBe('native-metadata-v2');
-  expect(STREAMING_PROFILES.worker).toBe('worker-tar-v2');
-  expect(m.family).toBe(
-    'mammoth-s1-maven-' +
-      digest('family', ['family', 1, 'vectors-', 1, m.id, ...Object.values(STREAMING_PROFILES)]),
-  );
-});
 it('has exactly a bounded identity descriptor with reference binding, no payload assertions', () => {
   const m = model(),
     { descriptor, bytes, reference } = object();

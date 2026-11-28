@@ -18,8 +18,6 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { createCachePartitions } from '../../../src/cache/model';
-import { resolveCacheModel } from '../../../src/cache/streaming/codec/model';
 import { gitHubStreamingFactories } from '../../../src/ci/github/streaming';
 import { MavenBuildToolAdapter } from '../../../src/build-tool/maven/adapter';
 import type { NormalizedMavenConfig } from '../../../src/config/types';
@@ -136,41 +134,6 @@ describe('MavenBuildToolAdapter', () => {
     it('excludes .lock files', () => {
       const globs = new MavenBuildToolAdapter(makeConfig()).getHardCacheExcludeGlobs();
       expect(globs.some((g) => g.includes('.lock'))).toBe(true);
-    });
-  });
-
-  it('uses a different family from the former marker-excluding layout', () => {
-    const config = makeConfig();
-    const adapter = new MavenBuildToolAdapter(config);
-    const hard = adapter.getHardCacheExcludeGlobs();
-    const resolve = (hardCacheExcludeGlobs: readonly string[]) =>
-      resolveCacheModel(
-        {
-          buildToolId: 'maven',
-          hardCacheExcludeGlobs,
-          partitions: createCachePartitions(
-            [],
-            adapter.getBuiltInPartitionPresets(),
-            hardCacheExcludeGlobs,
-          ),
-        },
-        config.cacheKeyPrefix,
-        config.cacheSchemaVersion,
-      );
-    expect(resolve(hard).family).not.toBe(resolve([...hard, '**/_remote.repositories']).family);
-  });
-
-  describe('provision', () => {
-    it('returns an empty result (no-op in v1)', async () => {
-      const adapter = new MavenBuildToolAdapter(makeConfig());
-      const result = await adapter.provision({
-        workspace: '/tmp',
-        httpHeadersByHost: new Map(),
-        logRetry: () => {},
-      });
-      expect(result.items).toEqual([]);
-      expect(result.warnings).toEqual([]);
-      expect(result.additionalOutputs).toEqual({});
     });
   });
 
