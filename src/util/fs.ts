@@ -80,7 +80,7 @@ export async function validateAbsoluteExecutablePath(
   } catch {
     throw new Error(
       `${label} '${trimmed}' does not exist or cannot be resolved. ` +
-        `Ensure the path points to an existing GnuPG executable.`,
+        `Ensure the path points to an existing executable.`,
     );
   }
 
