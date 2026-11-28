@@ -15,9 +15,11 @@
  */
 
 /**
- * Reserved locations for Mammoth's own metadata inside a cache root (`.mammoth/v1/...`).
- * Paths with a `.mammoth` component are never treated as build-tool cache content; see
- * `docs/dev/cache-lifecycle-protocol.md` for what each invocation directory holds.
+ * Reserved locations for Mammoth's own metadata, addressed as root-relative `.mammoth/v1/...`
+ * paths. They are stored outside the cache root, in the sibling directory named by
+ * {@link cacheMetadataDirectory} (`NativeRoot` maps them). Paths with a `.mammoth` component
+ * are never treated as build-tool cache content; see `docs/dev/cache-lifecycle-protocol.md`
+ * for what each invocation directory holds.
  */
 
 import { createHash } from 'node:crypto';

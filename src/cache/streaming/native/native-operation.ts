@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** Options shared by native operations: working budget, cancellation, directory bound. */
+
 import type { TimingOptions } from '../../../util/timing';
 
 import type { WorkingBudget } from '../store/tree-state';
@@ -24,6 +26,10 @@ export interface NativeOperationOptions extends TimingOptions {
   readonly maxDirectoryEntries?: number;
 }
 
+/**
+ * Runs every cleanup action even if some fail, then throws one `AggregateError` (with
+ * `primary` first) when any failed.
+ */
 export async function settleNativeCleanup(
   actions: (() => unknown)[],
   primary?: unknown,

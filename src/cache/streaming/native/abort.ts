@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** AbortSignal helpers that race work against cancellation without leaking listeners. */
+
 /** A removable per-operation subscription, never a shared pending-Promise chain. */
 export function withAbort<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {

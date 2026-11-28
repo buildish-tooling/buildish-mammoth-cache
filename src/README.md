@@ -81,10 +81,10 @@ ci/github/<tool>/post.ts ─► phases/streaming/post.ts ─► cache/streaming/
   anchors, partitions, handoff headers) are fixed-order tuples, not objects, because
   their canonical encoding is part of the protocol. Field order is documented where the
   schema is defined; code indexes them positionally (`context[7]` is the build tool).
-- **`NativeRoot`** ([`cache/streaming/native.ts`](cache/streaming/native.ts)) is the
+- **`NativeRoot`** ([`cache/streaming/native/native.ts`](cache/streaming/native/native.ts)) is the
   single filesystem access path for cache roots: it binds a directory by identity and
   rejects symlink escapes and concurrent replacement.
-- **`WorkingBudget`** ([`cache/streaming/tree-state.ts`](cache/streaming/tree-state.ts))
+- **`WorkingBudget`** ([`cache/streaming/store/tree-state.ts`](cache/streaming/store/tree-state.ts))
   bounds in-memory working sets; large inventories spill to operation-local streams.
 - **`signal` / `cleanupSignal` / `assertCurrent`** in `LifecycleOptions`: cancellation
   for ordinary work, a separate lifetime for cleanup that must still run, and a

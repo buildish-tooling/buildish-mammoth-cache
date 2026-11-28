@@ -14,6 +14,20 @@
  * limitations under the License.
  */
 
+/**
+ * Identity-checked filesystem access to a managed cache root.
+ *
+ * `NativeRoot` binds a canonical root directory by native identity and resolves
+ * root-relative paths. Paths under `.mammoth/` resolve to the external control directory
+ * beside the root (`cacheMetadataDirectory`), which must be owner-only, on the same device
+ * and never replaced. Every stat walks and checks the parents, opens use `O_NOFOLLOW`, and
+ * reads re-check identity before and after, so a symlink swap or concurrent replacement
+ * fails instead of redirecting I/O.
+ *
+ * `NativeIdentity`: `['native', 1, type, device, fileId, size, mode, atimeNs, mtimeNs,
+ * ctimeNs, birthtimeNs | null]` (birth time only on Windows).
+ */
+
 import { CACHE_METADATA_DIRECTORY, cacheMetadataDirectory } from '../../metadata-paths';
 import { constants, type BigIntStats } from 'node:fs';
 import { lstat, mkdir, open, realpath, rename, type FileHandle } from 'node:fs/promises';
@@ -26,9 +40,11 @@ import { add } from '../codec/encoding';
 // Protocol: docs/dev/cache-lifecycle-protocol.md#native-identity-and-evidence
 export type NativeIdentity = z.infer<typeof nativeIdentitySchema>;
 
+/** Test hook awaited at named crash windows; {@link noFailpoint} in production. */
 export type Failpoint = (name: string) => Promise<void>;
 
 export const noFailpoint: Failpoint = async () => {};
+/** Operation counters, asserted by tests to bound filesystem work; no behavioral effect. */
 export interface NativeWork {
   nativeWalks: number;
   nativeListings: number;
@@ -118,6 +134,7 @@ export function nativeIds(stat: Pick<BigIntStats, 'dev' | 'ino'>): readonly [str
   }
   return [String(stat.dev), String(stat.ino)];
 }
+/** Identity tuple of a regular file or directory; throws for symlinks and other types. */
 export function nativeIdentity(stat: BigIntStats): NativeIdentity {
   if (stat.isSymbolicLink() || (!stat.isFile() && !stat.isDirectory())) {
     throw new Error('Unsupported native object identity/type.');
@@ -139,6 +156,7 @@ export function nativeIdentity(stat: BigIntStats): NativeIdentity {
     process.platform === 'win32' ? String(stat.birthtimeNs) : null,
   ];
 }
+/** Exact identity equality; `ownRead` ignores atime changed by our own reads. */
 export function sameNative(a: NativeIdentity, b: NativeIdentity, ownRead = false): boolean {
   return a.every((v, i) => (i === 7 && ownRead) || v === b[i]);
 }
@@ -152,6 +170,7 @@ export function sameRename(a: NativeIdentity, b: NativeIdentity): boolean {
       value === b[index],
   );
 }
+/** Same filesystem object (type, device, file id, birth time); contents may differ. */
 export function sameObject(a: NativeIdentity, b: NativeIdentity): boolean {
   return a[2] === b[2] && a[3] === b[3] && a[4] === b[4] && a[10] === b[10];
 }
@@ -184,6 +203,7 @@ function nativeRelative(relative: string): string {
   }
   return relative;
 }
+/** A bound managed root; see the file header. */
 export class NativeRoot {
   private metadataIdentity: NativeIdentity | null = null;
   private projection:
@@ -203,6 +223,10 @@ export class NativeRoot {
     private readonly metadataDirectory: string,
   ) {}
 
+  /**
+   * Binds `root` (resolved with `realpath`). With `overlay`, `root` may currently show the
+   * mounted overlay, while `binding` stays the original directory's identity.
+   */
   static async bind(
     root: string,
     work = nativeWork(),
@@ -287,6 +311,7 @@ export class NativeRoot {
     }
   }
 
+  /** Absolute path for a root-relative path, honoring `.mammoth` and any active projection. */
   resolve(relative: string): string {
     nativeRelative(relative);
     const parts = relative.split('/');
@@ -378,6 +403,7 @@ export class NativeRoot {
     }
   }
 
+  /** Identity of `relative` after checking every parent, or `null` if it does not exist. */
   async stat(relative: string): Promise<NativeIdentity | null> {
     try {
       await this.parents(relative);
@@ -419,6 +445,10 @@ export class NativeRoot {
     }
   }
 
+  /**
+   * Streams a file and proves it was not modified or renamed during the read; `accepted`
+   * receives the final identity.
+   */
   async *read(
     relative: string,
     expected?: NativeIdentity,
@@ -451,6 +481,7 @@ export class NativeRoot {
     }
   }
 
+  /** Renames `source` to an absent `target` and returns the target identity. */
   async renameAbsent(
     source: string,
     target: string,

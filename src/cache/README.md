@@ -25,7 +25,7 @@ that restores, observes, merges and publishes cache content lives in
 | [`model.ts`](model.ts)                               | Resolves built-in presets plus `cache-partitions` input into ordered `CachePartitionDefinition`s; validates conflict policies. |
 | [`glob.ts`](glob.ts)                                 | Matcher for the restricted partition glob dialect, with directory-pruning scopes.                                              |
 | [`backend.ts`](backend.ts)                           | `BaseCacheBackend`: restore-newest-by-prefix and immutable save, provider-neutral.                                             |
-| [`metadata-paths.ts`](metadata-paths.ts)             | Reserved `.mammoth/v1/...` metadata locations inside a cache root.                                                             |
+| [`metadata-paths.ts`](metadata-paths.ts)             | Reserved `.mammoth/v1/...` metadata paths, stored beside the cache root.                                                       |
 | [`immutable-workspaces.ts`](immutable-workspaces.ts) | Recognizes Gradle hash-named workspaces that move as complete units.                                                           |
 | [`maven-repository.ts`](maven-repository.ts)         | Maven resolver-state files that are never cached.                                                                              |
 

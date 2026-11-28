@@ -14,6 +14,19 @@
  * limitations under the License.
  */
 
+/**
+ * Depth-first walk of a native tree that emits `directory-open`, `file` and
+ * `directory-close` events. Each directory is listed completely and closed before descending,
+ * files come before subdirectories, names are ordered by `compareName`, and every directory
+ * is re-checked after its children so concurrent changes fail the walk. Listings are bounded
+ * by `maxDirectoryEntries` and retained names are charged to the working budget. No global
+ * file index is kept.
+ *
+ * Optional hooks prune subtrees, report protected children, treat trusted directories as
+ * intact without listing them, substitute OverlayFS listings and, during capture, delete
+ * purgeable files before the directory is reported.
+ */
+
 import type { BigIntStats, Dirent } from 'node:fs';
 import { isCacheMetadataPath } from '../../metadata-paths';
 import { lstat, opendir, unlink } from 'node:fs/promises';
@@ -37,6 +50,7 @@ import {
   type WorkingBudget,
 } from '../store/tree-state';
 
+/** A child reported through `inspectChild` / `protected-child`, before any descent. */
 export interface NativeChild {
   readonly path: string;
   readonly parent: string;
@@ -49,7 +63,10 @@ export interface NativeChild {
 
 const childType = (s: BigIntStats): NativeChild['type'] =>
   s.isFile() ? 'file' : s.isDirectory() ? 'directory' : s.isSymbolicLink() ? 'symlink' : 'other';
-/** Capture-only pre-freeze policy; the trusted caller already owns the exclusive window. */
+/**
+ * Capture-only pre-freeze purge policy; the trusted caller already owns the exclusive window.
+ * Claimed regular files are unlinked during the walk, before their directory is reported.
+ */
 export interface NativePurge {
   claim(path: string): readonly string[];
   assertCurrent(): void;
@@ -64,6 +81,7 @@ interface AdditionalDirectories {
 
 type DirectoryListing = AsyncIterable<Pick<Dirent, 'name' | 'isDirectory' | 'isFile'>>;
 
+/** Walk behavior; see the file header. */
 export interface WalkOptions {
   readonly budget: WorkingBudget;
   readonly purge?: NativePurge;
@@ -110,6 +128,7 @@ export type WalkEvent =
       readonly identity: NativeIdentity;
     };
 
+/** Per-walk counters for work-bound tests. */
 export interface WalkWork {
   listings: number;
   entries: number;

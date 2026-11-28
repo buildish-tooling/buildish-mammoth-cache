@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * Reads files under a frozen directory chain: callers `enter`/`leave` each directory with
+ * its expected identity, and every leaf read verifies the file and its parent before and
+ * after. Hard-linked files are rejected because another name could change them.
+ */
+
 import { constants } from 'node:fs';
 import { lstat, open } from 'node:fs/promises';
 import { abortableValues } from './abort';
