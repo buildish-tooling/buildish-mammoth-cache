@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * Tracks whether the effective `read-only` value came from a direct input or a repository
+ * config file, so a pull-request author cannot lower the read-only default by committing a
+ * config file (see `docs/threat-model.md`).
+ */
+
 import type { CiJobContext } from '../ci';
 import { parseBooleanInput } from '../util/action-input';
 import { defaultReadOnlyForEvent } from './shared';

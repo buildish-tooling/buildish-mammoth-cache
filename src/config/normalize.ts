@@ -14,7 +14,12 @@
  * limitations under the License.
  */
 
-/** Shared normalization for raw action inputs used by every build-tool adapter. */
+/**
+ * Shared normalization for raw action inputs used by every build-tool adapter.
+ *
+ * Empty raw strings mean "not set" and receive the defaults below. Those literals must match
+ * `runtimeDefault` in `public-contract.ts`, which is what the published docs state.
+ */
 
 import {
   parseBooleanInput,
@@ -35,7 +40,13 @@ import {
   type RawSharedActionInputs,
 } from './types';
 
-/** Validates shared raw inputs and returns the provider-neutral runtime configuration. */
+/**
+ * Validates shared raw inputs and returns the provider-neutral runtime configuration.
+ *
+ * @param dependencyCacheLayerDefault - Tool-specific default for `dependency-cache-layer`
+ *   (Gradle passes `'true'`; Maven has no such input and keeps `'false'`).
+ * @throws {Error} On the first invalid input, naming the public input.
+ */
 export function normalizeSharedActionConfig(
   rawInputs: RawSharedActionInputs,
   options: NormalizeActionConfigOptions,
@@ -103,6 +114,7 @@ export function normalizeSharedActionConfig(
   };
 }
 
+/** Converts fractional days to whole milliseconds, rounding up; rejects values below `minimumMs`. */
 function parseGcDays(input: string, name: string, minimumMs: number): number {
   const days = Number(input);
   const milliseconds = Math.ceil(days * 86400000);

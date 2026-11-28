@@ -14,6 +14,14 @@
  * limitations under the License.
  */
 
+/**
+ * Raw and normalized action configuration types and the enumerations behind them.
+ *
+ * Flow: `inputs.ts` reads raw strings (`Raw*ActionInputs`) through the public contract,
+ * `normalize.ts` and the build-tool `config.ts` modules validate them into
+ * `Normalized*Config`, which is the only configuration shape phases consume.
+ */
+
 import type { readFile, realpath } from 'node:fs/promises';
 
 import type { CiJobContext } from '../ci';
@@ -42,13 +50,17 @@ export const JOB_MODES = [
  * - `standalone`: single-job execution
  * - `distributed-worker`: worker job that contributes build outputs but does not save a shared base cache
  * - `distributed-aggregator`: coordinating job that can aggregate results from dependent jobs
+ * - `prepare-only`: planning job that only reports whether dependency GC is due
+ *   (`dependency-gc-due`); it restores nothing and its post step is a no-op
  */
 export type JobMode = (typeof JOB_MODES)[number];
 
 /** Internal base-cache identity schema. Bump whenever compatibility semantics change. */
 export const CACHE_SCHEMA_VERSION = 8;
 
+/** Default for `cache-max-directory-entries`; bounds entries read from one managed directory. */
 export const DEFAULT_MAX_DIRECTORY_ENTRIES = 100_000;
+/** Gradle default for `dependency-cache-layer`; Maven always normalizes it to `false`. */
 export const DEFAULT_GRADLE_DEPENDENCY_CACHE_LAYER = 'true';
 
 /**
@@ -88,16 +100,21 @@ export const CACHE_GC_MODES = ['off', 'timestamp'] as const;
 export type CacheGcMode = (typeof CACHE_GC_MODES)[number];
 
 /**
+ * Who may publish a partition: every producer's contribution is merged (`aggregate`), or
+ * only the configured `writer` job replaces it (`single-writer`).
+ */
+export type PartitionPublication = 'aggregate' | 'single-writer';
+
+/** How an aggregator resolves differing worker contributions for one partition. */
+export type PartitionConflictHandling =
+  'default' | 'choose-worker-directory' | 'choose-worker-entry';
+
+/**
  * Normalized user-supplied cache partition override or custom partition definition.
  *
  * Partition IDs that match a built-in partition override that built-in's include/exclude lists.
  * New IDs create custom partitions appended after the built-ins in declaration order.
  */
-export type PartitionPublication = 'aggregate' | 'single-writer';
-
-export type PartitionConflictHandling =
-  'default' | 'choose-worker-directory' | 'choose-worker-entry';
-
 export interface ConfiguredCachePartitionInput {
   /** Disposable regular-file globs; [] disables preset purging. Relative to the cache root. */
   readonly purgeableGlobs?: readonly string[];
@@ -136,6 +153,7 @@ export interface RawSharedActionInputs {
   readonly overlayFs: string;
   /** Gradle-only opt-in; absent on the Maven public input surface. */
   readonly dependencyCacheLayer?: string;
+  /** Raw `export-layer-environment` input. Empty string later defaults to `'true'`. */
   readonly exportLayerEnvironment?: string;
   /**
    * Raw `read-only` input.
@@ -157,6 +175,7 @@ export interface RawSharedActionInputs {
   readonly cacheKeyPrefix: string;
   /** Raw JSON array of built-in partition overrides and custom partition definitions. */
   readonly cachePartitions: string;
+  /** Raw `cache-max-directory-entries`. Empty string uses {@link DEFAULT_MAX_DIRECTORY_ENTRIES}. */
   readonly cacheMaxDirectoryEntries: string;
   /** Raw `cleanup-enabled` input. Empty string later defaults to `'true'`. */
   readonly cleanupEnabled: string;
@@ -204,7 +223,7 @@ export interface RawMavenActionInputs extends RawSharedActionInputs {
   readonly mavenUserHome: string;
 }
 
-/** @deprecated Use {@link RawGradleActionInputs} instead. */
+/** @deprecated Use {@link RawGradleActionInputs} instead. Has no remaining users. */
 export type RawActionInputs = RawGradleActionInputs;
 
 /**
@@ -233,8 +252,12 @@ export interface NormalizedActionConfig {
   readonly cacheEnabled: boolean;
   /** Whether eligible cache operations may use OverlayFS. Defaults to `true`. */
   readonly overlayFs: boolean;
-  /** Shared publisher retention family policy; Gradle-only public opt-in. */
+  /**
+   * Whether this job participates in the Gradle read-only dependency seed. It is part of the
+   * cache family identity, so all cooperating jobs must agree. Always `false` for Maven.
+   */
   readonly dependencyCacheLayer: boolean;
+  /** Whether prepare exports `GRADLE_RO_DEP_CACHE` for later steps when a seed is active. */
   readonly exportLayerEnvironment: boolean;
   /**
    * Whether writes such as cache save are forbidden.
