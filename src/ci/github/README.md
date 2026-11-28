@@ -43,5 +43,6 @@ from the entry points in [`gradle/`](gradle/README.md) and [`maven/`](maven/READ
   works. The selector mirrors toolkit internals and must be rechecked on upgrades.
 - **Context overrides.** Reusable workflows pass `github-event-name`, `github-ref-name`,
   `github-default-branch` and `github-job-name` because `workflow_call` changes the
-  environment GitHub provides. The event payload is read only when injected; see
+  environment GitHub provides. The event payload (`GITHUB_EVENT_PATH`) supplies the
+  default branch and, on pull requests, a restore-only base-branch fallback; see
   `provider.ts`.

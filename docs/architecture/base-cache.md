@@ -29,7 +29,9 @@ validation and one small main-to-post handoff.
 ## Lifecycle
 
 Prepare selects the newest eligible generation from the current ref lineage,
-then the default branch lineage if needed. It restores the generation's exact
+then, on pull requests, the base branch lineage, then the default branch lineage.
+A pull request's current ref is its `<n>/merge` ref, which is also the only
+lineage a writable pull-request job publishes to. It restores the generation's exact
 object keys. Unavailable objects leave their partitions cold. A declared empty
 partition cannot silently select an older nonempty object. Maven partitions that
 share one coordinate are validated together.

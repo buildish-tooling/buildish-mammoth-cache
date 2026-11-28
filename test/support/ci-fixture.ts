@@ -27,6 +27,7 @@ export function fixtureCi(root: string, jobName = 'worker'): CiJobContext {
     runnerOs: 'linux',
     runnerArch: 'x64',
     safeRefName: 'main',
+    baseRefName: null,
     defaultBranch: 'main',
     eventName: 'push',
     resolvedRefName: 'main',

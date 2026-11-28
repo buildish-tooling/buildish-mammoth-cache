@@ -18,6 +18,8 @@ import { cacheMetadataDirectory } from '../../src/cache/metadata-paths';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { mkdir, mkdtemp, readFile, rm, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { lineageId } from '../../src/cache/streaming/codec/model';
+import { lineagePrefix } from '../../src/cache/streaming/codec/native-records';
 import { entrypointBundles, entrypointJob } from '../support/streaming-entrypoint';
 let root: string;
 beforeAll(async () => {
@@ -65,6 +67,67 @@ it.each(['maven', 'gradle'] as const)(
       'current-lineage-partial-hit',
     );
     await expect(readFile(partial.home + '/data/a')).rejects.toMatchObject({ code: 'ENOENT' });
+  },
+  30000,
+);
+it.each(['maven', 'gradle'] as const)(
+  'actual %s reads the event payload: PRs restore from the base branch and publish under their merge ref',
+  async (tool) => {
+    // Clear the harness's ref inputs so refs come from the environment and the payload.
+    const unpinned = { 'INPUT_GITHUB-REF-NAME': '', 'INPUT_GITHUB-DEFAULT-BRANCH': '' };
+    const push = (job: Awaited<ReturnType<typeof entrypointJob>>, ref: string) =>
+      Object.assign(job.env, unpinned, { GITHUB_REF_NAME: ref, GITHUB_REF: 'refs/heads/' + ref });
+    const develop = await entrypointJob(root, tool, 'develop', inputs);
+    push(develop, 'develop');
+    await develop.run('main');
+    await develop.write('data/a', 'saved');
+    await develop.run('post');
+
+    // Default branch from the payload: a feature push falls back to `develop`, not `main`.
+    const feature = await entrypointJob(root, tool, 'feature', inputs, develop.store);
+    push(feature, 'feature');
+    await writeFile(
+      feature.job + '/event.json',
+      JSON.stringify({ repository: { default_branch: 'develop' } }),
+    );
+    await feature.run('main');
+    expect((await feature.outputs())['base-cache-restore-status']).toBe('fallback-lineage-hit');
+
+    // PR targeting `develop` in a repository whose default branch is `trunk`.
+    const pr = await entrypointJob(
+      root,
+      tool,
+      'pr',
+      { ...inputs, 'read-only': 'false' },
+      develop.store,
+    );
+    Object.assign(pr.env, unpinned, {
+      GITHUB_EVENT_NAME: 'pull_request',
+      GITHUB_REF_NAME: '5/merge',
+      GITHUB_REF: 'refs/pull/5/merge',
+    });
+    await writeFile(
+      pr.job + '/event.json',
+      JSON.stringify({
+        repository: { default_branch: 'trunk' },
+        pull_request: { base: { ref: 'develop' } },
+      }),
+    );
+    await pr.run('main');
+    const outputs = await pr.outputs();
+    expect(outputs['base-cache-restore-status']).toBe('fallback-lineage-hit');
+    expect(await readFile(pr.home + '/data/a', 'utf8')).toBe('saved');
+    const merge = lineagePrefix(outputs['cache-family-key']!, lineageId('5/merge'));
+    expect(outputs['cache-lineage-prefix']).toBe(merge);
+    await pr.write('data/b', 'pr');
+    await pr.clearTrace();
+    await pr.run('post');
+    const saved = (await pr.trace())
+      .filter(([name]) => name === 'cache-save')
+      .map(([, detail]) => (detail as { key: string }).key);
+    const base = lineagePrefix(outputs['cache-family-key']!, lineageId('develop'));
+    expect(saved.some((key) => key.startsWith(merge))).toBe(true);
+    expect(saved.filter((key) => key.startsWith(base))).toEqual([]);
   },
   30000,
 );

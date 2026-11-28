@@ -62,8 +62,10 @@ export async function readMetadataGeneration(
   }
 }
 
+/** Restore lineages, tried in order: current ref, pull-request base ref, default branch. */
 interface GenerationSelection {
   readonly currentRef: string;
+  readonly baseRef?: string;
   readonly defaultRef?: string;
 }
 
@@ -127,8 +129,10 @@ export class MetadataBaseRestore {
       throw new Error('Native generation discovery unavailable.');
     }
     const allowed = [nameSchema.parse(refs.currentRef)];
-    if (refs.defaultRef && refs.defaultRef !== refs.currentRef) {
-      allowed.push(nameSchema.parse(refs.defaultRef));
+    for (const ref of [refs.baseRef, refs.defaultRef]) {
+      if (ref && !allowed.includes(ref)) {
+        allowed.push(nameSchema.parse(ref));
+      }
     }
     const lineages = allowed.map(lineageId);
     const prefixes = lineages.map((lineage) => lineagePrefix(model.family, lineage));

@@ -18,11 +18,14 @@
  * GitHub `CiPlatformAdapter`: builds `CiJobContext` from runner environment variables and
  * direct-only override inputs, and scopes API credentials to the HTTPS API host.
  *
- * Ref resolution order: `github-ref-name` input, PR base ref from the event payload,
- * `GITHUB_REF_NAME`, `GITHUB_REF`, then the default branch. Default branch: input, event
- * payload, `GITHUB_DEFAULT_BRANCH`, then `main`. The event payload is read only when the
- * caller supplies `eventPayload` or `eventPayloadReader`.
+ * Ref resolution order: `github-ref-name` input, `GITHUB_REF_NAME`, `GITHUB_REF`, then the
+ * default branch; pull requests therefore keep their own `<n>/merge` ref for publication.
+ * On pull-request events the payload's base ref becomes `baseRefName`, a restore-only
+ * fallback. Default branch: input, event payload, `GITHUB_DEFAULT_BRANCH`, then `main`. The
+ * event payload is read from `GITHUB_EVENT_PATH` unless the caller injects it.
  */
+
+import { readFileSync } from 'node:fs';
 
 import type { CoreExecutionPhase } from '../../config/types';
 import type { CiJobContext, CiPlatformAdapter, HttpHeadersByHost } from '../types';
@@ -149,21 +152,22 @@ export function createGitHubContext(options: GitHubContextOptions = {}): CiJobCo
   const defaultBranch = resolveDefaultBranch(env, eventPayload, options.githubDefaultBranchInput);
   const refName = resolveGitHubRefName(
     env,
-    eventName,
     eventPayload,
     options.githubRefNameInput,
     options.githubDefaultBranchInput,
   );
   const safeRefName = sanitizeRefName(refName);
+  const isPullRequest = eventName === 'pull_request' || eventName === 'pull_request_target';
 
   return {
     eventName,
     resolvedRefName: refName,
     safeRefName,
+    baseRefName: isPullRequest ? resolvePullRequestBaseRef(eventPayload) : null,
     runnerOs: (env.RUNNER_OS?.trim() || 'linux').toLowerCase(),
     runnerArch: normalizeRunnerArch(env.RUNNER_ARCH),
     defaultBranch,
-    isPullRequest: eventName === 'pull_request' || eventName === 'pull_request_target',
+    isPullRequest,
     repository: env.GITHUB_REPOSITORY?.trim() || 'unknown/unknown',
     workflowName: env.GITHUB_WORKFLOW?.trim() || 'unknown-workflow',
     jobName: options.githubJobNameInput?.trim() || env.GITHUB_JOB?.trim() || 'unknown-job',
@@ -256,11 +260,7 @@ function readGitHubEventPayload(
     return {};
   }
 
-  const reader = eventPayloadReader;
-  if (!reader) {
-    return {};
-  }
-
+  const reader = eventPayloadReader ?? ((file: string) => readFileSync(file, 'utf8'));
   try {
     const parsed = JSON.parse(reader(eventPath));
     return isRecord(parsed) ? parsed : {};
@@ -271,7 +271,6 @@ function readGitHubEventPayload(
 
 function resolveGitHubRefName(
   env: NodeJS.ProcessEnv,
-  eventName: string,
   eventPayload: Record<string, unknown>,
   githubRefNameInput: string | undefined,
   githubDefaultBranchInput: string | undefined,
@@ -279,15 +278,6 @@ function resolveGitHubRefName(
   const explicit = githubRefNameInput?.trim();
   if (explicit) {
     return explicit;
-  }
-
-  if (eventName === 'pull_request' || eventName === 'pull_request_target') {
-    const pullRequest = isRecord(eventPayload.pull_request) ? eventPayload.pull_request : undefined;
-    const base = pullRequest && isRecord(pullRequest.base) ? pullRequest.base : undefined;
-    const baseRef = typeof base?.ref === 'string' ? base.ref.trim() : '';
-    if (baseRef) {
-      return baseRef;
-    }
   }
 
   const explicitRefName = env.GITHUB_REF_NAME?.trim();
@@ -314,6 +304,12 @@ function resolveGitHubRefName(
   }
 
   return ref;
+}
+
+function resolvePullRequestBaseRef(eventPayload: Record<string, unknown>): string | null {
+  const pullRequest = isRecord(eventPayload.pull_request) ? eventPayload.pull_request : undefined;
+  const base = pullRequest && isRecord(pullRequest.base) ? pullRequest.base : undefined;
+  return (typeof base?.ref === 'string' ? base.ref.trim() : '') || null;
 }
 
 function resolveDefaultBranch(

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { mkdtemp, readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -62,10 +62,11 @@ describe('createGitHubContext', () => {
     expect(context.tempDirectory).toBeNull();
   });
 
-  it('uses the pull request base branch for pull_request events', () => {
+  it('keeps the merge ref for pull_request events and exposes the base branch for restore', () => {
     const context = createGitHubContext({
       env: {
         GITHUB_EVENT_NAME: 'pull_request',
+        GITHUB_REF_NAME: '17/merge',
         GITHUB_REPOSITORY: 'buildish-tooling/buildish',
         GITHUB_WORKFLOW: 'CI',
         GITHUB_JOB: 'check',
@@ -77,13 +78,15 @@ describe('createGitHubContext', () => {
     });
 
     expect(context.isPullRequest).toBe(true);
-    expect(context.resolvedRefName).toBe('release/1.0');
+    expect(context.resolvedRefName).toBe('17/merge');
+    expect(context.baseRefName).toBe('release/1.0');
   });
 
   it('treats pull_request_target like a pull request for ref resolution and trust checks', () => {
     const context = createGitHubContext({
       env: {
         GITHUB_EVENT_NAME: 'pull_request_target',
+        GITHUB_REF_NAME: 'main',
         GITHUB_REPOSITORY: 'buildish-tooling/buildish',
         GITHUB_WORKFLOW: 'CI',
         GITHUB_JOB: 'check',
@@ -95,8 +98,46 @@ describe('createGitHubContext', () => {
     });
 
     expect(context.isPullRequest).toBe(true);
-    expect(context.resolvedRefName).toBe('stable/2.x');
-    expect(context.safeRefName).toBe('stable-2.x');
+    expect(context.resolvedRefName).toBe('main');
+    expect(context.baseRefName).toBe('stable/2.x');
+  });
+
+  it('reads the event payload from GITHUB_EVENT_PATH without an injected reader', async () => {
+    const directory = await mkdtemp(path.join(os.tmpdir(), 'mammoth-event-'));
+    const eventPath = path.join(directory, 'event.json');
+    await writeFile(
+      eventPath,
+      JSON.stringify({
+        repository: { default_branch: 'trunk' },
+        pull_request: { base: { ref: 'develop' } },
+      }),
+    );
+
+    const context = createGitHubContext({
+      env: {
+        GITHUB_EVENT_NAME: 'pull_request',
+        GITHUB_EVENT_PATH: eventPath,
+        GITHUB_REF_NAME: '5/merge',
+      },
+    });
+
+    expect(context.defaultBranch).toBe('trunk');
+    expect(context.baseRefName).toBe('develop');
+    expect(context.resolvedRefName).toBe('5/merge');
+  });
+
+  it('ignores a missing or malformed event payload file', async () => {
+    const directory = await mkdtemp(path.join(os.tmpdir(), 'mammoth-event-'));
+    const malformed = path.join(directory, 'event.json');
+    await writeFile(malformed, '{');
+
+    for (const eventPath of [path.join(directory, 'missing.json'), malformed]) {
+      const context = createGitHubContext({
+        env: { GITHUB_EVENT_NAME: 'pull_request', GITHUB_EVENT_PATH: eventPath },
+      });
+      expect(context.defaultBranch).toBe('main');
+      expect(context.baseRefName).toBeNull();
+    }
   });
 
   it('uses the triggering branch for workflow_dispatch events', () => {

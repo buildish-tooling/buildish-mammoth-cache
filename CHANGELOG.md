@@ -18,6 +18,12 @@ limitations under the License.
 
 ## Unreleased
 
+- Read the GitHub event payload. The default branch now comes from the repository metadata
+  instead of falling back to `main`, so repositories with another default branch get the
+  default-branch restore fallback without setting `github-default-branch`. Pull-request jobs
+  additionally restore from their base branch, after their own `<n>/merge` lineage and before the
+  default branch. A writable pull-request job still publishes only under `<n>/merge`.
+
 ## 0.6.1
 
 - Explain producer-name collisions between matrix cells. When an aggregator finds several worker

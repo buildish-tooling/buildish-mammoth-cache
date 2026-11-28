@@ -21,8 +21,9 @@ import type { CoreExecutionPhase } from '../config/types';
  *
  * Together with the provider id and build tool, repository, workflow, run id, job, run
  * attempt and source revision form the streaming cache `Context`
- * (`cacheContext` in `phases/streaming/prepare.ts`); `resolvedRefName` and
- * `defaultBranch` select the restore lineages.
+ * (`cacheContext` in `phases/streaming/prepare.ts`); `resolvedRefName`, `baseRefName` and
+ * `defaultBranch` select the restore lineages, in that order, and `resolvedRefName` alone
+ * selects the lineage a writable job publishes to.
  *
  * The goal is to isolate provider-specific environment parsing in a single adapter layer.
  */
@@ -32,9 +33,14 @@ export interface CiJobContext {
   /**
    * Best-effort human-readable ref name for the current execution.
    *
-   * Examples include `main`, `feature/my-branch`, or a PR head/base ref depending on the event type.
+   * Examples include `main`, `feature/my-branch`, or `<n>/merge` for a pull request.
    */
   readonly resolvedRefName: string;
+  /**
+   * Pull-request base branch, or `null` outside pull requests. Restore-only fallback between
+   * the current and default lineages; never used for publication.
+   */
+  readonly baseRefName: string | null;
   /**
    * Cache-safe ref slug derived from `resolvedRefName`.
    *

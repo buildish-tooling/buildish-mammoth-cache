@@ -475,8 +475,9 @@ resolved conflicts with bounded winner/discarded-producer details.
 
 ### `github-ref-name`
 
-- Default: unset (the action resolves the ref name from `GITHUB_REF_NAME`, `GITHUB_REF`, and
-  the event payload)
+- Default: unset (the action resolves the ref name from `GITHUB_REF_NAME` and `GITHUB_REF`; on
+  pull requests that is `<n>/merge`, and the base branch from the event payload is an additional
+  restore fallback)
 - **Reusable workflows only.** When a workflow is triggered via `workflow_call`, the ref context
   visible inside the reusable workflow may differ from the caller's. Pass the resolved ref name
   from the caller workflow to ensure cache keys use the correct branch or tag.

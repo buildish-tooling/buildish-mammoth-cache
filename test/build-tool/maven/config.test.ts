@@ -39,6 +39,7 @@ const STUB_CI_CONTEXT: CiJobContext = {
   eventName: 'push',
   resolvedRefName: 'main',
   safeRefName: 'main',
+  baseRefName: null,
   runnerOs: 'linux',
   runnerArch: 'x64',
   defaultBranch: 'main',

@@ -105,6 +105,8 @@ export interface StreamingPrepareRequest extends LifecycleOptions, LayerInputs {
     readonly ordinaryOrder: readonly string[];
   };
   readonly currentRef: string;
+  /** Pull-request base branch: restore-only fallback, not recorded in the handoff. */
+  readonly baseRef?: string;
   readonly defaultRef?: string;
   readonly captureTempDirectory: string | null;
   readonly artifactRetentionDays: number;

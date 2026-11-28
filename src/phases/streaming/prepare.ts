@@ -161,7 +161,11 @@ async function checkGeneration(d: StreamingPrepareDependencies) {
     (await MetadataBaseRestore.lookupGeneration(
       store,
       backend,
-      { currentRef: ci.resolvedRefName, defaultRef: ci.defaultBranch },
+      {
+        currentRef: ci.resolvedRefName,
+        baseRef: ci.baseRefName ?? undefined,
+        defaultRef: ci.defaultBranch,
+      },
       { ...d, budget: d.budget ?? new WorkingBudget() },
       warnLookupError,
     ));
@@ -276,6 +280,7 @@ async function runStreamingPrepareImpl(d: StreamingPrepareDependencies) {
         ordinaryOrder: config.jobMode === 'distributed-aggregator' ? config.dependentJobs : [],
       },
       currentRef: ci.resolvedRefName,
+      baseRef: ci.baseRefName ?? undefined,
       defaultRef: ci.defaultBranch,
       captureTempDirectory: ci.tempDirectory,
       artifactRetentionDays: config.workerArtifactRetentionDays,
