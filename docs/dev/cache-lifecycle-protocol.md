@@ -110,7 +110,7 @@ action version and the current control layout.
 ## Invocation bindings and operational capture
 
 ```text
-policy = ["policy",1,role,access,restoreCleanup,gcMode,gcAgeMs|null,cutoffMs|null,
+policy = ["policy",1,role,access,restoreCleanup,gcMode,gcCutoffMs|null,buildCutoffMs|null,
           ordinaryPolicy,maxDirectoryEntries,ordinaryJobOrder]
 ["handoff",4,currentRef,defaultRef|null,captureTemp|null,retentionDays,
  cleanupEnabled,gcAgeMs|null,[exactGenerationKey,generationRef]|null,
