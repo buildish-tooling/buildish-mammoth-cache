@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * `BaseMoveBoundaries`: shared view of directories across restored base sources that decides
+ * where a whole directory can be moved into the live tree intact and where sources must be
+ * merged entry by entry.
+ */
+
 import { lstat, opendir } from 'node:fs/promises';
 import {
   missing,

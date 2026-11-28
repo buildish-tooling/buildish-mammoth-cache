@@ -14,6 +14,14 @@
  * limitations under the License.
  */
 
+/**
+ * Base-cache control records: the object descriptor
+ * `['base-object', 2, 'native-metadata-v2', identity]` and the generation record
+ * `['generation', 3, 'generation-v3', family, model, lineage, writer, decision, entries,
+ * groups, partitionDecisionSha, recordKey, lastDependencyGcSweepAt | null]`. See
+ * [generation record](../../../../docs/dev/native-base-protocol.md#generation-record).
+ */
+
 import { z } from 'zod';
 import { decodeRecord, encodeRecord, equal, H, rawSha, type Value } from '../codec/encoding';
 import { familySchema, shaSchema } from '../codec/schema';

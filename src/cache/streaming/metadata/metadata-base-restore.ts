@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * Restore of a base generation: selects the current or default ref lineage, reads the
+ * generation record, extracts the referenced objects and owns the extraction roots until
+ * snapshots and installation are finished.
+ */
+
 import { timed } from '../../../util/timing';
 import { randomUUID } from 'node:crypto';
 import { opendir } from 'node:fs/promises';

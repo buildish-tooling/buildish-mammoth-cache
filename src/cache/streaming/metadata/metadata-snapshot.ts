@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * `MetadataSnapshot`: a private copy of a single-writer partition with its producer index,
+ * borrowed by later phases and retired when the last borrower is done.
+ */
+
 import { cacheInvocationSnapshotPrefix } from '../../metadata-paths';
 import { constants } from 'node:fs';
 import { mkdir, open, chmod } from 'node:fs/promises';

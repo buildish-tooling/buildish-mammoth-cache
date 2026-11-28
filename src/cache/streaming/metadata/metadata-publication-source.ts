@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * Staged publication sources: `MetadataPublicationSource` for one partition and
+ * `MetadataPublicationSet` for the full selection published together.
+ */
+
 import { encodeRecord } from '../codec/encoding';
 import type { OwnedStore } from '../store/owned-store';
 import { InstallScratch } from '../install/install-scratch';

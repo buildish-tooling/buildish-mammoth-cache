@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** Paths and admission checks for files inside an extracted base object. */
+
 import { lstat } from 'node:fs/promises';
 import type { OwnedStore } from '../store/owned-store';
 import { nativeIdentity, type NativeIdentity } from '../native/native';

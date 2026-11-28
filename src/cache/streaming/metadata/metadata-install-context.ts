@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * Bridges discovered metadata into the installer: `MetadataMember` selectors, per-source and
+ * current readers, and `MetadataInstallContext` for one install operation.
+ */
+
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { add, encodeRecord, equal, type Value } from '../codec/encoding';

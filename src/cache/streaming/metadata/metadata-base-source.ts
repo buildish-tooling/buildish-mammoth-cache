@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * Validation of an extracted base object (`envelope.json` plus `payload/`) and
+ * `DiscoveredMetadataBase`, the process-local result of one native discovery walk over it.
+ */
+
 import type { TimingOptions } from '../../../util/timing';
 import { opendir } from 'node:fs/promises';
 import path from 'node:path';

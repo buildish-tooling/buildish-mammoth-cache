@@ -14,6 +14,14 @@
  * limitations under the License.
  */
 
+/**
+ * Native metadata summaries of a partition: a digest over files-first DFS rows
+ * (`dir-open`, `file`, `dir-close` with native identities) plus file count, meaningful
+ * directory count and total bytes. A summary compares two trees without hashing file
+ * contents. `pinned-partition-metadata` binds a summary to an invocation, family, model,
+ * partition and optional object reference for the handoff.
+ */
+
 import { z } from 'zod';
 import { workspaceKind } from '../../immutable-workspaces';
 import { add, decodeRecord, Digest, encodeRecord, equal } from '../codec/encoding';

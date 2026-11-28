@@ -14,6 +14,13 @@
  * limitations under the License.
  */
 
+/**
+ * `publishMetadataBase`: saves new partition objects (or reuses or empties them per
+ * `MetadataPublicationChoice`) and then saves the generation record last. Returns `abandoned`
+ * (with a warning, not an error) when the backend cannot save or confirm a save; objects
+ * already saved are then unreferenced, because no generation record points to them.
+ */
+
 import { timed } from '../../../util/timing';
 import type { PartitionSummaries } from '../observation/partition-summaries';
 import { randomUUID } from 'node:crypto';
