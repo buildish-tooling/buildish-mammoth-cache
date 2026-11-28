@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * `PostAttempt`: post's claim on a reopened invocation. It reads the handoff and
+ * generation, moves `local-state` to `post-active`, establishes the exclusive window and
+ * records the terminal outcome.
+ */
+
 import { resolveLifecycle } from '../../../build-tool/lifecycle';
 import type { BuildToolLifecycle } from '../../../build-tool/lifecycle-types';
 import { OpenedInvocation } from './invocation';

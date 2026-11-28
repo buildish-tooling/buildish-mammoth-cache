@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * `ExclusiveWindow`: the period in which post may read and change the managed root because
+ * build-tool consumers (Gradle daemons, Maven) have been stopped or settled. Establishing it
+ * can return `skipped-not-quiescent`, in which case post publishes nothing.
+ */
+
 import type { OwnedStore, Reference } from '../store/owned-store';
 import type { LifecycleHandoff } from './lifecycle-handoff';
 import { equal } from '../codec/encoding';

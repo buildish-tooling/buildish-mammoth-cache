@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** Cheap checks post repeats between phases: root binding unchanged and the window still current. */
+
 import { sameObject, type NativeIdentity } from '../native/native';
 import type { OwnedStore } from '../store/owned-store';
 

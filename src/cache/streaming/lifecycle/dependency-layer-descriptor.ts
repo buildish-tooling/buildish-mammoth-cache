@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * Gradle read-only dependency layer (seed) descriptor recorded in the handoff:
+ * `['gradle-layer', 1, seedRoot, seedIdentity, key, artifactPartition, metadataPartition,
+ * legacy '9.6.1' | null]`.
+ */
+
 import { z } from 'zod';
 import { cacheInvocationSeedPrefix } from '../../metadata-paths';
 import { nativeIdentitySchema, ownedPathSchema } from '../store/local-schema';

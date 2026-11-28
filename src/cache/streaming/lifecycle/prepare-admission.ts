@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * Prepare's admission check that the managed area is empty: Mammoth must run before the
+ * build tool and any other cache restore into the same home.
+ */
+
 import { lstat, opendir } from 'node:fs/promises';
 import type { AdmissionScope, ResolvedModel } from '../codec/model';
 import { nativeIdentity, sameNative, type NativeRoot } from '../native/native';

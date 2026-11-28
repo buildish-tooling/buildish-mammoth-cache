@@ -14,6 +14,17 @@
  * limitations under the License.
  */
 
+/**
+ * OverlayFS capture on Linux: mount an upper/work layer over the prepared home (or Maven
+ * `repository/`) so post can find changes by listing the upper layer instead of walking the
+ * whole cache.
+ *
+ * Descriptor: `['overlay', 1, ownedDir, ...five directory identities, namespace, mountId,
+ * target, mountedIdentity]`. See the overlay paragraphs of
+ * [invocation bindings and operational capture](
+ * ../../../../docs/dev/cache-lifecycle-protocol.md#invocation-bindings-and-operational-capture).
+ */
+
 import { randomUUID } from 'node:crypto';
 import { chmod, lstat, mkdir, opendir, rename, rmdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -72,6 +83,7 @@ export interface OverlayCapture {
 export const withinOverlay = (target: string, relative: string): boolean =>
   target === '' || relative === target || relative.startsWith(target + '/');
 
+/** Publishers may overlay only without timestamp GC and without enabled purge rules. */
 export function publisherOverlayAllowed(
   model: ResolvedModel,
   timestampGc: boolean,

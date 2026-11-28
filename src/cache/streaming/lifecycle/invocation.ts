@@ -14,6 +14,18 @@
  * limitations under the License.
  */
 
+/**
+ * The CI invocation anchor and cold reopening of an invocation in a later step.
+ *
+ * Prepare exports the anchor (canonical record text) to the post step; post rebinds the
+ * managed root and external control directory by identity and reopens the owned store.
+ *
+ * - Lifecycle anchor: `['streaming-lifecycle', 2|3, rootPath, rootIdentity, context, nonce,
+ *   [controlPath, controlIdentity], mountedIdentity (v3 only, with an OverlayFS mount)]`.
+ * - Disabled anchor: `['streaming-disabled', 1, context, hookRoot, captureTempDirectory | null]`
+ *   (no cache state; post only cleans up build-tool hooks).
+ */
+
 import { CACHE_METADATA_LOCATOR } from '../../metadata-paths';
 import { z } from 'zod';
 import { NativeRoot, sameObject } from '../native/native';
@@ -106,6 +118,7 @@ function verifyControlBinding(
   }
 }
 
+/** Rebinds the anchored root; throws if the root or control directory was replaced. */
 export async function bindInvocationRoot(anchor: InvocationAnchor): Promise<NativeRoot> {
   const root = await NativeRoot.bind(
     anchor[2],
@@ -123,6 +136,10 @@ export async function bindInvocationRoot(anchor: InvocationAnchor): Promise<Nati
   return root;
 }
 
+/**
+ * A reopened invocation: owned store plus its validated `local-state` and bindings. Instances
+ * are only created by `open`/`current` (checked with `OpenedInvocation.assert`).
+ */
 export class OpenedInvocation {
   private constructor(
     readonly store: OwnedStore,

@@ -14,6 +14,19 @@
  * limitations under the License.
  */
 
+/**
+ * The prepare-to-post handoff stream: one header and one `partition` row per model
+ * partition, in model order.
+ *
+ * Header v5: `['handoff', 5, currentRef, defaultRef | null, captureTemp | null,
+ * retentionDays, cleanup, gcAgeMs | null, [generationKey, generationRef] | null,
+ * activityRef, buildCutoffMs, workerCount, gradleSeed | null, overlay | null,
+ * publisherOverlayBaseline | null, sweep | null]` (v4 stops after `gradleSeed`). Rows:
+ * `['partition', id, available|empty|cold|miss, provenance | null, snapshot | null]`.
+ * See [invocation bindings and operational capture](
+ * ../../../../docs/dev/cache-lifecycle-protocol.md#invocation-bindings-and-operational-capture).
+ */
+
 import { cacheInvocationSnapshotPrefix } from '../../metadata-paths';
 import { z } from 'zod';
 import {
@@ -161,6 +174,7 @@ export type HandoffHeader = z.infer<ReturnType<typeof handoffSchemas>['header']>
 
 export type HandoffEntry = z.infer<ReturnType<typeof handoffSchemas>['entry']>;
 
+/** True when every aggregate partition has a restored baseline usable for a dependency sweep. */
 export function hasCompleteSweepBaseline(
   model: ResolvedModel,
   entries: readonly HandoffEntry[],
@@ -212,7 +226,10 @@ function freeze<T>(value: T): T {
   }
   return value;
 }
-/** Data only: no decoded pin, root or index can mint a process-owned source capability. */
+/**
+ * A read, frozen handoff. Data only: no decoded pin, root or index can mint a
+ * process-owned source capability.
+ */
 export class LifecycleHandoff {
   #closed = false;
 

@@ -14,6 +14,18 @@
  * limitations under the License.
  */
 
+/**
+ * Lifecycle documents of one invocation.
+ *
+ * - `bindings`: `['bindings', 2, invocation, context, nonce, [rootPath, rootIdentity],
+ *   modelRef, familyProjection, policy]`.
+ * - `local-state`: `['local-state', 2, invocation, revision, status, bindingsRef,
+ *   handoffRef | null, terminal | null]`, with status `prepare-pending` → `build-ready`
+ *   → `post-active` → `completed`, or `prepare-pending` → `prepare-failed`.
+ * - terminal: `['outcome', kind, publishedKey | null, workerArtifactId | null,
+ *   workerArtifactName | null]` (the artifact fields only for `worker-uploaded`).
+ */
+
 import { z } from 'zod';
 import {
   contextSchema,

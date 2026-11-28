@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** `OverlayMountDriver`: mount, inspect and unmount through `/usr/bin` tools, optionally via `sudo -n`. */
+
 import { execFile } from 'node:child_process';
 import { readFile, readlink } from 'node:fs/promises';
 import { release } from 'node:os';

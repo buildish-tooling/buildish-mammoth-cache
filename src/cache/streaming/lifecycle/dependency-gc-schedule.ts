@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * Whether a dependency GC sweep is due, from the generation's last sweep time
+ * (`generation[12]`) and the configured interval; `force` once it is overdue by the grace.
+ */
+
 import type { NormalizedActionConfig } from '../../../config/types';
 import type { MetadataGeneration } from '../metadata/metadata-base-records';
 

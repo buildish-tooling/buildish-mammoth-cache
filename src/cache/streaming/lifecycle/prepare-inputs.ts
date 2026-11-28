@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** Which worker contributions and single-writer snapshots an aggregator's prepare requests. */
+
 import { ownsLocalSnapshot } from '../codec/model';
 import type { MetadataSnapshot } from '../metadata/metadata-snapshot';
 import type { Policy } from '../store/local-schema';

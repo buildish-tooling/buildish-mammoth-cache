@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** Options passed through prepare and post lifecycle operations. */
+
 import type { LifecycleResolver } from '../../../build-tool/lifecycle-types';
 import type { NativeOperationOptions } from '../native/native-operation';
 import type { OverlayMountDriver } from '../overlay/overlay-mount';

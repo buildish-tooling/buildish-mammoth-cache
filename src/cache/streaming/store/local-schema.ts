@@ -85,8 +85,10 @@ export type Role = z.infer<typeof roleSchema>;
 export type Access = z.infer<typeof accessSchema>;
 
 /**
- * `['policy', 1, role, access, restoreCleanup, ordinaryAgeMode, ordinaryCutoffMs | null,
- * reserved null, ordinaryPolicy, maxDirectoryEntries, ordinaryOrder]`.
+ * `['policy', 1, role, access, restoreCleanup, gcMode (off|timestamp), gcCutoffMs | null,
+ * buildCutoffMs | null, ordinaryPolicy, maxDirectoryEntries, ordinaryJobOrder]`.
+ * `gcCutoffMs` is prepare's start time minus the configured GC age. The build cutoff is
+ * filled in once prepare succeeds (the state is then `build-ready` or later).
  */
 export const policySchema = z
   .tuple([
