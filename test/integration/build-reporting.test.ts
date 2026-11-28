@@ -30,12 +30,6 @@ const RUN_ATTEMPT = '1';
 const WORKFLOW_NAME = 'Local Build Reporting Integration Test';
 const SUMMARY_FILE_NAME = 'build-reporting-summary.md';
 
-interface GradleInvocation {
-  readonly args: readonly string[];
-  readonly expectedExitCode?: number;
-  readonly label: string;
-}
-
 async function main(): Promise<void> {
   if (process.platform === 'win32') {
     throw new Error(
@@ -68,66 +62,53 @@ async function main(): Promise<void> {
       name: 'build-reporting',
       inputs: { 'cache-enabled': 'false', 'read-only': 'true' },
     });
-    const gradleInvocations: readonly GradleInvocation[] = [
-      { args: ['help', 'publishFakeBuildScan'], label: 'Help and publish fake Build Scan' },
-      { args: ['publishFakeBuildScanFailure'], label: 'Fail fake Build Scan publication' },
-    ];
-
     assert.deepEqual(await job.prepare(), { outcome: 'disabled' });
 
-    for (const invocation of gradleInvocations) {
-      await runGradle(runtime, invocation.args, invocation.label, invocation.expectedExitCode ?? 0);
-    }
+    await runGradle(runtime, ['help', 'publishFakeBuildScan'], 'Help and publish fake Build Scan');
 
-    const testArgs = [
-      ':tests:test',
+    const cacheArgs = [
       '--configuration-cache',
       '--configuration-cache-problems=fail',
       '-Dorg.gradle.isolated-projects=true',
     ];
-    const firstTestOutput = await runGradle(runtime, testArgs, 'Store isolated test configuration');
+    const testArgs = [':tests:test', ...cacheArgs];
+    // A configuration-cache hit restores the configuring build's state; it still must report
+    // itself, and its build scan, as a separate invocation.
+    const storeAndReuseArgs = [':tests:test', 'publishFakeBuildScan', ...cacheArgs];
+    const firstTestOutput = await runGradle(
+      runtime,
+      storeAndReuseArgs,
+      'Store isolated test and build scan configuration',
+    );
     assert.match(firstTestOutput, /Configuration cache entry stored/u);
     const secondTestOutput = await runGradle(
       runtime,
-      testArgs,
-      'Reuse isolated test configuration',
+      storeAndReuseArgs,
+      'Reuse isolated test and build scan configuration',
     );
     assert.match(secondTestOutput, /Reusing configuration cache/u);
     // Both executions must actually run the Test task, rather than skip it as up-to-date.
     for (const output of [firstTestOutput, secondTestOutput]) {
       assert.match(output, /expected TestKit failures were asserted/u);
     }
-    // A configuration-cache hit restores the configuring build's state; it still must report
-    // itself, and its build scan, as a separate invocation.
-    const scanArgs = ['publishFakeBuildScan', '--configuration-cache'];
-    await runGradle(runtime, scanArgs, 'Store build scan configuration');
-    assert.match(
-      await runGradle(runtime, scanArgs, 'Reuse build scan configuration'),
-      /Reusing configuration cache/u,
-    );
     const successfulReport = await loadGradleBuildReport({
       tempDirectory: runtime.env.RUNNER_TEMP!,
     });
     assert.deepEqual(successfulReport.warnings, []);
     // Configuration-cache hits record results without starts; no build is unfinished.
     assert.deepEqual(successfulReport.unfinishedBuilds, []);
-    for (const requestedTasks of [':tests:test', 'publishFakeBuildScan']) {
-      const builds = successfulReport.builds.filter(
-        (build) => build.requestedTasks === requestedTasks,
-      );
-      assert.deepEqual(
-        builds.map((build) => build.configCacheHit),
-        [false, true],
-      );
-      if (requestedTasks === 'publishFakeBuildScan') {
-        assert.ok(
-          builds.every(
-            (build) => build.buildScanUri === 'https://scans.gradle.com/s/fake-published-scan',
-          ),
-        );
-      }
-    }
-    assert.ok(successfulReport.builds.some((build) => build.requestedTasks === ':tests:test'));
+    const cachedBuilds = successfulReport.builds.filter(
+      (build) => build.requestedTasks === ':tests:test publishFakeBuildScan',
+    );
+    assert.deepEqual(
+      cachedBuilds.map((build) => build.configCacheHit),
+      [false, true],
+    );
+    assert.ok(
+      cachedBuilds.every(
+        (build) => build.buildScanUri === 'https://scans.gradle.com/s/fake-published-scan',
+      ),
+    );
     assert.ok(
       successfulReport.builds.every((build) => build.rootProjectName === 'mammoth-cache-gradle-it'),
     );
@@ -139,7 +120,13 @@ async function main(): Promise<void> {
       'Report an unexpected test failure',
       1,
     );
-    await runGradle(runtime, ['failingVerification'], 'Fail verification task', 1);
+    // --continue runs both tasks, so one failed build also records a failed scan publication.
+    await runGradle(
+      runtime,
+      ['publishFakeBuildScanFailure', 'failingVerification', '--continue'],
+      'Fail Build Scan publication and verification task',
+      1,
+    );
     await runGradle(runtime, ['help', '-PfailSettings=true'], 'Fail settings evaluation', 1);
 
     const report = await loadGradleBuildReport({ tempDirectory: job.env.RUNNER_TEMP });
@@ -165,8 +152,14 @@ async function main(): Promise<void> {
         (build) => build.buildScanUri === 'https://scans.gradle.com/s/fake-published-scan',
       ),
     );
-    assert.ok(report.builds.some((build) => build.buildScanFailed));
-    assert.ok(report.builds.some((build) => build.requestedTasks === 'failingVerification'));
+    assert.ok(
+      report.builds.some(
+        (build) =>
+          build.buildFailed &&
+          build.buildScanFailed &&
+          build.requestedTasks === 'publishFakeBuildScanFailure failingVerification',
+      ),
+    );
     assert.ok(report.builds.some((build) => build.requestedTasks === 'help publishFakeBuildScan'));
 
     const summaryText = await readFile(summaryPath, 'utf8');
@@ -185,7 +178,10 @@ async function main(): Promise<void> {
     );
     // Failed builds are represented as a markdown list item, not an HTML table cell.
     assert.match(summaryText, /- Outcome: failed/u);
-    assert.match(summaryText, /mammoth\\-cache\\-gradle\\-it — failingVerification/u);
+    assert.match(
+      summaryText,
+      /mammoth\\-cache\\-gradle\\-it — publishFakeBuildScanFailure failingVerification/u,
+    );
 
     const initScriptPath = path.join(
       runtime.gradleUserHome,

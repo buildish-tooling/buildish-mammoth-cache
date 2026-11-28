@@ -17,7 +17,6 @@
     "rebuild": "npm run clean && npm run build",
     "smoke-test": "node scripts/smoke-test.mjs",
     "integration-test:build-reporting": "make --no-print-directory integration-test-build-reporting",
-    "integration-test:distributed-reuse": "make --no-print-directory integration-test-distributed-reuse",
     "lint": "eslint .",
     "format": "prettier --check .",
     "format:write": "prettier --write .",

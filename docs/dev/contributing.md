@@ -89,7 +89,8 @@ require Java, Maven, or network access.
 
 Integration tests exercise the full prepare → build → finalize pipeline against real Gradle
 and Maven builds, using a local file-based artifact store instead of the CI artifact service.
-They take several minutes because Gradle and Maven download dependencies the first time.
+They take several minutes. The build-reporting test downloads JUnit from Maven Central the first
+time; the other suites use local or controlled remotes.
 
 ```bash
 # All local integration tests (requires Java 21+; Maven also required for the Maven test)
@@ -97,8 +98,6 @@ make integration-test
 
 # Individual tests
 make integration-test-build-reporting           # multi-build Gradle flow with build-reporting
-make integration-test-gradle-distributed-reuse  # worker-A → worker-B → aggregator (Gradle)
-make integration-test-maven-distributed-reuse   # worker-A → worker-B → aggregator (Maven)
 make integration-test-maven-repository-semantics # installed Resolver, controlled file remotes
 ```
 
@@ -262,6 +261,7 @@ steps.
 ### 5. Add unit and integration tests
 
 - Unit tests: `test/build-tool/sbt/adapter.test.ts`, `test/build-tool/sbt/config.test.ts`.
-- Integration test: `test/integration/sbt-distributed-reuse.test.ts` (if applicable).
+- Integration test with the real tool, following `test/integration/gradle-mixed-workspaces.test.ts`
+  or `test/integration/maven-repository-semantics.test.ts` (if applicable).
 - Wire the integration test into the Vitest integration project and add a
-  `make integration-test-sbt-distributed-reuse` target.
+  `make integration-test-sbt` target.

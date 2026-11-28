@@ -45,6 +45,11 @@ function transformLines(log: string, kind?: string) {
 async function noCompilation(job: Job, label: string) {
   const log = await job.run(label, { cache: 'disabled' });
   expect(transformLines(log)).toEqual([]);
+  scriptsReused(job, log);
+  return log;
+}
+/** Restored Groovy/Kotlin script and accessor workspaces were used without recompiling. */
+function scriptsReused(job: Job, log: string) {
   expect(log).not.toContain('Kotlin DSL script compilation');
   expect(log).not.toContain('Kotlin DSL accessors for');
   expect(log).not.toContain('Kotlin DSL version catalog plugin accessors');
@@ -62,7 +67,6 @@ async function noCompilation(job: Job, label: string) {
           !capture.some((file) => line.replaceAll('\\', '/').includes(file)),
       ),
   ).toEqual([]);
-  return log;
 }
 async function output(j: Job) {
   expect(await readFile(path.join(j.root, 'kotlin/build/probe.txt'), 'utf8')).toBe('same output');
@@ -234,19 +238,10 @@ test.skipIf(!enabled)(
       await noCompilation(aggregate, 'aggregate21-direct');
       // Capture hook compilation can contribute additional local workspaces.
       const publishedBase = await published(aggregate, expected);
-      for (const jdk of ['21', '25'] as const) {
-        const direct = await f.job('direct-' + jdk, { jdk, readOnly: true });
-        expect((await direct.prepare()).restoreStatus).toBe('current-lineage-hit');
-        await restored(direct, publishedBase);
-        await rm(path.join(direct.home, 'caches/build-cache-1'), { recursive: true, force: true });
-        const log = await noCompilation(direct, 'direct' + jdk);
-        expect(log).toContain('GROOVY_PROBE_EXECUTED');
-        expect(log).toContain('KOTLIN_PROBE_EXECUTED');
-        await output(direct);
-        expect((await direct.post()).outcome).toBe('read-only');
-      }
+      // Fresh readers of the published base: task-reader21 (JDK 21, task archives) here and
+      // seeded-reader25 (JDK 25, no build cache) at the end also prove script/accessor reuse.
       const cached = await f.job('task-reader21', { jdk: '21', readOnly: true });
-      await cached.prepare();
+      expect((await cached.prepare()).restoreStatus).toBe('current-lineage-hit');
       await restored(cached, publishedBase);
       const layouts = new Set(
         [...expected.units.values()]
@@ -260,6 +255,7 @@ test.skipIf(!enabled)(
         });
       }
       const archiveOnlyLog = await cached.run('task-cache21', { cache: 'enabled' });
+      scriptsReused(cached, archiveOnlyLog);
       expect(archiveOnlyLog).toContain(':kotlin:probe FROM-CACHE');
       expect(archiveOnlyLog).toContain(':transform-noncacheable:cacheControl FROM-CACHE');
       expect(transformLines(archiveOnlyLog, 'files CacheableExpandJar')).toHaveLength(0);
@@ -329,7 +325,9 @@ test.skipIf(!enabled)(
       const consumer = await f.job('seeded-reader25', { jdk: '25', variant: 'D', readOnly: true });
       await consumer.prepare();
       await restored(consumer, publishedMerged);
-      await noCompilation(consumer, 'seeded-reader25');
+      const consumerLog = await noCompilation(consumer, 'seeded-reader25');
+      expect(consumerLog).toContain('GROOVY_PROBE_EXECUTED');
+      expect(consumerLog).toContain('KOTLIN_PROBE_EXECUTED');
       await output(consumer);
       expect((await consumer.post()).outcome).toBe('read-only');
       const saves = f.backend.calls.filter((call) => call.kind === 'save');
