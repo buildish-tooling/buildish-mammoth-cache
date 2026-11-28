@@ -223,9 +223,6 @@ export interface RawMavenActionInputs extends RawSharedActionInputs {
   readonly mavenUserHome: string;
 }
 
-/** @deprecated Use {@link RawGradleActionInputs} instead. Has no remaining users. */
-export type RawActionInputs = RawGradleActionInputs;
-
 /**
  * Shared validated action configuration consumed by the phase logic and cache layer.
  *
