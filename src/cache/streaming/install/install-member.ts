@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** Checks an installed or backed-up member against its admitted native facts. */
+
 import { lstat } from 'node:fs/promises';
 import type { Value } from '../codec/encoding';
 import {

@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** Deletes the backup left by a completed replacement or deletion, after checking its identity. */
+
 import { unlink, rmdir } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import type { Value } from '../codec/encoding';

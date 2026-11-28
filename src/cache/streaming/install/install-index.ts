@@ -14,6 +14,13 @@
  * limitations under the License.
  */
 
+/**
+ * Hierarchical install indexes in scratch: one per incoming source and one for the current
+ * live tree. Each `IndexedNode` records kind, path, native identity, content sha, the
+ * owning-partition bit mask and child/source byte spans, so selection can walk siblings
+ * without holding a whole tree in memory.
+ */
+
 import { abortableValues } from '../native/abort';
 import { sameObject, type NativeIdentity } from '../native/native';
 import type { Value } from '../codec/encoding';
@@ -40,7 +47,7 @@ export type IndexedNode = readonly [
   ...directoryFlag: [] | [1 | IntactDirectory],
 ];
 
-// fields: tag,kind,path,N/protected fact,sha,owner-mask,protected-count,childrenStart,childrenEnd,sourceStart,sourceEnd,Maven direct files
+// fields: tag,kind,path,N/protected fact,sha,owner-mask,protected-count,childrenStart,childrenEnd,sourceStart,sourceEnd,Maven direct files or intact flag
 interface Frame {
   path: string;
   native: NativeIdentity;

@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * `InstallProgram`: groups admitted operations into batches (`['batch', start, end]`) for
+ * execution (default targets: 16384 operations or 8 MiB per batch); `InstallReaders`
+ * gives execution access to the admitted metadata readers.
+ */
+
 import { equal, type Value } from '../codec/encoding';
 import { InstallScratch } from './install-scratch';
 import type { InstallAdmission } from './install-admission';

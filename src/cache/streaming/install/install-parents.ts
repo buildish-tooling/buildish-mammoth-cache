@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * `InstallParents`: per-install ledger of parent directories, kept as owned lookup files.
+ * It is bookkeeping only; the final plan's inline bindings remain the sole authority.
+ */
+
 import { mkdir, writeFile } from 'node:fs/promises';
 import { randomUUID, createHash } from 'node:crypto';
 import { decodeRecord, encodeRecord, add, type Value } from '../codec/encoding';

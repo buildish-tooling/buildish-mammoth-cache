@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * `InstallParentPhase`: in-process stack of parent directories touched during mutation,
+ * tracking which are dirty so their identities are refreshed and re-checked.
+ */
+
 import { lstat, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { nativeIdentity, sameNative, missing, type NativeIdentity } from '../native/native';

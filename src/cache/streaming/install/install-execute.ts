@@ -14,6 +14,13 @@
  * limitations under the License.
  */
 
+/**
+ * Mutation: applies admitted batches to the live tree (insert, replace via backup, delete),
+ * re-checking selected roots, parents and native identities at the point of change, then
+ * retires backups. Primary and cleanup errors are aggregated and owned locations are kept
+ * for diagnosis on failure.
+ */
+
 import { rename, opendir } from 'node:fs/promises';
 import { randomUUID, createHash } from 'node:crypto';
 import { canonical, type Value } from '../codec/encoding';

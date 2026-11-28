@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * `InstallScratch`: an append-only, operation-local record spool (owned file plus page
+ * cache) addressed by byte offset. Install indexes and admitted operations live here instead
+ * of in memory; nothing in it survives the process or authorizes a restart.
+ */
+
 import { constants } from 'node:fs';
 import { setImmediate } from 'node:timers/promises';
 import { open, unlink, rmdir, type FileHandle } from 'node:fs/promises';

@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * `InstallAdmission`: turns selected candidates into admitted operations in scratch, checking
+ * ownership, no-overwrite and complete-unit rules against the frozen indexes, and records
+ * the parent directories that mutation must re-check (`AdmittedParents`).
+ */
+
 import { lstat, writeFile, opendir } from 'node:fs/promises';
 import { randomUUID, createHash } from 'node:crypto';
 import { canonical, add, equal, encodeRecord, decodeRecord, type Value } from '../codec/encoding';

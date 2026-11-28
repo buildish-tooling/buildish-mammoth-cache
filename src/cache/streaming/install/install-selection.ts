@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * Selection: merges the desired (source) and current indexes in postorder pages and emits
+ * `Selection` candidates (operation or branch) per path, with complete units kept whole.
+ */
+
 import { directoryBreadthError } from '../store/tree-state';
 import { workspaceRoot, workspaceKind } from '../../immutable-workspaces';
 import type { Value } from '../codec/encoding';

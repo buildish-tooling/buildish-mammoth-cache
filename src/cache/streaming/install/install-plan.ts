@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * Freezing an install: builds the source and current indexes once, in the mutation-free
+ * phase, and seals an owned `install-plan` reference. `FrozenInstall` is the one-use receipt
+ * later steps borrow; they never walk the current tree again.
+ */
+
 import type { Value } from '../codec/encoding';
 import { canonical } from '../codec/encoding';
 import type { OwnedStore, Reference } from '../store/owned-store';

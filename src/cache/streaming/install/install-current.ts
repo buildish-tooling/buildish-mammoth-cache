@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** Walks the live managed root once and yields the rows that build the current-tree index. */
+
 import type { Value } from '../codec/encoding';
 import { walkNative, type WalkOptions, type WalkWork } from '../native/native-walk';
 import type { OwnedStore } from '../store/owned-store';
