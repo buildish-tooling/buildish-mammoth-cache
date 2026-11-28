@@ -40,6 +40,8 @@ and the full validation gate.
   Gradle and Maven.
 - [Maintenance](maintenance/) covers dependency, workflow, and generated-output
   upkeep.
+- [Build-tool cache review](build-tool-cache-review/) explains how to classify new
+  Gradle and Maven cache layouts that Mammoth omits.
 - [Release legal policy](release-legal/) defines the accepted initial dependency-license
   and attribution gates for candidate releases.
 

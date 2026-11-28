@@ -230,9 +230,6 @@ test.skipIf(!enabled)(
       for (const j of [c, b, a]) {
         expect((await j.post()).outcome).toBe('worker-uploaded');
       }
-      for (const j of [c, b, a]) {
-        expect(j.warnings.join('\n')).not.toContain('outside a supported workspace');
-      }
       const expected = union(ec, eb, ea);
       const aggregate = await f.job('aggregate', {
         jdk: '21',

@@ -39,6 +39,19 @@ import { runStreamingPrepare } from '../../src/phases/streaming/prepare';
 import { runStreamingPost } from '../../src/phases/streaming/post';
 import { createTestRuntimeHost } from './github-test-runtime';
 
+/**
+ * Fails when a capture omitted files: the real builds in these suites must only produce cache
+ * layouts that Mammoth recognizes. A new Gradle or Maven layout trips this when the pinned
+ * test versions are bumped; review it with docs/dev/build-tool-cache-review.md.
+ */
+export function expectNoOmittedFiles(warnings: readonly string[]) {
+  assert.deepEqual(
+    warnings.filter((warning) => warning.includes('outside a supported workspace')),
+    [],
+    'Mammoth omitted cache files; classify the new layout (docs/dev/build-tool-cache-review.md).',
+  );
+}
+
 export async function streamingIntegrationJob(options: {
   root: string;
   home?: string;
@@ -170,7 +183,9 @@ export async function streamingIntegrationJob(options: {
       });
     },
     async post() {
-      return runStreamingPost({ ...factories, ...shared });
+      const result = await runStreamingPost({ ...factories, ...shared });
+      expectNoOmittedFiles(warnings);
+      return result;
     },
   };
 }

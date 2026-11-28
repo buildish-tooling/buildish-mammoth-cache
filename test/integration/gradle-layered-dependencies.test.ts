@@ -65,6 +65,7 @@ import { postStreamingWorker } from '../../src/cache/streaming/worker-post';
 import { postStreamingReadOnly } from '../../src/cache/streaming/passive-lifecycle';
 import { gradleSeedPath } from '../../src/build-tool/gradle/dependency-layer';
 import { fixtureCi } from '../support/ci-fixture';
+import { expectNoOmittedFiles } from '../support/streaming-integration';
 
 const exec = promisify(execFile);
 const oldBody = Buffer.from('inherited artifact body, resolved only from the read-only seed');
@@ -266,7 +267,8 @@ tasks.register('resolveBoth') { dependsOn 'resolveSeed', 'resolveMiss' }
       ready: Awaited<ReturnType<typeof prepare>>,
       extra: Partial<Parameters<typeof postStreamingBase>[0]> = {},
     ) {
-      return postStreamingBase({
+      const warnings: string[] = [];
+      const result = await postStreamingBase({
         overlayMount,
         anchor: ready.anchor,
         budget: f.budget,
@@ -276,11 +278,15 @@ tasks.register('resolveBoth') { dependsOn 'resolveSeed', 'resolveMiss' }
           await cleanupGradleBuildResultCapture(ready.store.root.path);
         },
         assertCurrent: (): undefined => {},
+        onWarning: (message) => warnings.push(message),
         ...extra,
       });
+      expectNoOmittedFiles(warnings);
+      return result;
     }
     async function workerPost(ready: Awaited<ReturnType<typeof prepare>>, backend = artifacts.api) {
-      return postStreamingWorker({
+      const warnings: string[] = [];
+      const result = await postStreamingWorker({
         overlayMount,
         anchor: ready.anchor,
         budget: f.budget,
@@ -290,7 +296,10 @@ tasks.register('resolveBoth') { dependsOn 'resolveSeed', 'resolveMiss' }
           await cleanupGradleBuildResultCapture(ready.store.root.path);
         },
         assertCurrent: (): undefined => {},
+        onWarning: (message) => warnings.push(message),
       });
+      expectNoOmittedFiles(warnings);
+      return result;
     }
     const producer = await prepare('producer', 'standalone');
     await build(producer.store.root.path, 'resolveSeed');
