@@ -91,3 +91,10 @@ ci/github/<tool>/post.ts ─► phases/streaming/post.ts ─► cache/streaming/
   synchronous liveness assertion checked before externally visible effects.
 - **`Failpoint`** parameters exist so tests can interrupt at named crash windows; they
   are no-ops in production.
+
+## Keeping the map current
+
+[`test/source-readmes.test.ts`](../test/source-readmes.test.ts) fails when a `src/`
+directory has no `README.md`, when a README does not name every `.ts` file in its
+directory, or when a relative README link or a `docs/...md#section` reference in a
+source file does not resolve. Update the README in the same change as the code.
