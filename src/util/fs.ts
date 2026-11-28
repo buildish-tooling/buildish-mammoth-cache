@@ -16,10 +16,7 @@
 
 /** Small filesystem predicates and checks shared by configuration and wrapper provisioning. */
 
-import { createHash } from 'node:crypto';
-import { createReadStream } from 'node:fs';
 import { lstat, realpath } from 'node:fs/promises';
-import { pipeline } from 'node:stream/promises';
 
 import { isAbsolutePosixOrWindowsPath } from './paths';
 
@@ -93,16 +90,4 @@ export async function validateAbsoluteExecutablePath(
   }
 
   return resolvedPath;
-}
-
-/**
- * Computes the SHA-256 digest of a file's contents and returns the lowercase hex string.
- *
- * Streams the file to avoid reading the entire content into memory. Rejects when the file
- * cannot be opened or read.
- */
-export async function hashFileSha256(filePath: string): Promise<string> {
-  const hash = createHash('sha256');
-  await pipeline(createReadStream(filePath), hash);
-  return hash.digest('hex');
 }
