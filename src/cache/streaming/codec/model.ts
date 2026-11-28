@@ -14,6 +14,17 @@
  * limitations under the License.
  */
 
+/**
+ * Resolved cache model: the canonical model tuple, its id and the cache family derived from
+ * key prefix, schema version and protocol profiles. Also answers path ownership (which
+ * partition owns a cache-root path), purge claims and directory-walk admission scopes.
+ *
+ * Model tuple: `['model', 1, buildTool, hardExcludes, partitions, 'retain-dependencies'?]`.
+ * Partition tuple: `[id, includes, excludes, publication, writer, conflictHandling,
+ * readOnlyLayer (0|1), purgeableGlobs?]`. Paths matched by a purge glob are owned by no
+ * partition: they are deleted, never cached.
+ */
+
 import { z } from 'zod';
 import type { LocalOptions } from '../store/local-schema';
 import { createCacheGlobMatcher } from '../../glob';
@@ -105,6 +116,7 @@ export const modelSchema = z
   .refine((v) => v[4].every((p) => v[3].every((glob) => p[2].includes(glob))));
 export type ModelTuple = z.infer<typeof modelSchema>;
 
+/** A validated model with its derived identities and path-ownership queries. */
 export interface ResolvedModel {
   readonly tuple: ModelTuple;
   readonly dependencyCacheLayer: boolean;
@@ -112,11 +124,15 @@ export interface ResolvedModel {
   readonly family: string;
   readonly familyProjection: readonly ['family', 1, string, number, string, ...string[]];
   readonly partitions: readonly Partition[];
+  /** The single partition owning `path`; throws for reserved, hard-excluded or unowned paths. */
   owner(path: string): Partition;
+  /** Root scope for walking the cache root while pruning subtrees no partition can own. */
   admissionScope(): AdmissionScope;
+  /** Partition ids whose purge globs claim `path` (empty when none). */
   purge(path: string): readonly string[];
 }
 
+/** One directory during an ownership-pruned walk. */
 export interface AdmissionScope {
   readonly hasDescendants: boolean;
   child(path: string): AdmissionScope | undefined;
@@ -124,6 +140,11 @@ export interface AdmissionScope {
   blocksUnsafeLeaf(): boolean;
 }
 
+/**
+ * Validates a model tuple and derives `id = H('model', tuple)` and the family id. Throws on
+ * ambiguous ownership rules, invalid conflict policies or purge rules aimed at reserved
+ * scopes.
+ */
 export function resolveModel(input: unknown, prefix: string, schemaVersion: number): ResolvedModel {
   return resolveModelWithProfiles(input, prefix, schemaVersion, STREAMING_PROFILES);
 }
@@ -272,12 +293,15 @@ function resolveModelWithProfiles(
     },
   };
 }
+/** Invocation id: digest of the job `Context` and prepare's random nonce. */
 export function invocationId(context: unknown, nonce: string): string {
   return H('invocation', ['invocation', 1, contextSchema.parse(context), nonceSchema.parse(nonce)]);
 }
+/** Writer id recorded in object identities and generation keys. */
 export function writerId(invocation: string, context: unknown): string {
   return H('writer', ['writer', 1, shaSchema.parse(invocation), contextSchema.parse(context)]);
 }
+/** Lineage id of a resolved ref name (no slugging). */
 export function lineageId(ref: string): string {
   return H('lineage', ['ref', nameSchema.parse(ref)]);
 }

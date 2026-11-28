@@ -14,14 +14,26 @@
  * limitations under the License.
  */
 
+/**
+ * Canonical record encoding shared by every persisted or exchanged Mammoth record.
+ *
+ * A `Value` is a string, safe integer, `null` or nested array; objects, booleans and floats
+ * are rejected. `canonical` produces exactly one byte form (JSON with minimal escaping), a
+ * record is that form plus LF within `RECORD_BYTES`, and decoding re-encodes and rejects any
+ * noncanonical input. Digests are domain-separated (`mammoth:<domain>:1\0`) and length-framed.
+ */
+
 import { createHash, type Hash } from 'node:crypto';
 
 // Protocol: docs/dev/cache-protocol.md#scalar-encoding and #digest-framing
 export type Value = string | number | null | readonly Value[];
 
+/** Maximum encoded record size including the trailing LF. */
 export const RECORD_BYTES = 64 * 1024;
+/** Maximum chunk accepted by {@link RecordDecoder.push}. */
 export const STREAM_CHUNK_BYTES = 256 * 1024;
 const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+/** Returns `value` if it is a nonnegative safe integer (not `-0`), else throws. */
 export function uint(value: unknown): number {
   if (
     typeof value !== 'number' ||
@@ -33,9 +45,11 @@ export function uint(value: unknown): number {
   }
   return value;
 }
+/** Checked `uint` addition; throws on overflow past `MAX_SAFE_INTEGER`. */
 export function add(a: number, b = 1): number {
   return uint(uint(a) + uint(b));
 }
+/** Returns `value` if it is a string without lone UTF-16 surrogates (so it encodes as UTF-8). */
 export function scalar(value: unknown, nonempty = false): string {
   if (typeof value !== 'string' || (nonempty && !value.length)) {
     throw new Error('Expected scalar string.');
@@ -114,6 +128,7 @@ function* fragments(value: Value): Generator<string> {
     current = frame.values[frame.next++];
   }
 }
+/** Canonical bytes of `value` (no trailing LF), bounded by `maxBytes`. */
 export function canonical(value: Value, maxBytes = RECORD_BYTES): Buffer {
   recordEncodingWork.canonicalCalls++;
   const parts: string[] = [];
@@ -138,12 +153,14 @@ export const recordEncodingWork = {
   canonicalCalls: 0,
   canonicalBytes: 0,
 };
+/** One NDJSON record: canonical bytes plus LF, at most {@link RECORD_BYTES}. */
 export function encodeRecord(value: Value): Buffer {
   recordEncodingWork.encodes++;
   const result = Buffer.concat([canonical(value, RECORD_BYTES - 1), Buffer.from('\n')]);
   recordEncodingWork.encodedBytes += result.length;
   return result;
 }
+/** Parses one LF-terminated record and rejects it unless it is byte-for-byte canonical. */
 export function decodeRecord(bytes: Uint8Array): Value {
   recordEncodingWork.decodes++;
   recordEncodingWork.decodedBytes += bytes.byteLength;
@@ -156,6 +173,7 @@ export function decodeRecord(bytes: Uint8Array): Value {
   }
   return value;
 }
+/** A decoded record with its raw bytes and byte offsets within the stream; `index` is 1-based. */
 export interface RecordFrame {
   readonly value: Value;
   readonly raw: Buffer;
@@ -222,6 +240,7 @@ export class RecordDecoder {
     }
   }
 }
+/** Decodes an NDJSON byte stream; throws on a truncated final record. */
 export async function* decodeRecords(
   source: AsyncIterable<Uint8Array>,
   decoder = new RecordDecoder(),
@@ -238,6 +257,10 @@ export async function* encodeRecords(
     yield encodeRecord(value);
   }
 }
+/**
+ * Domain-separated SHA-256 over a sequence of values. Each `update` hashes an 8-byte length
+ * followed by the canonical bytes, so concatenations cannot collide.
+ */
 export class Digest {
   private hash: Hash;
 
@@ -284,10 +307,13 @@ export class Digest {
     return this.hash.copy().digest('hex');
   }
 }
+/** Hex digest of one value in `domain`; the identity hash used for ids, keys and file names. */
 export const H = (domain: string, value: Value): string =>
   new Digest(domain).projection(value).digest();
+/** Plain SHA-256 of bytes, for content digests (no domain separation). */
 export const rawSha = (bytes: Uint8Array): string =>
   createHash('sha256').update(bytes).digest('hex');
+/** Asserts `value` is an array, optionally with tag `value[0]` and an exact length. */
 export function tuple(value: Value, tag?: string, length?: number): readonly Value[] {
   if (
     !Array.isArray(value) ||
@@ -298,6 +324,7 @@ export function tuple(value: Value, tag?: string, length?: number): readonly Val
   }
   return value;
 }
+/** Throws `Mismatched <label>.` unless both values have identical canonical bytes. */
 export function equal(a: Value, b: Value, label = 'binding'): void {
   if (!canonical(a).equals(canonical(b))) {
     throw new Error(`Mismatched ${label}.`);

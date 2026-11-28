@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * Protocol profile names. They are part of the cache family identity, so changing any value
+ * makes existing caches incompatible by construction.
+ */
+
 // Protocol: docs/dev/native-base-protocol.md#model-family-and-key-identities
 export const STREAMING_PROFILES = {
   worker: 'worker-tar-v2',
@@ -25,7 +30,10 @@ export const STREAMING_PROFILES = {
   glob: 'glob-policy-v1',
 } as const;
 
-/** The projection hash is computed by the canonical codec, not by this prefix helper. */
+/**
+ * Family id `mammoth-s1-<tool>-<sha>`. The projection hash is computed by the canonical
+ * codec, not by this prefix helper.
+ */
 export function streamingFamilyId(buildTool: 'gradle' | 'maven', familySha: string): string {
   if (!/^[a-f0-9]{64}$/.test(familySha)) {
     throw new Error('Invalid streaming family digest.');

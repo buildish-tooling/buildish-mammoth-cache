@@ -14,6 +14,15 @@
  * limitations under the License.
  */
 
+/**
+ * Base-cache object identities, immutable cache keys and recovery groups.
+ *
+ * `ObjectIdentity` is `[family, modelId, partition, lineage, writer, decision]`; the object
+ * key and generation record key are derived from it as specified in the native base
+ * protocol. Recovery groups are the sets of partitions that must be restored together
+ * because Maven coordinate directories can span partitions.
+ */
+
 import { z } from 'zod';
 import { equal } from './encoding';
 import { familySchema, nameSchema, partitionSchema, positiveSchema, shaSchema } from './schema';
@@ -30,14 +39,18 @@ export const identitySchema = z.tuple([
 ]);
 export type ObjectIdentity = z.infer<typeof identitySchema>;
 
+/** Provider cache key (at most 512 characters). */
 export const keySchema = nameSchema.max(512);
+/** `<family>-r-<lineage>-w-<writer>-p-<partition>-d-<decision>`. */
 export function objectKey(input: ObjectIdentity): string {
   const [family, , partition, lineage, writer, decision] = identitySchema.parse(input);
   return keySchema.parse(`${family}-r-${lineage}-w-${writer}-p-${partition}-d-${decision}`);
 }
+/** Key prefix of all generation records of one ref lineage; restore looks up the newest. */
 export function lineagePrefix(family: string, lineage: string): string {
   return familySchema.parse(family) + '-r-' + shaSchema.parse(lineage) + '-g-';
 }
+/** Generation record key: lineage prefix, writer and partition-decision digest. */
 export function recordKey(
   family: string,
   lineage: string,
@@ -48,11 +61,13 @@ export function recordKey(
     lineagePrefix(family, lineage) + shaSchema.parse(writer) + '-d-' + shaSchema.parse(decision),
   );
 }
+/** `['object-ref', identity, key, descriptorBytes, descriptorSha]`. */
 export const objectRefSchema = z
   .tuple([z.literal('object-ref'), identitySchema, keySchema, positiveSchema.max(65536), shaSchema])
   .refine((r) => r[2] === objectKey(r[1]));
 export type ObjectRef = z.infer<typeof objectRefSchema>;
 
+/** One partition of a generation: explicitly `empty`, or an `object` reference. */
 export const generationEntrySchema = z.union([
   z.tuple([z.literal('empty'), partitionSchema]),
   z.tuple([z.literal('object'), partitionSchema, objectRefSchema]),
@@ -60,6 +75,7 @@ export const generationEntrySchema = z.union([
 export type GenerationEntry = z.infer<typeof generationEntrySchema>;
 
 export const groupsSchema = z.array(z.array(partitionSchema).min(1).max(64)).min(1).max(64);
+/** Asserts the identity belongs to this model's family and names one of its partitions. */
 export function checkIdentity(
   identity: ObjectIdentity,
   model: ResolvedModel,

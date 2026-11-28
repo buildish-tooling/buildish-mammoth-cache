@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/**
+ * Shared zod schemas for protocol scalars and small tuples: canonical integers, names,
+ * digests, partition ids, portable relative paths, file modes and the cache `Context`.
+ */
+
 import { z } from 'zod';
 import { scalar } from './encoding';
 import { isCacheMetadataPath } from '../../metadata-paths';
@@ -48,11 +53,16 @@ export const relativePathSchema = textSchema.refine(
     Buffer.byteLength(v) <= 16384 &&
     (v === '' || v.split('/').every((p) => componentSchema.safeParse(p).success)),
 );
+/** Cache-root-relative path (`''` is the root) outside the reserved `.mammoth` metadata. */
 export const pathSchema = relativePathSchema.refine((v) => !isCacheMetadataPath(v));
 export const filePathSchema = pathSchema.refine((v) => v.length > 0);
 export const countsSchema = z.tuple([uintSchema, uintSchema, uintSchema, uintSchema, uintSchema]);
 export type Counts = z.infer<typeof countsSchema>;
 
+/**
+ * Cache `Context`: `[provider, repository, workflow, runId, job, runAttempt, sourceRevision,
+ * buildTool]`. Identifies one job execution; part of every invocation and writer identity.
+ */
 export const contextSchema = z.tuple([
   nameSchema,
   nameSchema,
@@ -65,6 +75,7 @@ export const contextSchema = z.tuple([
 ]);
 export type Context = z.infer<typeof contextSchema>;
 
+/** Kinds of complete units: a Maven coordinate directory or a Gradle immutable workspace. */
 export const unitKindSchema = z.enum([
   'maven-directory',
   'artifact-transform',
@@ -77,11 +88,13 @@ export const unitKindSchema = z.enum([
 export type UnitKind = z.infer<typeof unitKindSchema>;
 
 export const scopeSchema = z.enum(['direct', 'subtree']);
+/** `[kind, rootPath, scope]`; Maven directories are `direct` (files only), workspaces `subtree`. */
 export const unitSchema = z
   .tuple([unitKindSchema, filePathSchema, scopeSchema])
   .refine(([kind, , scope]) => (kind === 'maven-directory') === (scope === 'direct'));
 export type Unit = z.infer<typeof unitSchema>;
 
+/** Portable file mode: `0644` plus any execute bits; nothing else is carried. */
 export const modeSchema = uintSchema.max(511).refine((v) => v === (0o644 | (v & 0o111)));
 export const portableSchema = z.tuple([
   z.literal('portable'),

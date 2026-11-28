@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * Required marker files and directories per complete-unit kind (for example
+ * `metadata.bin` plus `transformed/` for an artifact transform). A unit missing a marker is
+ * incomplete and is rejected rather than cached or merged.
+ */
+
 import type { Unit } from './schema';
 // Protocol: docs/dev/cache-protocol.md#complete-unit-and-final-acceptance
 /** Constant marker names only; usable for metadata-only deletion eligibility. */

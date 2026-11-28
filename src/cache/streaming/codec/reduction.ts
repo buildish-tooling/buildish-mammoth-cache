@@ -14,13 +14,23 @@
  * limitations under the License.
  */
 
+/**
+ * Ordinary-file reduction in the aggregator: chooses one winner per path among up to 16
+ * worker contributions. Identical content merges (newest mtime, union of execute bits);
+ * differing content fails under `strict` and resolves to the newer mtime under
+ * `newer-mtime` (`allow-duplicate-dependent-delta-paths`); equal mtimes always fail.
+ * Producers are folded in configured `dependent-jobs` order.
+ */
+
 import { z } from 'zod';
 import { modeSchema, nameSchema, shaSchema, uintSchema } from './schema';
 
 // Protocol: docs/dev/cache-protocol.md#ordinary-file-reduction
+/** `[producer, sha256, size, mtimeMs, mode]`. */
 export const candidateSchema = z.tuple([nameSchema, shaSchema, uintSchema, uintSchema, modeSchema]);
 export type Candidate = z.infer<typeof candidateSchema>;
 
+/** Deduplicated producer order; at most 16 producers. */
 export function ordinaryOrder(jobs: readonly string[]): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
@@ -36,6 +46,7 @@ export function ordinaryOrder(jobs: readonly string[]): string[] {
   }
   return result;
 }
+/** Folds one more candidate into the current winner; `launcher` paths must be mode `0755`. */
 export function foldOrdinary(
   current: Candidate | null,
   incoming: Candidate,
