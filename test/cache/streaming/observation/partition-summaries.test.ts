@@ -176,19 +176,10 @@ it('bounds UTF-8 sample bytes as well as count and rejects reuse after disposal 
   out.dispose();
   expect(() => out.snapshot()).toThrow('closed');
 });
-it('bounds escaped file examples and releases their budget even when the reporter throws', () => {
-  const { out, budget } = summary();
-  const charges = vi.spyOn(WorkingBudget.prototype, 'holdRecord');
+it('escapes omitted file patterns and survives a throwing reporter', () => {
+  const { out } = summary();
   out.capture(false);
   out.unsupportedLayout('data', 'caches/ic/a\n\u001b\u202e.txt');
-  for (let i = 0; i < 1000; i++) {
-    out.unsupportedLayout('data', `caches/ic/${i}/` + 'é'.repeat(800));
-  }
-  const sampleBudget = charges.mock.contexts[0] as WorkingBudget;
-  expect(sampleBudget).not.toBe(budget);
-  expect(charges.mock.calls.length).toBeLessThanOrEqual(8);
-  expect(sampleBudget.retained).toBeGreaterThan(0);
-  expect(budget.retained).toBe(0);
   const warning = vi.fn((_message: string) => {
     throw new Error('diagnostics unavailable');
   });
@@ -199,27 +190,53 @@ it('bounds escaped file examples and releases their budget even when the reporte
   expect(info.mock.calls.filter(([line]) => String(line).includes('capture summary'))).toHaveLength(
     1,
   );
+  expect(String(warning.mock.calls[0][0])).toContain(
+    'data: caches/ic/a\\u{a}\\u{1b}\\u{202e}.txt (1 file)',
+  );
+  out.dispose();
+});
+
+it('bounds omitted file patterns with exact totals and releases their budget on dispose', () => {
+  const { out, budget } = summary();
+  const charges = vi.spyOn(WorkingBudget.prototype, 'holdRecord');
+  out.capture(false);
+  for (let i = 0; i < 1000; i++) {
+    out.unsupportedLayout('data', `caches/ic/${i}/` + 'é'.repeat(800));
+  }
+  const sampleBudget = charges.mock.contexts[0] as WorkingBudget;
+  expect(sampleBudget).not.toBe(budget);
+  expect(budget.retained).toBe(0);
+  const omitted = out.omitted();
+  expect(omitted.files).toBe(1000);
+  expect(omitted.shortened).toBe(true);
+  expect(omitted.patterns.length).toBeLessThanOrEqual(256);
+  expect(omitted.patterns.reduce((files, p) => files + p.files, 0)).toBe(1000);
+  const warning = vi.fn();
+  out.finishCapture(true, undefined, warning);
   const message = String(warning.mock.calls[0][0]);
-  const examples = message.split('\n').filter((line) => line.startsWith('  '));
-  expect(examples.join('\n')).toContain('data: caches/ic/a\\u{a}\\u{1b}\\u{202e}.txt');
-  expect(examples.join('\n')).toContain('… [truncated]');
-  expect(
-    examples.reduce((bytes, example) => bytes + Buffer.byteLength(example.trimStart()), 0),
-  ).toBeLessThanOrEqual(4096);
-  expect(message).toContain('Omitted 1001 Gradle files');
-  expect(message).toContain('Additional examples omitted');
+  expect(message).toContain('Omitted 1000 Gradle files');
+  expect(message).toContain('Patterns were shortened to stay bounded; counts are exact.');
+  expect(message.split('\n').filter((line) => line.startsWith('  ')).length).toBeLessThanOrEqual(
+    21,
+  );
+  expect(sampleBudget.retained).toBeGreaterThan(0);
+  out.dispose();
   expect(sampleBudget.retained).toBe(0);
 });
 
-it('keeps totals when the diagnostic budget cannot hold any examples', () => {
+it('keeps totals when the diagnostic budget cannot hold any patterns', () => {
   const { model } = summary();
   const out = new PartitionSummaries(model, new WorkingBudget(1), false);
   out.capture(false);
   out.unsupportedLayout('data', 'caches/ic/actual-file');
+  out.unsupportedLayout('data', 'caches/ic/other-file');
   const warning = vi.fn();
   out.finishCapture(true, undefined, warning);
-  expect(warning).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Omitted 1 Gradle file'));
-  expect(warning.mock.calls[0][0]).toContain('Additional examples omitted');
+  expect(warning).toHaveBeenCalledExactlyOnceWith(
+    expect.stringContaining('Omitted 2 Gradle files'),
+  );
+  expect(warning.mock.calls[0][0]).toContain('data: ... (2 files)');
+  expect(warning.mock.calls[0][0]).toContain('Patterns were shortened');
   out.dispose();
 });
 
@@ -391,9 +408,7 @@ it.each([
         expect(warnings).toHaveLength(1);
         expect(warnings[0]).toContain(`Omitted ${units} Gradle files`);
         expect(warnings[0]).toContain('a: caches/9.9.2/kotlin-dsl/ic/file0');
-        if (units > 8) {
-          expect(warnings[0]).toContain('Additional examples omitted');
-        }
+        expect(warnings[0]).toContain(units > 20 ? 'more patterns' : 'ic/file1 (1 file)');
       } else {
         expect(warnings).toEqual([]);
       }

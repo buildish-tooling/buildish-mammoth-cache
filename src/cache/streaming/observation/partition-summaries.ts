@@ -23,6 +23,7 @@ import type { HostReporter, ReportSink } from '../../../host/types';
 import type { ResolvedModel, Partition } from '../codec/model';
 import type { NativeChild } from '../native/native-walk';
 import { WorkingBudget } from '../codec/working-budget';
+import { OmittedPatterns } from './omitted-patterns';
 
 type Action = 'new' | 'reuse' | 'empty';
 
@@ -66,6 +67,8 @@ function displayPath(path: string) {
   }
   return displayed;
 }
+const WARNING_PATTERNS = 20;
+const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 function releaseSamples(s: Samples) {
   for (const release of s.releases) {
     release();
@@ -102,11 +105,10 @@ export class PartitionSummaries {
     }
   >();
   private readonly opaque = samples();
-  private readonly unknown = samples();
+  private readonly unknown: OmittedPatterns;
   private readonly unattributed = exclusions();
   private readonly sampleBudget: WorkingBudget;
   private prunedDirectories = 0;
-  private unknownCount = 0;
   private capturing = false;
   private closed = false;
 
@@ -117,6 +119,7 @@ export class PartitionSummaries {
   ) {
     // Samples cannot consume record capacity needed later by the operation.
     this.sampleBudget = new WorkingBudget(Math.min(budget.limit, 512 * 1024));
+    this.unknown = new OmittedPatterns(this.sampleBudget);
     if (!analytics) {
       return;
     }
@@ -193,8 +196,17 @@ export class PartitionSummaries {
     if (this.analytics) {
       this.cell(id).unsupportedLayouts++;
     }
-    this.unknownCount++;
-    this.sample(this.unknown, path, id + ': ');
+    this.unknown.add(id, path);
+  }
+
+  /** Omitted files grouped into patterns; available until {@link dispose}. */
+  omitted() {
+    this.assert(this.model);
+    return {
+      files: this.unknown.files,
+      patterns: this.unknown.patterns(),
+      shortened: this.unknown.shortened,
+    };
   }
 
   private sample(to: Samples, path: string, displayPrefix?: string) {
@@ -242,16 +254,22 @@ export class PartitionSummaries {
     }
     this.capturing = false;
     try {
-      if (this.unknownCount) {
-        const files = this.unknownCount === 1 ? 'file' : 'files';
+      if (this.unknown.files) {
         const scope = complete ? '' : ' (partial capture)';
-        const omitted = this.unknown.truncated
-          ? '\nAdditional examples omitted (bounded sample).'
-          : '';
-        const examples = this.unknown.paths.map((p) => '\n  ' + p).join('');
+        const patterns = this.unknown.patterns(),
+          shown = patterns.slice(0, WARNING_PATTERNS);
+        const lines = shown.map(
+          (p) => `\n  ${p.partition}: ${displayPath(p.pattern)} (${plural(p.files, 'file')})`,
+        );
+        if (patterns.length > shown.length) {
+          lines.push(`\n  +${plural(patterns.length - shown.length, 'more pattern')}`);
+        }
+        if (this.unknown.shortened) {
+          lines.push('\nPatterns were shortened to stay bounded; counts are exact.');
+        }
         report(
           warning,
-          `Omitted ${this.unknownCount} Gradle ${files} outside a supported workspace${scope}.${examples}${omitted}\nFiles in recognized workspaces remain eligible.`,
+          `Omitted ${plural(this.unknown.files, 'Gradle file')} outside a supported workspace${scope}:${lines.join('')}\nFiles in recognized workspaces remain eligible.`,
         );
       }
       if (!this.analytics || !info) {
@@ -280,7 +298,6 @@ export class PartitionSummaries {
       }
     } finally {
       releaseSamples(this.opaque);
-      releaseSamples(this.unknown);
     }
   }
 
@@ -379,7 +396,7 @@ export class PartitionSummaries {
     }
     this.closed = true;
     releaseSamples(this.opaque);
-    releaseSamples(this.unknown);
+    this.unknown.dispose();
     for (const c of this.cells.values()) {
       releaseSamples(c.examples);
     }
