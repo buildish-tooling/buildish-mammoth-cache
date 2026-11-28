@@ -166,7 +166,7 @@ name = family + "-w" + producerSha + "-a" + decimal(runAttempt) + "-d" + decisio
 
 Here `H` is one framed canonical tuple under the stated digest domain. Context
 fields have the same values as the worker identity; runAttempt is a positive safe
-integer. Full digests keep the basename at most240 ASCII bytes, including the
+integer. Full digests keep the basename at most 240 ASCII bytes, including the
 maximum-width attempt. The family makes this incompatible with legacy discovery.
 The decision digest identifies the frozen source selection; compressed wire SHA-256
 is separately bound by Q/service receipts and never inferred from the basename.
@@ -182,7 +182,7 @@ legacy package/manifest-entry admission gate in this path.
 
 Raw capability is explicit and defaults false. A supporting backend honors both
 raw flags or throws; do not fall back to ZIP wrapping/extraction. Reported digests
-accept bare64 hex or `sha256:` plus64 hex and normalize to lower-case SHA-256;
+accept bare 64 hex or `sha256:` plus 64 hex and normalize to lower-case SHA-256;
 unknown algorithms or mismatches reject receipts. Raw download forwards the
 qualified expected hash and verifies the actual compressed bytes/native identity
 before exposing Q under the [filesystem recovery contract](../portability/filesystem/). This transport binding checksum pass
