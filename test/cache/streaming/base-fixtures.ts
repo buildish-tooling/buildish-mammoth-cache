@@ -16,10 +16,14 @@
 
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import path from 'node:path';
-import { OwnedStore } from '../../../src/cache/streaming/owned-store';
-import { LocalCodec } from '../../../src/cache/streaming/local-schema';
-import { invocationId, resolveModel, type ResolvedModel } from '../../../src/cache/streaming/model';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
+import { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
+import { LocalCodec } from '../../../src/cache/streaming/store/local-schema';
+import {
+  invocationId,
+  resolveModel,
+  type ResolvedModel,
+} from '../../../src/cache/streaming/codec/model';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import { localOptions, nonce } from './local-fixtures';
 import { cleanupBaseFixtures as cleanupSdk } from './native-cache-fixture';
 export { nativeCacheBackend } from './native-cache-fixture';

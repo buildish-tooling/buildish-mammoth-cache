@@ -22,9 +22,9 @@ import {
   captureFixtureObservations,
   executeFixtureGc,
 } from './observation-fixtures';
-import { resolveModel } from '../../../src/cache/streaming/model';
-import { recordEncodingWork } from '../../../src/cache/streaming/encoding';
-import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata-publication-source';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
+import { recordEncodingWork } from '../../../src/cache/streaming/codec/encoding';
+import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata/metadata-publication-source';
 
 // Count the actual APIs, including custom walks which do not increment nativeListings.
 vi.mock('node:fs/promises', async (importOriginal) => {

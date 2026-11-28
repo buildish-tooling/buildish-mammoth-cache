@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** Adapts a {@link HostReporter} to the timing sink expected by `util/timing.ts`. */
+
 import type { HostReporter } from './types';
 import type { TimingOptions } from '../util/timing';
 

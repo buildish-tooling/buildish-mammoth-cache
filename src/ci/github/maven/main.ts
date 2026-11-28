@@ -14,7 +14,13 @@
  * limitations under the License.
  */
 
-import { linuxOverlayMount } from '../../../cache/streaming/overlay-mount';
+/**
+ * Bundle entry point of the Maven action's `main` (prepare) step. Reads and normalizes
+ * inputs, builds the GitHub host, platform and backend factories, and runs the shared
+ * prepare phase. Failures are reported through `setFailed`, never thrown to the runtime.
+ */
+
+import { linuxOverlayMount } from '../../../cache/streaming/overlay/overlay-mount';
 import { MavenBuildToolAdapter } from '../../../build-tool/maven/adapter';
 import {
   readMavenActionInputs,

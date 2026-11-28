@@ -17,11 +17,11 @@
 import type * as Fs from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import { observationFixture } from './observation-fixtures';
-import { PartitionSummaries } from '../../../src/cache/streaming/partition-summaries';
+import { PartitionSummaries } from '../../../src/cache/streaming/observation/partition-summaries';
 import { captureFixtureObservations as captureObservations } from './observation-fixtures';
 import { executeFixtureGc as executeGc } from './observation-fixtures';
-import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata-publication-source';
-import { publishMetadataBase } from '../../../src/cache/streaming/metadata-publication';
+import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata/metadata-publication-source';
+import { publishMetadataBase } from '../../../src/cache/streaming/metadata/metadata-publication';
 const counts = vi.hoisted(() => ({ root: '', stats: 0, listings: 0, unlinks: 0 }));
 vi.mock('node:fs/promises', async (original) => {
   const actual = await original<typeof Fs>();

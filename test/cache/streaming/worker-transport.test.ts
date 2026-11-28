@@ -25,7 +25,7 @@ import {
   readWorkerTransport,
   type WorkerTarHeader,
   type WorkerTarEntry,
-} from '../../../src/cache/streaming/worker-transport';
+} from '../../../src/cache/streaming/worker/worker-transport';
 import { ends, paxRecord, tarMember } from './tar-fixtures';
 
 function deferred() {

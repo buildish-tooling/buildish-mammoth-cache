@@ -16,18 +16,21 @@
 
 import { afterEach, expect, it, vi } from 'vitest';
 import { installFixture } from './install-fixture';
-import { installCurrentRows } from '../../../src/cache/streaming/install-current';
-import type { InstallScratch } from '../../../src/cache/streaming/install-scratch';
-import { buildObservedInstallIndex } from '../../../src/cache/streaming/install-index';
-import { selectInstall, type Selection } from '../../../src/cache/streaming/install-selection';
-import type { GenerationEntry } from '../../../src/cache/streaming/native-records';
+import { installCurrentRows } from '../../../src/cache/streaming/install/install-current';
+import type { InstallScratch } from '../../../src/cache/streaming/install/install-scratch';
+import { buildObservedInstallIndex } from '../../../src/cache/streaming/install/install-index';
+import {
+  selectInstall,
+  type Selection,
+} from '../../../src/cache/streaming/install/install-selection';
+import type { GenerationEntry } from '../../../src/cache/streaming/codec/native-records';
 import type { FixtureIncoming } from './install-plan-fixture';
-import { MetadataInstallContext } from '../../../src/cache/streaming/metadata-install-context';
+import { MetadataInstallContext } from '../../../src/cache/streaming/metadata/metadata-install-context';
 import {
   createMetadataDescriptor,
   createMetadataGeneration,
-} from '../../../src/cache/streaming/metadata-base-records';
-import type { Value } from '../../../src/cache/streaming/encoding';
+} from '../../../src/cache/streaming/metadata/metadata-base-records';
+import type { Value } from '../../../src/cache/streaming/codec/encoding';
 const fixtures: Awaited<ReturnType<typeof installFixture>>[] = [];
 afterEach(async () => {
   for (const f of fixtures.splice(0)) {

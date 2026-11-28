@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { resolveCacheModel } from '../../src/cache/streaming/model';
+import { resolveCacheModel } from '../../src/cache/streaming/codec/model';
 import { describe, expect, it } from 'vitest';
 
 import { createCachePartitions } from '../../src/cache/model';

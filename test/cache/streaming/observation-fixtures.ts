@@ -15,19 +15,22 @@
  */
 
 import { vi } from 'vitest';
-import type { Value } from '../../../src/cache/streaming/encoding';
+import type { Value } from '../../../src/cache/streaming/codec/encoding';
 import { installFixture } from './install-fixture';
-import { PostAttempt } from '../../../src/cache/streaming/lifecycle-attempt';
-import { OpenedInvocation } from '../../../src/cache/streaming/invocation';
-import { ExclusiveWindow } from '../../../src/cache/streaming/quiescence';
+import { PostAttempt } from '../../../src/cache/streaming/lifecycle/lifecycle-attempt';
+import { OpenedInvocation } from '../../../src/cache/streaming/lifecycle/invocation';
+import { ExclusiveWindow } from '../../../src/cache/streaming/lifecycle/quiescence';
 import {
   captureObservations,
   type ObservationCaptureOptions,
   type FrozenObservation,
-} from '../../../src/cache/streaming/observation-capture';
-import { GcSurvivorOwner, type GcOptions } from '../../../src/cache/streaming/gc-execute';
-import type { ObservationIndex } from '../../../src/cache/streaming/observation-index';
-import type { OwnedStore } from '../../../src/cache/streaming/owned-store';
+} from '../../../src/cache/streaming/observation/observation-capture';
+import {
+  GcSurvivorOwner,
+  type GcOptions,
+} from '../../../src/cache/streaming/observation/gc-execute';
+import type { ObservationIndex } from '../../../src/cache/streaming/observation/observation-index';
+import type { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
 import type { LifecycleResolver } from '../../../src/build-tool/lifecycle-types';
 export const rows = (values: readonly Value[]) =>
   (async function* () {

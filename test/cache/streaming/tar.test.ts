@@ -19,7 +19,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { describe, expect, it } from 'vitest';
 import { extract, type Header } from '../../../build/patched-tar-stream/index.js';
-import { STREAMING_PROFILES, streamingFamilyId } from '../../../src/cache/streaming/profiles';
+import { STREAMING_PROFILES, streamingFamilyId } from '../../../src/cache/streaming/codec/profiles';
 import { checksum, ends, paxArchive, paxRecord, tarHeader, tarMember } from './tar-fixtures';
 const helper = createRequire(import.meta.url)('../../../patches/tar-stream/mammoth.cjs') as {
   decodePax(b: Buffer): Record<string, string>;

@@ -19,6 +19,11 @@ import type { CoreExecutionPhase } from '../config/types';
 /**
  * Normalized CI metadata consumed by later cache and coordination code.
  *
+ * Together with the provider id and build tool, repository, workflow, run id, job, run
+ * attempt and source revision form the streaming cache `Context`
+ * (`cacheContext` in `phases/streaming/prepare.ts`); `resolvedRefName` and
+ * `defaultBranch` select the restore lineages.
+ *
  * The goal is to isolate provider-specific environment parsing in a single adapter layer.
  */
 export interface CiJobContext {

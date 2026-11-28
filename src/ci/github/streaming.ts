@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * Lazy factories for the GitHub backends, hook removal and build reports consumed by the
+ * shared phases. SDK modules load only when a lifecycle needs them, so post paths that
+ * decide to skip never import `@actions/cache` or `@actions/artifact`.
+ */
+
 import { resolveLifecycle } from '../../build-tool/lifecycle';
 import type { StreamingPostDependencies } from '../../phases/streaming/post';
 import type { StreamingPrepareDependencies } from '../../phases/streaming/prepare';

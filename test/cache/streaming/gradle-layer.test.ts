@@ -20,7 +20,7 @@ import { gunzipSync } from 'node:zlib';
 import { afterEach, expect, it, vi } from 'vitest';
 import { metadataFixture, type MetadataFixture } from './base-publication-fixtures';
 import { createCachePartitions } from '../../../src/cache/model';
-import { resolveCacheModel } from '../../../src/cache/streaming/model';
+import { resolveCacheModel } from '../../../src/cache/streaming/codec/model';
 import { GradleBuildToolAdapter } from '../../../src/build-tool/gradle/adapter';
 import {
   normalizeGradleActionConfig,
@@ -28,14 +28,14 @@ import {
 } from '../../../src/build-tool/gradle/config';
 import { fixtureCi } from '../../support/ci-fixture';
 import { gradleSeedPath } from '../../../src/build-tool/gradle/dependency-layer';
-import { dependencyLayerSchema } from '../../../src/cache/streaming/dependency-layer-descriptor';
-import { OpenedInvocation } from '../../../src/cache/streaming/invocation';
-import { LifecycleHandoff } from '../../../src/cache/streaming/lifecycle-handoff';
+import { dependencyLayerSchema } from '../../../src/cache/streaming/lifecycle/dependency-layer-descriptor';
+import { OpenedInvocation } from '../../../src/cache/streaming/lifecycle/invocation';
+import { LifecycleHandoff } from '../../../src/cache/streaming/lifecycle/lifecycle-handoff';
 import { postStreamingWorker } from '../../../src/cache/streaming/worker-post';
 import { gradleResolver } from './quiescence-fixture';
 import { memoryArtifacts } from './memory-artifact-fixture';
-import * as nativeWalk from '../../../src/cache/streaming/native-walk';
-import * as observations from '../../../src/cache/streaming/observation-capture';
+import * as nativeWalk from '../../../src/cache/streaming/native/native-walk';
+import * as observations from '../../../src/cache/streaming/observation/observation-capture';
 
 const ARTIFACT = 'caches/modules-2/files-2.1/g/a/1/hash/a.jar';
 const METADATA = 'caches/modules-2/metadata-2.107/descriptors.bin';

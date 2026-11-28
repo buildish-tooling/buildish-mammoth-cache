@@ -22,7 +22,7 @@ import { expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { metadataFixture } from './cache/streaming/base-publication-fixtures';
 import { gradleResolver } from './cache/streaming/quiescence-fixture';
-import { resolveModel } from '../src/cache/streaming/model';
+import { resolveModel } from '../src/cache/streaming/codec/model';
 import { postStreamingReadOnly } from '../src/cache/streaming/passive-lifecycle';
 
 type Step = {

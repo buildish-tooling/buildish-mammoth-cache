@@ -251,7 +251,7 @@ ends. Exact `mtimeMs` is exposed independently of the normalized `Date`. An exte
 can already have bounded bytes in source/decoder queues when its declaration is
 rejected; it must not be admitted to an oversized extension accumulator.
 
-`src/cache/streaming/worker-transport.ts` coordinates Node's maintained raw inflater
+`src/cache/streaming/worker/worker-transport.ts` coordinates Node's maintained raw inflater
 and incremental CRC32 with the strict extractor. It validates the ten-byte fixed gzip
 header before inflation, preserves unused input at the first DEFLATE boundary, checks
 exactly one eight-byte CRC/ISIZE trailer and requires source EOF. Concatenated gzip

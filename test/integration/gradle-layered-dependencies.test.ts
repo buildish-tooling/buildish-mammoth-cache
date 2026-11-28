@@ -14,18 +14,21 @@
  * limitations under the License.
  */
 
-import { retireOverlay } from '../../src/cache/streaming/overlay';
-import { linuxOverlayMount } from '../../src/cache/streaming/overlay-mount';
+import { retireOverlay } from '../../src/cache/streaming/overlay/overlay';
+import { linuxOverlayMount } from '../../src/cache/streaming/overlay/overlay-mount';
 import { GRADLE_ARTIFACTS } from '../../src/build-tool/gradle/dependency-layer';
 import { test, expect, vi } from 'vitest';
-import * as nativeWalk from '../../src/cache/streaming/native-walk';
+import * as nativeWalk from '../../src/cache/streaming/native/native-walk';
 import { runStreamingPost } from '../../src/phases/streaming/post';
 import { STREAMING_INVOCATION_STATE } from '../../src/phases/streaming/state';
 import {
   JOB_PREPARE_FAILED_STATE,
   JOB_SINGLE_RUN_OWNER_TOKEN_STATE,
 } from '../../src/guard/job-single-run';
-import { encodeInvocationAnchor, OpenedInvocation } from '../../src/cache/streaming/invocation';
+import {
+  encodeInvocationAnchor,
+  OpenedInvocation,
+} from '../../src/cache/streaming/lifecycle/invocation';
 import { createServer } from 'node:http';
 import { promisify } from 'node:util';
 import { execFile } from 'node:child_process';
@@ -56,7 +59,7 @@ import {
 } from '../../src/build-tool/gradle/config';
 import { cleanupGradleBuildResultCapture } from '../../src/build-tool/gradle/build-results';
 import { createCachePartitions } from '../../src/cache/model';
-import { resolveCacheModel } from '../../src/cache/streaming/model';
+import { resolveCacheModel } from '../../src/cache/streaming/codec/model';
 import { postStreamingBase } from '../../src/cache/streaming/base-post';
 import { postStreamingWorker } from '../../src/cache/streaming/worker-post';
 import { postStreamingReadOnly } from '../../src/cache/streaming/passive-lifecycle';

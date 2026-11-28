@@ -16,11 +16,11 @@
 
 import { utimes } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
-import { GcProgram } from '../../../src/cache/streaming/gc-program';
-import { GcSurvivorOwner } from '../../../src/cache/streaming/gc-execute';
-import { ObservationIndex } from '../../../src/cache/streaming/observation-index';
+import { GcProgram } from '../../../src/cache/streaming/observation/gc-program';
+import { GcSurvivorOwner } from '../../../src/cache/streaming/observation/gc-execute';
+import { ObservationIndex } from '../../../src/cache/streaming/observation/observation-index';
 import { captureFixtureObservations as captureObservations } from './observation-fixtures';
-import { Digest, tuple, type Value } from '../../../src/cache/streaming/encoding';
+import { Digest, tuple, type Value } from '../../../src/cache/streaming/codec/encoding';
 import { observationFixture, rows } from './observation-fixtures';
 const fixtures: Awaited<ReturnType<typeof observationFixture>>[] = [];
 afterEach(async () => {

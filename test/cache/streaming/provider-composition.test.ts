@@ -28,26 +28,34 @@ import {
   STREAMING_LAYER_ADVERTISEMENT_STATE,
   STREAMING_LAYER_ACTIVATED_STATE,
 } from '../../../src/phases/streaming/state';
-import { Digest, encodeRecord, rawSha, type Value } from '../../../src/cache/streaming/encoding';
-import { readWorkerArchive } from '../../../src/cache/streaming/worker-codec';
-import type { ResolvedModel } from '../../../src/cache/streaming/model';
+import {
+  Digest,
+  encodeRecord,
+  rawSha,
+  type Value,
+} from '../../../src/cache/streaming/codec/encoding';
+import { readWorkerArchive } from '../../../src/cache/streaming/worker/worker-codec';
+import type { ResolvedModel } from '../../../src/cache/streaming/codec/model';
 import { byteSource, FixtureMembership } from './protocol-fixtures';
-import * as observationCapture from '../../../src/cache/streaming/observation-capture';
+import * as observationCapture from '../../../src/cache/streaming/observation/observation-capture';
 import * as basePost from '../../../src/cache/streaming/base-post';
 import {
   runStreamingPost,
   type StreamingPostDependencies,
 } from '../../../src/phases/streaming/post';
-import { decodeInvocationAnchor, OpenedInvocation } from '../../../src/cache/streaming/invocation';
-import { ObservationIndex } from '../../../src/cache/streaming/observation-index';
-import { LifecycleHandoff } from '../../../src/cache/streaming/lifecycle-handoff';
-import { dependencyGcSchedule } from '../../../src/cache/streaming/dependency-gc-schedule';
+import {
+  decodeInvocationAnchor,
+  OpenedInvocation,
+} from '../../../src/cache/streaming/lifecycle/invocation';
+import { ObservationIndex } from '../../../src/cache/streaming/observation/observation-index';
+import { LifecycleHandoff } from '../../../src/cache/streaming/lifecycle/lifecycle-handoff';
+import { dependencyGcSchedule } from '../../../src/cache/streaming/lifecycle/dependency-gc-schedule';
 import {
   decodeMetadataGeneration,
   metadataPartitionDecision,
-} from '../../../src/cache/streaming/metadata-base-records';
-import { MetadataBaseRestore } from '../../../src/cache/streaming/metadata-base-restore';
-import { recordKey } from '../../../src/cache/streaming/native-records';
+} from '../../../src/cache/streaming/metadata/metadata-base-records';
+import { MetadataBaseRestore } from '../../../src/cache/streaming/metadata/metadata-base-restore';
+import { recordKey } from '../../../src/cache/streaming/codec/native-records';
 import {
   installGradleBuildResultCapture,
   cleanupGradleBuildResultCapture,
@@ -56,7 +64,7 @@ import {
   INIT_SCRIPT_FILE_NAME,
   SERVICE_PLUGIN_FILE_NAME,
 } from '../../../src/build-tool/gradle/build-result-capture-scripts';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import { JOB_PREPARE_FAILED_STATE } from '../../../src/guard/job-single-run';
 import { createTestRuntimeHost } from '../../support/github-test-runtime';
 import { fixtureCi } from '../../support/ci-fixture';
@@ -1199,7 +1207,7 @@ it('routes an actual local return failure through the GitHub entrypoint to setFa
   await runStreamingPrepare(f.deps);
   await mkdir(f.home + '/data');
   await writeFile(f.home + '/data/a', 'body');
-  const { NativeRoot } = await import('../../../src/cache/streaming/native'),
+  const { NativeRoot } = await import('../../../src/cache/streaming/native/native'),
     rename = NativeRoot.prototype.renameAbsent;
   vi.spyOn(NativeRoot.prototype, 'renameAbsent').mockImplementation(async function (
     this: (typeof NativeRoot)['prototype'],

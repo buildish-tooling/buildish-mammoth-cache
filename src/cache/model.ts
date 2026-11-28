@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * Partition model: merges built-in build-tool presets with user `cache-partitions` input
+ * into the ordered `CachePartitionDefinition` list that the streaming model
+ * (`cache/streaming/model.ts`) canonicalizes into the cache family identity.
+ */
+
 import { isWorkspacePartition } from './immutable-workspaces';
 import type { BuiltInCachePartitionPreset } from '../build-tool/types';
 import type {
@@ -22,6 +28,7 @@ import type {
   PartitionConflictHandling,
 } from '../config/types';
 
+/** Unresolved cache model handed to `resolveCacheModel`. */
 export interface CacheModelDefinition {
   readonly buildToolId: 'gradle' | 'maven';
   /** Family-wide retention policy, independent of partition seed eligibility. */
@@ -39,6 +46,7 @@ export interface CachePartitionDefinition {
   readonly conflictHandling?: Exclude<PartitionConflictHandling, 'default'>;
   /** Defaults to aggregation when absent. Single-writer partitions travel as complete snapshots. */
   readonly publication?: PartitionPublication;
+  /** Only job allowed to publish a `single-writer` partition. */
   readonly writer?: string;
   /**
    * Stable machine-readable partition identifier.
@@ -63,6 +71,14 @@ export interface CachePartitionDefinition {
   readonly relativeExcludeGlobs: readonly string[];
 }
 
+/**
+ * Resolves the effective partitions: enabled built-ins in preset order (each optionally
+ * overridden by a configured entry with the same id), then custom partitions in input
+ * order. An override with empty `includes` disables that built-in.
+ *
+ * @throws {Error} For the retired Gradle `modules` id, custom partitions without includes,
+ *   or a `writer` without `single-writer` publication.
+ */
 export function createCachePartitions(
   configuredPartitions: readonly ConfiguredCachePartitionInput[] = [],
   builtInPresets: readonly BuiltInCachePartitionPreset[] = [],

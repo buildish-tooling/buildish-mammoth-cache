@@ -14,8 +14,11 @@
  * limitations under the License.
  */
 
+/** Data passed between wrapper discovery, validation, download planning and provisioning. */
+
 /**
- * A wrapper properties file that has passed the point-4 static validation checks.
+ * A wrapper properties file that has passed the static validation checks
+ * (`docs/architecture/wrapper-provisioning.md#properties-file-validation`).
  */
 export interface ValidatedWrapperPropertiesFile {
   /** Repository-relative path to the validated `gradle-wrapper.properties` file. */

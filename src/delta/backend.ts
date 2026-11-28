@@ -14,6 +14,13 @@
  * limitations under the License.
  */
 
+/**
+ * Provider-neutral workflow-artifact backend. The distributed flow uses it to upload one
+ * worker archive per worker job and to list and download them in the aggregator (see
+ * `docs/architecture/delta-protocol.md#worker-tar-v2`). The GitHub implementation is
+ * `ci/github/artifacts.ts`.
+ */
+
 /** Cross-execution lookup scope used by artifact backends when reads must escape the current run. */
 export interface ArtifactLookupScope {
   /** Backend credential/token used for the lookup. */
@@ -39,7 +46,9 @@ export interface WorkflowArtifactDescriptor {
 
 /** Download options shared by artifact backends. */
 export interface WorkflowArtifactDownloadOptions extends ArtifactLookupOptions {
+  /** Destination directory. */
   readonly path?: string;
+  /** Digest reported by the listing; a mismatch is reported in the result, not thrown. */
   readonly expectedHash?: string;
   /** Raw worker mode: supporting backends honor this or throw, never extract a wrapper. */
   readonly skipDecompress?: boolean;
@@ -48,6 +57,7 @@ export interface WorkflowArtifactDownloadOptions extends ArtifactLookupOptions {
 /** Download result returned by artifact backends. */
 export interface WorkflowArtifactDownloadResult {
   readonly downloadPath: string;
+  /** Whether the downloaded bytes differed from `expectedHash`; callers must reject them. */
   readonly digestMismatch: boolean;
 }
 

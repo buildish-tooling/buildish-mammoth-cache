@@ -17,11 +17,11 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { workspaceKind, workspaceRoot } from '../../src/cache/immutable-workspaces';
-import type { ResolvedModel } from '../../src/cache/streaming/model';
-import { NativeRoot } from '../../src/cache/streaming/native';
-import { walkNative } from '../../src/cache/streaming/native-walk';
-import { WorkingBudget } from '../../src/cache/streaming/tree-state';
-import { UnitMarkers } from '../../src/cache/streaming/unit-markers';
+import type { ResolvedModel } from '../../src/cache/streaming/codec/model';
+import { NativeRoot } from '../../src/cache/streaming/native/native';
+import { walkNative } from '../../src/cache/streaming/native/native-walk';
+import { WorkingBudget } from '../../src/cache/streaming/store/tree-state';
+import { UnitMarkers } from '../../src/cache/streaming/codec/unit-markers';
 
 /** Independent assertions for native integration fixtures on the active ownership model. */
 export async function captureStreamingWorkspaceEvidence(home: string, model: ResolvedModel) {

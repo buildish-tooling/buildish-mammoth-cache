@@ -14,11 +14,17 @@
  * limitations under the License.
  */
 
+/**
+ * Maven local-repository files that record resolver state rather than artifacts. They are
+ * never cached (see `docs/architecture/maven-cache-internals.md#excluded-check-state-and-locks`).
+ */
+
 export const MAVEN_TRANSIENT_CACHE_EXCLUDE_GLOBS: readonly string[] = [
   '**/*.lastUpdated',
   '**/resolver-status.properties',
   '**/*.lock',
 ];
+/** Basename-level equivalent of {@link MAVEN_TRANSIENT_CACHE_EXCLUDE_GLOBS}. */
 export function isMavenTransientFile(name: string): boolean {
   return (
     name.endsWith('.lastUpdated') || name.endsWith('.lock') || name === 'resolver-status.properties'

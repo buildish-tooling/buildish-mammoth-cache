@@ -14,34 +14,50 @@
  * limitations under the License.
  */
 
+/**
+ * `postStreamingBase`: post for writable standalone jobs and aggregators.
+ *
+ * Order: claim the invocation (`PostAttempt`), verify any overlay, establish the exclusive
+ * window (or finish `skipped-not-quiescent`), remove build-tool hooks, capture observations
+ * once (with purge), run dependency GC when due, plan partition reuse, publish objects and
+ * the generation record, then retire owned metadata and any mount and record the terminal
+ * outcome.
+ */
+
 import { timed, timingDecision } from '../../util/timing';
-import type { Value } from './encoding';
-import { OpenedInvocation, type InvocationAnchor } from './invocation';
-import type { LifecycleOptions } from './lifecycle-options';
-import { PostAttempt } from './lifecycle-attempt';
-import { ExclusiveWindow } from './quiescence';
-import { captureObservations } from './observation-capture';
-import type { ObservationIndex } from './observation-index';
-import { GcSurvivorOwner } from './gc-execute';
-import { MetadataPublicationSource, MetadataPublicationSet } from './metadata-publication-source';
-import { MetadataSnapshot } from './metadata-snapshot';
-import { publishMetadataBase, type MetadataPublicationChoice } from './metadata-publication';
-import { metadataSummaryProfile } from './partition-metadata';
-import { H, encodeRecord } from './encoding';
-import { ownsLocalSnapshot, lineageId } from './model';
-import { policyId } from './local-schema';
-import { settleNativeCleanup } from './native-operation';
+import type { Value } from './codec/encoding';
+import { OpenedInvocation, type InvocationAnchor } from './lifecycle/invocation';
+import type { LifecycleOptions } from './lifecycle/lifecycle-options';
+import { PostAttempt } from './lifecycle/lifecycle-attempt';
+import { ExclusiveWindow } from './lifecycle/quiescence';
+import { captureObservations } from './observation/observation-capture';
+import type { ObservationIndex } from './observation/observation-index';
+import { GcSurvivorOwner } from './observation/gc-execute';
+import {
+  MetadataPublicationSource,
+  MetadataPublicationSet,
+} from './metadata/metadata-publication-source';
+import { MetadataSnapshot } from './metadata/metadata-snapshot';
+import {
+  publishMetadataBase,
+  type MetadataPublicationChoice,
+} from './metadata/metadata-publication';
+import { metadataSummaryProfile } from './metadata/partition-metadata';
+import { H, encodeRecord } from './codec/encoding';
+import { ownsLocalSnapshot, lineageId } from './codec/model';
+import { policyId } from './store/local-schema';
+import { settleNativeCleanup } from './native/native-operation';
 import type { BaseCacheBackend } from '../backend';
-import type { PartitionSummaries } from './partition-summaries';
-import type { OwnedStore } from './owned-store';
-import type { HandoffEntry } from './lifecycle-handoff';
+import type { PartitionSummaries } from './observation/partition-summaries';
+import type { OwnedStore } from './store/owned-store';
+import type { HandoffEntry } from './lifecycle/lifecycle-handoff';
 import {
   hasPotentialOverlayChanges,
   projectOverlay,
   retireOverlay,
   verifyOverlay,
   withinOverlay,
-} from './overlay';
+} from './overlay/overlay';
 
 export interface BasePostRequest extends LifecycleOptions {
   readonly anchor: InvocationAnchor;

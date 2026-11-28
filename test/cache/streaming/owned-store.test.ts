@@ -18,7 +18,7 @@ import { mkdtemp, mkdir, writeFile, readFile, rename, rm, symlink, lstat } from 
 import path from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 import { cacheMetadataDirectory, isCacheMetadataPath } from '../../../src/cache/metadata-paths';
-import { OwnedStore } from '../../../src/cache/streaming/owned-store';
+import { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
 import {
   NativeRoot,
   nativeIdentity,
@@ -26,9 +26,9 @@ import {
   sameObject,
   sameRename,
   type Failpoint,
-} from '../../../src/cache/streaming/native';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
-import { rawSha, type Value } from '../../../src/cache/streaming/encoding';
+} from '../../../src/cache/streaming/native/native';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
+import { rawSha, type Value } from '../../../src/cache/streaming/codec/encoding';
 import { localFixtures } from './local-fixtures';
 const roots: string[] = [];
 afterEach(async () => {

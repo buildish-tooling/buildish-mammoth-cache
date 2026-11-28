@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** Maven `BuildToolAdapter`; see the class documentation. */
+
 import { MAVEN_TRANSIENT_CACHE_EXCLUDE_GLOBS } from '../../cache/maven-repository';
 import type { CiJobContext } from '../../ci';
 import type { NormalizedMavenConfig } from '../../config/types';

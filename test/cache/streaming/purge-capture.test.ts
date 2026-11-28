@@ -21,10 +21,10 @@ import { captureFixtureObservations as captureObservations } from './observation
 import { afterEach, expect, it, vi } from 'vitest';
 import { installFixture } from './install-fixture';
 import { initializeObservationFixture } from './observation-fixtures';
-import { type ObservationCaptureOptions } from '../../../src/cache/streaming/observation-capture';
-import { tuple, type Value } from '../../../src/cache/streaming/encoding';
-import { PartitionSummaries } from '../../../src/cache/streaming/partition-summaries';
-import { NativeReadPhase } from '../../../src/cache/streaming/native-read-phase';
+import { type ObservationCaptureOptions } from '../../../src/cache/streaming/observation/observation-capture';
+import { tuple, type Value } from '../../../src/cache/streaming/codec/encoding';
+import { PartitionSummaries } from '../../../src/cache/streaming/observation/partition-summaries';
+import { NativeReadPhase } from '../../../src/cache/streaming/native/native-read-phase';
 
 const counts = vi.hoisted(() => ({
   root: '',

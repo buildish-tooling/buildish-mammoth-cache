@@ -24,13 +24,13 @@ import {
 import {
   mergeWorkerArchives,
   type WorkerMergeResult,
-} from '../../../src/cache/streaming/worker-merge';
-import { acceptWorkerMerge } from '../../../src/cache/streaming/worker-incoming';
-import { WorkerNativeIndex } from '../../../src/cache/streaming/worker-native';
-import { MetadataInstallContext } from '../../../src/cache/streaming/metadata-install-context';
-import { WorkerSpool } from '../../../src/cache/streaming/worker-spool';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
-import * as nativeWalk from '../../../src/cache/streaming/native-walk';
+} from '../../../src/cache/streaming/worker/worker-merge';
+import { acceptWorkerMerge } from '../../../src/cache/streaming/worker/worker-incoming';
+import { WorkerNativeIndex } from '../../../src/cache/streaming/worker/worker-native';
+import { MetadataInstallContext } from '../../../src/cache/streaming/metadata/metadata-install-context';
+import { WorkerSpool } from '../../../src/cache/streaming/worker/worker-spool';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
+import * as nativeWalk from '../../../src/cache/streaming/native/native-walk';
 const results: WorkerMergeResult[] = [],
   indexes: WorkerNativeIndex[] = [],
   contexts: MetadataInstallContext[] = [];
@@ -86,7 +86,7 @@ it('reuses the one final native join after modes/times without readback or body 
   expect(receipt.upstream.kind).toBe('verified-worker');
   async function checkHashFree(offset: number): Promise<void> {
     const { indexedNode, indexedEntries } =
-      await import('../../../src/cache/streaming/install-index');
+      await import('../../../src/cache/streaming/install/install-index');
     const lease = await indexedNode(receipt.context.scratch, offset);
     try {
       expect(lease.node[4]).toBeNull();

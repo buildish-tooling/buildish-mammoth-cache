@@ -17,9 +17,13 @@
 import { mkdir, mkdtemp, writeFile, rm, symlink, utimes } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, expect, it } from 'vitest';
-import { NativeRoot, nativeIds } from '../../../src/cache/streaming/native';
-import { walkNative, walkWork, type WalkEvent } from '../../../src/cache/streaming/native-walk';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
+import { NativeRoot, nativeIds } from '../../../src/cache/streaming/native/native';
+import {
+  walkNative,
+  walkWork,
+  type WalkEvent,
+} from '../../../src/cache/streaming/native/native-walk';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 
 const roots: string[] = [];
 afterEach(async () => {

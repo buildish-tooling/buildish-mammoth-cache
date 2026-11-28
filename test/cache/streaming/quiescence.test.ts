@@ -19,7 +19,7 @@ import type { LifecycleResolver } from '../../../src/build-tool/lifecycle-types'
 import { writeFile, readFile, chmod } from 'node:fs/promises';
 import { setTimeout } from 'node:timers/promises';
 import { afterEach, expect, it, vi } from 'vitest';
-import { ExclusiveWindow } from '../../../src/cache/streaming/quiescence';
+import { ExclusiveWindow } from '../../../src/cache/streaming/lifecycle/quiescence';
 import {
   registrationDirectory,
   registrationFailure,
@@ -31,12 +31,12 @@ import {
   decodeRecord,
   rawSha,
   tuple,
-} from '../../../src/cache/streaming/encoding';
+} from '../../../src/cache/streaming/codec/encoding';
 import { observationFixture } from './observation-fixtures';
 import { quiescenceFixture, gradleResolver } from './quiescence-fixture';
-import { PostAttempt } from '../../../src/cache/streaming/lifecycle-attempt';
-import { OpenedInvocation } from '../../../src/cache/streaming/invocation';
-import { captureObservations } from '../../../src/cache/streaming/observation-capture';
+import { PostAttempt } from '../../../src/cache/streaming/lifecycle/lifecycle-attempt';
+import { OpenedInvocation } from '../../../src/cache/streaming/lifecycle/invocation';
+import { captureObservations } from '../../../src/cache/streaming/observation/observation-capture';
 import {
   gradleDaemonArguments,
   GRADLE_DAEMON_MAIN,

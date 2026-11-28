@@ -26,7 +26,7 @@ import { ends, tarMember } from './tar-fixtures';
 
 it('bundles the adapter and patched parser without a generated runtime path dependency', async () => {
   const result = await build({
-    entryPoints: ['src/cache/streaming/worker-transport.ts'],
+    entryPoints: ['src/cache/streaming/worker/worker-transport.ts'],
     bundle: true,
     platform: 'node',
     format: 'cjs',

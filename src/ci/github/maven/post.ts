@@ -14,7 +14,13 @@
  * limitations under the License.
  */
 
-import { linuxOverlayMount } from '../../../cache/streaming/overlay-mount';
+/**
+ * Bundle entry point of the Maven action's `post` step. Post reads no inputs: the build
+ * tool, cache root and policy come from the invocation anchor saved by prepare, so this
+ * file is identical for both tools apart from the bundle it ends up in.
+ */
+
+import { linuxOverlayMount } from '../../../cache/streaming/overlay/overlay-mount';
 import { createGitHubHost } from '../host';
 import { gitHubStreamingFactories } from '../streaming';
 import { runStreamingPost } from '../../../phases/streaming/post';

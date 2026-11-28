@@ -14,4 +14,6 @@
  * limitations under the License.
  */
 
+/** Provider-neutral CI types that shared code may import; never re-exports a provider. */
+
 export type { CiExecutionUrls, CiJobContext, CiPlatformAdapter, HttpHeadersByHost } from './types';

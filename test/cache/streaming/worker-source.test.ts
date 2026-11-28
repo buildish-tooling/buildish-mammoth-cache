@@ -18,10 +18,13 @@ import { mkdir, writeFile, rm, readdir, rename, readFile, utimes } from 'node:fs
 import path from 'node:path';
 import { Writable } from 'node:stream';
 import { afterEach, expect, it, vi } from 'vitest';
-import { WorkerSources } from '../../../src/cache/streaming/worker-walk';
-import { WorkerSpool, DiskMembership } from '../../../src/cache/streaming/worker-spool';
-import { writeWorkerArchive, readWorkerArchive } from '../../../src/cache/streaming/worker-codec';
-import { type Value, tuple, Digest } from '../../../src/cache/streaming/encoding';
+import { WorkerSources } from '../../../src/cache/streaming/worker/worker-walk';
+import { WorkerSpool, DiskMembership } from '../../../src/cache/streaming/worker/worker-spool';
+import {
+  writeWorkerArchive,
+  readWorkerArchive,
+} from '../../../src/cache/streaming/worker/worker-codec';
+import { type Value, tuple, Digest } from '../../../src/cache/streaming/codec/encoding';
 import { byteSource } from './protocol-fixtures';
 import {
   sourceFixture as fixture,

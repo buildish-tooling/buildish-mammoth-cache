@@ -16,17 +16,17 @@
 
 import type * as Fs from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
-import { PartitionSummaries } from '../../../src/cache/streaming/partition-summaries';
-import { InstallScratch } from '../../../src/cache/streaming/install-scratch';
+import { PartitionSummaries } from '../../../src/cache/streaming/observation/partition-summaries';
+import { InstallScratch } from '../../../src/cache/streaming/install/install-scratch';
 import type * as glob from '../../../src/cache/glob';
-import * as localStream from '../../../src/cache/streaming/local-stream';
+import * as localStream from '../../../src/cache/streaming/store/local-stream';
 import * as fs from 'node:fs/promises';
-import { resolveModel } from '../../../src/cache/streaming/model';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import { captureFixtureObservations as captureObservations } from './observation-fixtures';
 import { executeFixtureGc as executeGc } from './observation-fixtures';
-import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata-publication-source';
-import { publishMetadataBase } from '../../../src/cache/streaming/metadata-publication';
+import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata/metadata-publication-source';
+import { publishMetadataBase } from '../../../src/cache/streaming/metadata/metadata-publication';
 import { observationFixture } from './observation-fixtures';
 const counts = vi.hoisted(() => ({ listings: 0, stats: 0 }));
 vi.mock('node:fs/promises', async (original) => {

@@ -14,6 +14,13 @@
  * limitations under the License.
  */
 
+/**
+ * `BuildToolAdapter`: what prepare needs from a build tool before the build (cache root,
+ * partition presets, hard excludes, provisioning, ordinary hooks), plus the report shape
+ * post renders. Runtime lifecycle behavior after restore is the separate
+ * `BuildToolLifecycle` contract in `lifecycle-types.ts`.
+ */
+
 import type { CiJobContext, HttpHeadersByHost } from '../ci';
 import type { PartitionPublication, PartitionConflictHandling } from '../config/types';
 
@@ -163,7 +170,8 @@ export interface BuildToolAdapter {
   /**
    * Validates and provisions the build tool before the build starts.
    *
-   * Called during prepare before base restoration.
+   * Called during prepare after restore admission and before base restoration; with caching
+   * disabled it is called directly by the phase.
    * Implementations should verify wrapper/distribution integrity and download any
    * missing artifacts.
    *

@@ -22,17 +22,17 @@ import { gradleResolver } from './quiescence-fixture';
 import {
   checkHandoffGeneration,
   handoffSchemas,
-} from '../../../src/cache/streaming/lifecycle-handoff';
-import { LocalCodec } from '../../../src/cache/streaming/local-schema';
-import { OpenedInvocation } from '../../../src/cache/streaming/invocation';
-import { PostAttempt } from '../../../src/cache/streaming/lifecycle-attempt';
-import { resolveModel } from '../../../src/cache/streaming/model';
-import { createMetadataGeneration } from '../../../src/cache/streaming/metadata-base-records';
-import { MetadataInstallContext } from '../../../src/cache/streaming/metadata-install-context';
-import { freezeMetadataInstallPlan } from '../../../src/cache/streaming/install-plan';
-import { executeInstall } from '../../../src/cache/streaming/install-execute';
-import { BaseMoveBoundaries } from '../../../src/cache/streaming/base-move-boundaries';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
+} from '../../../src/cache/streaming/lifecycle/lifecycle-handoff';
+import { LocalCodec } from '../../../src/cache/streaming/store/local-schema';
+import { OpenedInvocation } from '../../../src/cache/streaming/lifecycle/invocation';
+import { PostAttempt } from '../../../src/cache/streaming/lifecycle/lifecycle-attempt';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
+import { createMetadataGeneration } from '../../../src/cache/streaming/metadata/metadata-base-records';
+import { MetadataInstallContext } from '../../../src/cache/streaming/metadata/metadata-install-context';
+import { freezeMetadataInstallPlan } from '../../../src/cache/streaming/install/install-plan';
+import { executeInstall } from '../../../src/cache/streaming/install/install-execute';
+import { BaseMoveBoundaries } from '../../../src/cache/streaming/metadata/base-move-boundaries';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 
 const fixtures: Awaited<ReturnType<typeof installFixture>>[] = [];
 const contexts: MetadataInstallContext[] = [];

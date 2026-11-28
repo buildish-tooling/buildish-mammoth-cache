@@ -14,14 +14,22 @@
  * limitations under the License.
  */
 
+/**
+ * Gradle post quiescence. Seals the registrations written by the init script into an
+ * `installations` stream, runs one bounded `gradle --stop` per registered installation, then
+ * polls process inspection until no Gradle daemon of this user remains or the deadline
+ * passes. Any failure, uncertainty or the sticky registration failure record denies the
+ * window, which skips publication.
+ */
+
 import { setTimeout as delay } from 'node:timers/promises';
 import { opendir, lstat } from 'node:fs/promises';
 import path from 'node:path';
-import type { OwnedStore, Reference } from '../../cache/streaming/owned-store';
-import { H, tuple } from '../../cache/streaming/encoding';
-import { sameNative } from '../../cache/streaming/native';
-import type { WorkingBudget } from '../../cache/streaming/tree-state';
-import { readLocalStream } from '../../cache/streaming/local-stream';
+import type { OwnedStore, Reference } from '../../cache/streaming/store/owned-store';
+import { H, tuple } from '../../cache/streaming/codec/encoding';
+import { sameNative } from '../../cache/streaming/native/native';
+import type { WorkingBudget } from '../../cache/streaming/store/tree-state';
+import { readLocalStream } from '../../cache/streaming/store/local-stream';
 import { inspectGradleDaemons } from './process-inspection';
 import { stopGradleInstallation } from './stop-client';
 import type { ConsumerWindowInput } from '../lifecycle-types';
@@ -61,6 +69,10 @@ async function sealInstallations(
   }
   return store.writeStream('installations', { budget, partition: null }, records(), signal);
 }
+/**
+ * Implements {@link BuildToolLifecycle.quiesce} for Gradle; see the file header. On recovery
+ * (`sourcesFrozen`) the sealed inventory is only re-validated and no stop client runs.
+ */
 export async function quiesceGradle(
   input: ConsumerWindowInput,
   dependencies: GradleConsumerDependencies,

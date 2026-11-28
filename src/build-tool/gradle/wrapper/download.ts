@@ -14,6 +14,13 @@
  * limitations under the License.
  */
 
+/**
+ * Wrapper JAR provisioning: for each validated properties file, downloads the matching
+ * `gradle-wrapper.jar` from the Gradle sources, verifies its SHA-256 and detached PGP
+ * signature against the pinned keys, and writes it atomically next to the properties file
+ * (`docs/architecture/wrapper-provisioning.md#download-and-verification`).
+ */
+
 import { createHash, randomUUID } from 'node:crypto';
 import { lstat, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';

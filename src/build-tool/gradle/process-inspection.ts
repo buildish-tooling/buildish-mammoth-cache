@@ -14,11 +14,21 @@
  * limitations under the License.
  */
 
+/**
+ * Native evidence that no Gradle daemon of the current user is running: `/proc` on Linux,
+ * CIM via PowerShell on Windows, `ps` on macOS (`darwin-process-inspection.ts`). Records are
+ * read one at a time with size bounds; anything ambiguous yields `uncertain`, which callers
+ * treat as "not proven absent". No discovered process is ever signalled.
+ */
+
 import { opendir, lstat, open, readlink } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 export const GRADLE_DAEMON_MAIN = 'org.gradle.launcher.daemon.bootstrap.GradleDaemon';
+/** Result of one inspection pass. */
 export interface DaemonInspection {
+  /** A process positively identified as a Gradle daemon was seen. */
   readonly remaining: boolean;
+  /** Some process could not be classified, so absence is not proven. */
   readonly uncertain: boolean;
   readonly reason?: string;
 }
@@ -128,6 +138,7 @@ async function limited(path: string): Promise<string> {
     await handle.close();
   }
 }
+/** Process start time (field 22 of `/proc/<pid>/stat`), used to detect PID reuse mid-read. */
 export function linuxStartTime(stat: string): string {
   const fields = stat
       .slice(stat.lastIndexOf(')') + 1)
@@ -294,6 +305,7 @@ async function inspectWindows(signal: AbortSignal): Promise<DaemonInspection> {
     signal.removeEventListener('abort', abort);
   }
 }
+/** Inspects the current platform; unknown platforms report `uncertain`. */
 export async function inspectGradleDaemons(
   signal = new AbortController().signal,
 ): Promise<DaemonInspection> {

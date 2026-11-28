@@ -14,61 +14,81 @@
  * limitations under the License.
  */
 
+/**
+ * `prepareStreaming`: the cache work of the prepare step, called by
+ * `phases/streaming/prepare.ts`.
+ *
+ * Order: write bindings and `prepare-pending` state; check consumers are absent and the
+ * managed area is empty; provision the build tool; restore the base generation (or a Gradle
+ * read-only seed); on an aggregator, discover, download and merge worker archives; install
+ * base and worker content through the shared installer; optionally mount OverlayFS; install
+ * build-tool hooks; write the handoff; and move the state to `build-ready`. Any failure
+ * moves the state to `prepare-failed`, which post never claims.
+ */
+
 import { timed } from '../../util/timing';
 import { resolveLifecycle } from '../../build-tool/lifecycle';
 import type { BuildToolLifecycle, LayerInputs } from '../../build-tool/lifecycle-types';
 import { mkdir, lstat } from 'node:fs/promises';
-import { lineagePrefix } from './native-records';
-import { LocalCodec, policySchema } from './local-schema';
-import type { Role, Access } from './local-schema';
+import { lineagePrefix } from './codec/native-records';
+import { LocalCodec, policySchema } from './store/local-schema';
+import type { Role, Access } from './store/local-schema';
 import {
   frozenModelHeader,
   ownsLocalSnapshot,
   invocationId,
   lineageId,
   type ResolvedModel,
-} from './model';
-import { contextSchema, type Context } from './schema';
-import { NativeRoot, assertNoDetachedMetadata, missing, type Failpoint } from './native';
-import { OwnedStore, completedPreviousOwner } from './owned-store';
+} from './codec/model';
+import { contextSchema, type Context } from './codec/schema';
+import { NativeRoot, assertNoDetachedMetadata, missing, type Failpoint } from './native/native';
+import { OwnedStore, completedPreviousOwner } from './store/owned-store';
 import { CACHE_METADATA_LOCATOR } from '../metadata-paths';
-import { invocationAnchor, encodeInvocationAnchor, type InvocationAnchor } from './invocation';
-import type { LifecycleOptions } from './lifecycle-options';
-import { uint, type Value } from './encoding';
-import { assertLifecycleWindow } from './post-admission';
-import { MetadataBaseRestore } from './metadata-base-restore';
-import type { MetadataGeneration } from './metadata-base-records';
-import { dependencyGcSchedule, type GcScheduleConfig } from './dependency-gc-schedule';
-import { InstallScratch } from './install-scratch';
-import { freezeMetadataInstallPlan } from './install-plan';
-import { executeInstall } from './install-execute';
-import { discoverWorkerArtifacts, acquireWorkerArtifacts } from './worker-service';
-import type { DownloadedWorkerArchive } from './worker-download';
-import { mergeWorkerArchives, type WorkerMergeResult } from './worker-merge';
-import { ordinaryOrder } from './reduction';
-import { acceptWorkerMerge, installWorkerMerge, type AcceptedWorkerMerge } from './worker-incoming';
-import { MetadataSnapshot } from './metadata-snapshot';
-import { MetadataPublicationSource } from './metadata-publication-source';
-import { lifecycleDocuments } from './lifecycle-documents';
+import {
+  invocationAnchor,
+  encodeInvocationAnchor,
+  type InvocationAnchor,
+} from './lifecycle/invocation';
+import type { LifecycleOptions } from './lifecycle/lifecycle-options';
+import { uint, type Value } from './codec/encoding';
+import { assertLifecycleWindow } from './lifecycle/post-admission';
+import { MetadataBaseRestore } from './metadata/metadata-base-restore';
+import type { MetadataGeneration } from './metadata/metadata-base-records';
+import { dependencyGcSchedule, type GcScheduleConfig } from './lifecycle/dependency-gc-schedule';
+import { InstallScratch } from './install/install-scratch';
+import { freezeMetadataInstallPlan } from './install/install-plan';
+import { executeInstall } from './install/install-execute';
+import { discoverWorkerArtifacts, acquireWorkerArtifacts } from './worker/worker-service';
+import type { DownloadedWorkerArchive } from './worker/worker-download';
+import { mergeWorkerArchives, type WorkerMergeResult } from './worker/worker-merge';
+import { ordinaryOrder } from './codec/reduction';
+import {
+  acceptWorkerMerge,
+  installWorkerMerge,
+  type AcceptedWorkerMerge,
+} from './worker/worker-incoming';
+import { MetadataSnapshot } from './metadata/metadata-snapshot';
+import { MetadataPublicationSource } from './metadata/metadata-publication-source';
+import { lifecycleDocuments } from './lifecycle/lifecycle-documents';
 import {
   checkHandoffGeneration,
   handoffSchemas,
   hasCompleteSweepBaseline,
   type HandoffHeader,
   type PublisherSweep,
-} from './lifecycle-handoff';
-import { metadataWorkerRequests, metadataSnapshotRequirements } from './prepare-inputs';
-import type { DependencyLayer } from './dependency-layer-descriptor';
-import { retireInstallStaging } from './owned-retirement';
-import { settleNativeCleanup } from './native-operation';
-import { assertEmptyManagedArea } from './prepare-admission';
+} from './lifecycle/lifecycle-handoff';
+import { metadataWorkerRequests, metadataSnapshotRequirements } from './lifecycle/prepare-inputs';
+import type { DependencyLayer } from './lifecycle/dependency-layer-descriptor';
+import { retireInstallStaging } from './store/owned-retirement';
+import { settleNativeCleanup } from './native/native-operation';
+import { assertEmptyManagedArea } from './lifecycle/prepare-admission';
 import {
   activateOverlay,
   hasPotentialOverlayChanges,
   publisherOverlayAllowed,
   retireOverlay,
   type Overlay,
-} from './overlay';
+} from './overlay/overlay';
 import type { BaseCacheBackend } from '../backend';
 import type { WorkflowArtifactBackend } from '../../delta/backend';
 

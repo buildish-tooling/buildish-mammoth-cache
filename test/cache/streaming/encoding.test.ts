@@ -15,7 +15,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { pathSchema } from '../../../src/cache/streaming/schema';
+import { pathSchema } from '../../../src/cache/streaming/codec/schema';
 import {
   add,
   canonical,
@@ -26,18 +26,18 @@ import {
   H,
   rawSha,
   type Value,
-} from '../../../src/cache/streaming/encoding';
+} from '../../../src/cache/streaming/codec/encoding';
 import {
   invocationId,
   lineageId,
   resolveModel,
   writerId,
-} from '../../../src/cache/streaming/model';
+} from '../../../src/cache/streaming/codec/model';
 import {
   ordinaryOrder,
   reduceOrdinary,
   type Candidate,
-} from '../../../src/cache/streaming/reduction';
+} from '../../../src/cache/streaming/codec/reduction';
 import { context, familyId, modelId, modelVector, vectors } from './protocol-fixtures';
 
 // Protocol: docs/dev/cache-protocol-vectors.md#canonical-scalar-bytes

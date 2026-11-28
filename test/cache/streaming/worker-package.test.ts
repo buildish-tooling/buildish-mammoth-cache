@@ -19,12 +19,12 @@ import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { afterEach, expect, it, vi } from 'vitest';
 import { sourceFixture, freezeSources, cleanupSourceFixtures } from './worker-source-fixtures';
-import { FrozenWorkerArchive } from '../../../src/cache/streaming/worker-package';
-import { WorkerSources } from '../../../src/cache/streaming/worker-walk';
-import { NativeReadPhase } from '../../../src/cache/streaming/native-read-phase';
-import { DiskMembership } from '../../../src/cache/streaming/worker-spool';
-import { withAbort } from '../../../src/cache/streaming/abort';
-import { readWorkerArchive } from '../../../src/cache/streaming/worker-codec';
+import { FrozenWorkerArchive } from '../../../src/cache/streaming/worker/worker-package';
+import { WorkerSources } from '../../../src/cache/streaming/worker/worker-walk';
+import { NativeReadPhase } from '../../../src/cache/streaming/native/native-read-phase';
+import { DiskMembership } from '../../../src/cache/streaming/worker/worker-spool';
+import { withAbort } from '../../../src/cache/streaming/native/abort';
+import { readWorkerArchive } from '../../../src/cache/streaming/worker/worker-codec';
 afterEach(cleanupSourceFixtures);
 it.each([false, true])(
   'packages guarded real files directly into an immutable named raw archive (snapshot=%s)',

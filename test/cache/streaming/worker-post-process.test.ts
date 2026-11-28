@@ -20,7 +20,7 @@ import { execFileSync } from 'node:child_process';
 import { build } from 'esbuild';
 import { beforeAll, afterAll, afterEach, expect, it } from 'vitest';
 import { installFixture } from './install-fixture';
-import { OpenedInvocation } from '../../../src/cache/streaming/invocation';
+import { OpenedInvocation } from '../../../src/cache/streaming/lifecycle/invocation';
 let directory: string, bundle: string;
 const fixtures: Awaited<ReturnType<typeof installFixture>>[] = [];
 beforeAll(async () => {

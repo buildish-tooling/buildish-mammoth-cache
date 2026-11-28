@@ -17,11 +17,11 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { metadataFixture, h, type MetadataFixture } from './base-publication-fixtures';
-import { resolveModel, lineageId } from '../../../src/cache/streaming/model';
-import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata-publication-source';
-import { publishMetadataBase } from '../../../src/cache/streaming/metadata-publication';
-import { MetadataBaseRestore } from '../../../src/cache/streaming/metadata-base-restore';
-import { sameNative } from '../../../src/cache/streaming/native';
+import { resolveModel, lineageId } from '../../../src/cache/streaming/codec/model';
+import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata/metadata-publication-source';
+import { publishMetadataBase } from '../../../src/cache/streaming/metadata/metadata-publication';
+import { MetadataBaseRestore } from '../../../src/cache/streaming/metadata/metadata-base-restore';
+import { sameNative } from '../../../src/cache/streaming/native/native';
 const fixtures: MetadataFixture[] = [],
   sources: MetadataPublicationSource[] = [];
 afterEach(async () => {

@@ -14,12 +14,19 @@
  * limitations under the License.
  */
 
+/**
+ * Maven OverlayFS policy: mount over `repository/` only. Capture lists coordinate
+ * directories from the upper layer and, once a directory has a real (non-whiteout,
+ * non-transient) file change, takes its files from the merged view so the whole coordinate
+ * directory is contributed.
+ */
+
 import path from 'node:path';
 import { lstat } from 'node:fs/promises';
 import { isMavenTransientFile } from '../../cache/maven-repository';
-import { isOverlayWhiteout, withinOverlay } from '../../cache/streaming/overlay';
-import type { OwnedStore } from '../../cache/streaming/owned-store';
-import { ownsLocalSnapshot } from '../../cache/streaming/model';
+import { isOverlayWhiteout, withinOverlay } from '../../cache/streaming/overlay/overlay';
+import type { OwnedStore } from '../../cache/streaming/store/owned-store';
+import { ownsLocalSnapshot } from '../../cache/streaming/codec/model';
 import type { OverlayPolicy } from '../lifecycle-types';
 
 const repository = 'repository';

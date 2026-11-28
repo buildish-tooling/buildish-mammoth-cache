@@ -15,15 +15,15 @@
  */
 
 import { expect, it } from 'vitest';
-import { resolveModel } from '../../../src/cache/streaming/model';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
 import {
   PartitionMetadataSummary,
   metadataSummaryProfile,
   nativeMetadataRowSchema,
   type NativeMetadataRow,
-} from '../../../src/cache/streaming/partition-metadata';
-import type { NativeIdentity } from '../../../src/cache/streaming/native';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
+} from '../../../src/cache/streaming/metadata/partition-metadata';
+import type { NativeIdentity } from '../../../src/cache/streaming/native/native';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 const model = resolveModel(
   [
     'model',

@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * Gradle `BuildToolLifecycle`: rejects restores while daemons run, installs operational
+ * registration hooks for writable base roles (and layered workers), and in post stops the
+ * registered installations' daemons before capture (`consumers.ts`).
+ */
+
 import { gradleDependencyLayer } from './dependency-layer';
 import { gradleOverlay } from './overlay';
 import type { BuildToolLifecycle } from '../lifecycle-types';
@@ -30,6 +36,7 @@ export interface GradleConsumerDependencies {
   ) => Promise<void>;
 }
 
+/** Builds the lifecycle; tests inject process inspection and stop clients. */
 export function createGradleLifecycle(
   dependencies: GradleConsumerDependencies = {},
 ): BuildToolLifecycle {

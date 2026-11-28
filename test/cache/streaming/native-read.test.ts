@@ -19,8 +19,8 @@ import { Readable } from 'node:stream';
 import { setImmediate } from 'node:timers/promises';
 import path from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
-import { NativeRoot } from '../../../src/cache/streaming/native';
-import { abortableValues } from '../../../src/cache/streaming/abort';
+import { NativeRoot } from '../../../src/cache/streaming/native/native';
+import { abortableValues } from '../../../src/cache/streaming/native/abort';
 
 const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => {

@@ -14,26 +14,39 @@
  * limitations under the License.
  */
 
-import { ExclusiveWindow } from './quiescence';
-import { projectOverlay, retireOverlay, verifyOverlay, type OverlayCapture } from './overlay';
+/**
+ * `postStreamingWorker`: post for distributed workers. It captures observations like base
+ * post, runs ordinary GC on its writable head, builds the worker archive from the selected
+ * contributions and uploads it once (`worker-uploaded`, or `abandoned`).
+ * `postFailedPrepareLayer` is the cleanup-only post for a Gradle seed or overlay whose
+ * prepare did not reach its activation marker.
+ */
+
+import { ExclusiveWindow } from './lifecycle/quiescence';
+import {
+  projectOverlay,
+  retireOverlay,
+  verifyOverlay,
+  type OverlayCapture,
+} from './overlay/overlay';
 import { timed } from '../../util/timing';
-import { OpenedInvocation, type InvocationAnchor } from './invocation';
-import type { LifecycleOptions } from './lifecycle-options';
-import { PostAttempt } from './lifecycle-attempt';
-import { captureObservations } from './observation-capture';
-import type { ObservationIndex } from './observation-index';
-import { GcSurvivorOwner } from './gc-execute';
+import { OpenedInvocation, type InvocationAnchor } from './lifecycle/invocation';
+import type { LifecycleOptions } from './lifecycle/lifecycle-options';
+import { PostAttempt } from './lifecycle/lifecycle-attempt';
+import { captureObservations } from './observation/observation-capture';
+import type { ObservationIndex } from './observation/observation-index';
+import { GcSurvivorOwner } from './observation/gc-execute';
 import {
   freezeWorkerArtifact,
   uploadWorkerArtifact,
   WorkerUploadUnconfirmed,
-} from './worker-service';
-import type { Failpoint } from './native';
+} from './worker/worker-service';
+import type { Failpoint } from './native/native';
 import type { WorkflowArtifactBackend } from '../../delta/backend';
-import type { PartitionSummaries } from './partition-summaries';
-import { settleNativeCleanup } from './native-operation';
-import { MetadataSnapshot } from './metadata-snapshot';
-import type { WorkerSweepEvidence } from './worker-state';
+import type { PartitionSummaries } from './observation/partition-summaries';
+import { settleNativeCleanup } from './native/native-operation';
+import { MetadataSnapshot } from './metadata/metadata-snapshot';
+import type { WorkerSweepEvidence } from './worker/worker-state';
 
 export interface WorkerPostRequest extends LifecycleOptions {
   readonly anchor: InvocationAnchor;

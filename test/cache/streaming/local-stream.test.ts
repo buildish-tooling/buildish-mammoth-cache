@@ -16,8 +16,8 @@
 
 import { createHash } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
-import * as encoding from '../../../src/cache/streaming/encoding';
-import { LocalCodec } from '../../../src/cache/streaming/local-schema';
+import * as encoding from '../../../src/cache/streaming/codec/encoding';
+import { LocalCodec } from '../../../src/cache/streaming/store/local-schema';
 import {
   readLocalStream,
   readLocalRows,
@@ -26,10 +26,10 @@ import {
   type LocalStreamOptions,
   type LocalStreamSeal,
   localPurposes,
-} from '../../../src/cache/streaming/local-stream';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
-import { encodeRecord, rawSha, type Value } from '../../../src/cache/streaming/encoding';
-import { resolveModel, invocationId } from '../../../src/cache/streaming/model';
+} from '../../../src/cache/streaming/store/local-stream';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
+import { encodeRecord, rawSha, type Value } from '../../../src/cache/streaming/codec/encoding';
+import { resolveModel, invocationId } from '../../../src/cache/streaming/codec/model';
 import { localFixtures, localOptions, native, directory, h, nonce } from './local-fixtures';
 function hash(domain: string, rows: Value[]): string {
   const hash = createHash('sha256').update('mammoth:' + domain + ':1\0');

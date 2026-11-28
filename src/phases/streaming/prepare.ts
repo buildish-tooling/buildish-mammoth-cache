@@ -14,6 +14,27 @@
  * limitations under the License.
  */
 
+/**
+ * Provider-neutral prepare phase (`runStreamingPrepare`).
+ *
+ * Order of work:
+ * 1. `prepare-only` jobs only look up the current base generation to emit
+ *    `dependency-gc-due`, in a throwaway scratch root, and return.
+ * 2. Claim the single-run guard; a failure after the claim records
+ *    `JOB_PREPARE_FAILED_STATE` so post publishes nothing.
+ * 3. With caching disabled: reconcile leftovers, save a `streaming-disabled` anchor,
+ *    provision the build tool and install hooks.
+ * 4. Otherwise hand the resolved model, cache `Context` and policy to
+ *    `cache/streaming/prepare.ts`, which restores, merges workers, provisions and installs
+ *    capture hooks, then saves the anchor through `saveAnchor`.
+ * 5. Emit outputs and the summary, and only then advertise a Gradle dependency seed or
+ *    OverlayFS activation through state, outputs and `GRADLE_RO_DEP_CACHE`. The
+ *    advertisement/activation markers let post tell a fully activated layer from one that
+ *    was interrupted midway.
+ *
+ * Protocol: `docs/dev/cache-lifecycle-protocol.md#provider-composition-and-activation-boundary`.
+ */
+
 import { timed } from '../../util/timing';
 import { hostTiming } from '../../host/timing';
 import { randomBytes } from 'node:crypto';
@@ -21,28 +42,31 @@ import { mkdir, mkdtemp, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createCachePartitions } from '../../cache/model';
-import { resolveCacheModel, lineageId, invocationId } from '../../cache/streaming/model';
-import { lineagePrefix } from '../../cache/streaming/native-records';
-import { contextSchema } from '../../cache/streaming/schema';
-import { WorkingBudget } from '../../cache/streaming/tree-state';
+import { resolveCacheModel, lineageId, invocationId } from '../../cache/streaming/codec/model';
+import { lineagePrefix } from '../../cache/streaming/codec/native-records';
+import { contextSchema } from '../../cache/streaming/codec/schema';
+import { WorkingBudget } from '../../cache/streaming/store/tree-state';
 import { prepareStreaming, type StreamingPrepareResult } from '../../cache/streaming/prepare';
-import { dependencyGcSchedule } from '../../cache/streaming/dependency-gc-schedule';
-import { MetadataBaseRestore } from '../../cache/streaming/metadata-base-restore';
-import type { MetadataGeneration } from '../../cache/streaming/metadata-base-records';
-import { LocalCodec } from '../../cache/streaming/local-schema';
-import { OwnedStore } from '../../cache/streaming/owned-store';
-import { NativeRoot } from '../../cache/streaming/native';
+import { dependencyGcSchedule } from '../../cache/streaming/lifecycle/dependency-gc-schedule';
+import { MetadataBaseRestore } from '../../cache/streaming/metadata/metadata-base-restore';
+import type { MetadataGeneration } from '../../cache/streaming/metadata/metadata-base-records';
+import { LocalCodec } from '../../cache/streaming/store/local-schema';
+import { OwnedStore } from '../../cache/streaming/store/owned-store';
+import { NativeRoot } from '../../cache/streaming/native/native';
 import {
   CACHE_METADATA_DIRECTORY,
   CACHE_METADATA_VERSION_DIRECTORY,
 } from '../../cache/metadata-paths';
 import { reconcileDisabledRoot } from '../../cache/streaming/passive-lifecycle';
-import { disabledInvocationAnchor, encodeInvocationAnchor } from '../../cache/streaming/invocation';
+import {
+  disabledInvocationAnchor,
+  encodeInvocationAnchor,
+} from '../../cache/streaming/lifecycle/invocation';
 import {
   claimSingleRunPrepareExecution,
   JOB_PREPARE_FAILED_STATE,
 } from '../../guard/job-single-run';
-import type { LifecycleOptions } from '../../cache/streaming/lifecycle-options';
+import type { LifecycleOptions } from '../../cache/streaming/lifecycle/lifecycle-options';
 import type { BuildToolAdapter, BuildToolProvisioning } from '../../build-tool/types';
 import type { CiPlatformAdapter } from '../../ci';
 import type { NormalizedActionConfig } from '../../config/types';
@@ -62,6 +86,7 @@ import {
   STREAMING_LAYER_ACTIVATED_STATE,
 } from './state';
 export { STREAMING_INVOCATION_STATE } from './state';
+/** Everything prepare needs from the provider entry point; backends are created lazily. */
 export interface StreamingPrepareDependencies extends Omit<LifecycleOptions, 'budget'> {
   readonly budget?: WorkingBudget;
   readonly providerId: string;
@@ -159,6 +184,10 @@ async function checkGeneration(d: StreamingPrepareDependencies) {
   return { outcome: 'generation-checked' as const };
 }
 
+/**
+ * Cache `Context` tuple: `[provider, repository, workflow, runId, job, runAttempt,
+ * sourceRevision, buildTool]` (`cache/streaming/schema.ts`).
+ */
 function cacheContext(
   d: StreamingPrepareDependencies,
   tool: ReturnType<BuildToolAdapter['getBuildToolId']>,
@@ -369,6 +398,11 @@ async function prepareSummary(d: StreamingPrepareDependencies, outcome: string) 
   assert();
 }
 
+/**
+ * Settles a dependency seed after a failed prepare. Before advertisement the seed is retired
+ * here; once advertised, later steps may already use it, so it is kept for the owning post
+ * and only reported. Returns the error to rethrow, aggregated with any cleanup failure.
+ */
 async function cleanupFailedLayer(
   d: StreamingPrepareDependencies,
   prepared: StreamingPrepareResult,
@@ -416,6 +450,7 @@ async function cleanupFailedLayer(
   return e;
 }
 
+/** Runs prepare with timing; see the file header for the sequence and failure handling. */
 export async function runStreamingPrepare(input: StreamingPrepareDependencies) {
   const d = { ...input, timing: input.timing ?? hostTiming(input.runtimeHost) };
   let prepared: Awaited<ReturnType<typeof runStreamingPrepareImpl>> | undefined,

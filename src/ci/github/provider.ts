@@ -14,6 +14,16 @@
  * limitations under the License.
  */
 
+/**
+ * GitHub `CiPlatformAdapter`: builds `CiJobContext` from runner environment variables and
+ * direct-only override inputs, and scopes API credentials to the HTTPS API host.
+ *
+ * Ref resolution order: `github-ref-name` input, PR base ref from the event payload,
+ * `GITHUB_REF_NAME`, `GITHUB_REF`, then the default branch. Default branch: input, event
+ * payload, `GITHUB_DEFAULT_BRANCH`, then `main`. The event payload is read only when the
+ * caller supplies `eventPayload` or `eventPayloadReader`.
+ */
+
 import type { CoreExecutionPhase } from '../../config/types';
 import type { CiJobContext, CiPlatformAdapter, HttpHeadersByHost } from '../types';
 

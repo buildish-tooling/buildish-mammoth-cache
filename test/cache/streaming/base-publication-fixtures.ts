@@ -18,26 +18,26 @@ import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { vi } from 'vitest';
 import type { BaseCacheBackend } from '../../../src/cache/backend';
-import { OwnedStore } from '../../../src/cache/streaming/owned-store';
-import { LocalCodec } from '../../../src/cache/streaming/local-schema';
+import { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
+import { LocalCodec } from '../../../src/cache/streaming/store/local-schema';
 import {
   invocationId,
   lineageId,
   resolveModel,
   type ResolvedModel,
-} from '../../../src/cache/streaming/model';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
+} from '../../../src/cache/streaming/codec/model';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import {
   createMetadataDescriptor,
   createMetadataGeneration,
-} from '../../../src/cache/streaming/metadata-base-records';
-import { encodeRecord } from '../../../src/cache/streaming/encoding';
+} from '../../../src/cache/streaming/metadata/metadata-base-records';
+import { encodeRecord } from '../../../src/cache/streaming/codec/encoding';
 import {
   prepareStreaming,
   type StreamingPrepareRequest,
 } from '../../../src/cache/streaming/prepare';
-import type { Context } from '../../../src/cache/streaming/schema';
-import type { GenerationEntry } from '../../../src/cache/streaming/native-records';
+import type { Context } from '../../../src/cache/streaming/codec/schema';
+import type { GenerationEntry } from '../../../src/cache/streaming/codec/native-records';
 export const h = 'a'.repeat(64),
   currentRef = 'refs/heads/main';
 /** V2-only test owner and extraction double; no old tree/digest/replay fixtures. */

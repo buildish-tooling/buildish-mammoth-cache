@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** Links from runtime messages to the released user documentation of this Action version. */
+
 import { version } from '../../package.json';
 
 const RELEASED_DOCS_ROOT = 'https://buildish.org/components/mammoth-cache/releases/';

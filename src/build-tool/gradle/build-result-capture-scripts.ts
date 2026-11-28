@@ -84,8 +84,11 @@ export function toGroovySingleQuotedString(value: string): string {
 
 /** Internal lifecycle target; summary eligibility never controls registration. */
 export interface GradleOperationalCapture {
+  /** Invocation id (64 hex) written into each registration record. */
   readonly invocation: string;
+  /** Absolute registration directory. */
   readonly directory: string;
+  /** Seed-using worker: a registration failure fails the build instead of only warning. */
   readonly layered?: boolean;
 }
 

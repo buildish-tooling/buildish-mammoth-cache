@@ -20,10 +20,10 @@ import {
   LocalStreamGrammar,
   writeLocalStream,
   readLocalStream,
-} from '../../../src/cache/streaming/local-stream';
-import { handoffSchemas } from '../../../src/cache/streaming/lifecycle-handoff';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
-import { encodeRecord, rawSha, type Value } from '../../../src/cache/streaming/encoding';
+} from '../../../src/cache/streaming/store/local-stream';
+import { handoffSchemas } from '../../../src/cache/streaming/lifecycle/lifecycle-handoff';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
+import { encodeRecord, rawSha, type Value } from '../../../src/cache/streaming/codec/encoding';
 import { localFixtures, directory } from './local-fixtures';
 function fixture() {
   const f = localFixtures(),

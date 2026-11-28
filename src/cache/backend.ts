@@ -33,9 +33,14 @@ export const STANDARD_BASE_CACHE_BACKEND_CAPABILITIES: BaseCacheBackendCapabilit
   supportsExplicitSave: true,
 };
 
-/** Explicit extraction/archive root; relative request patterns remain version-stable. */
+/** Options shared by base-cache operations. */
 export interface BaseCacheOperationOptions {
+  /**
+   * Explicit extraction/archive root. Request paths stay relative to it, so the provider's
+   * path-derived cache version does not depend on the runner's absolute paths.
+   */
   readonly archiveRoot?: string;
+  /** Check for a matching entry without downloading it. */
   readonly lookupOnly?: boolean;
 }
 

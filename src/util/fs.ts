@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/** Small filesystem predicates and checks shared by configuration and wrapper provisioning. */
+
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { lstat, realpath } from 'node:fs/promises';

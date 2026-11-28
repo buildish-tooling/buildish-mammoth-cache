@@ -14,6 +14,16 @@
  * limitations under the License.
  */
 
+/**
+ * Typed source of truth for every public action input and prepare output: names, tool
+ * applicability, runtime defaults, config-file permission and value kind, and descriptions.
+ *
+ * `actions/github/{gradle,maven}/action.yml` and the generated tables in `docs/user/configuration.md`
+ * must match this file (`test/config/public-contract.test.ts`). Inputs declare no metadata
+ * default in `action.yml` because GitHub would pass it as if set directly, masking
+ * config-file values; defaults are applied in the normalizers instead.
+ */
+
 import { DEFAULT_GRADLE_DEPENDENCY_CACHE_LAYER, DEFAULT_MAX_DIRECTORY_ENTRIES } from './types';
 
 /** Build-tool action variants covered by the public contract. */
@@ -100,6 +110,7 @@ const BOTH = ['gradle', 'maven'] as const;
 const GRADLE = ['gradle'] as const;
 const MAVEN = ['maven'] as const;
 
+/** All public inputs in published order; `property: null` marks direct-only provider inputs. */
 export const PUBLIC_ACTION_INPUTS = [
   {
     name: 'config-file',
@@ -402,6 +413,7 @@ export const PUBLIC_ACTION_INPUTS = [
   },
 ] as const satisfies readonly PublicActionInputContract[];
 
+/** Prepare outputs; `tools` omitted means both actions expose the output. */
 export const PUBLIC_ACTION_OUTPUTS = [
   {
     name: 'gradle-ro-dep-cache',

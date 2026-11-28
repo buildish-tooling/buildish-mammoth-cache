@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * `WorkflowArtifactBackend` over `@actions/artifact`. Raw worker mode (`skipArchive` /
+ * `skipDecompress`) transfers one file without the zip wrapper; the returned descriptor
+ * then carries that file's basename as the artifact name.
+ */
+
 import path from 'node:path';
 import artifactClient, { type ArtifactClient } from '@actions/artifact';
 

@@ -14,8 +14,15 @@
  * limitations under the License.
  */
 
+/**
+ * Runs `gradle --stop` for one captured installation under an owned, bounded process tree.
+ * Timeouts terminate only that client pipeline, never a discovered daemon PID. Build JVM
+ * options are cleared so the client does not inherit heaps or agents.
+ */
+
 import { spawn } from 'node:child_process';
 import path from 'node:path';
+/** Installation fields from a registration record. */
 export interface GradleInstallation {
   readonly gradleHome: string;
   readonly gradleUserHome: string;

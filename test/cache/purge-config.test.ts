@@ -18,11 +18,11 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { parseCachePartitionsInput } from '../../src/config/shared';
 import { createCachePartitions } from '../../src/cache/model';
-import { resolveCacheModel, resolveModel } from '../../src/cache/streaming/model';
-import { LocalCodec } from '../../src/cache/streaming/local-schema';
-import { writeLocalStream, readLocalStream } from '../../src/cache/streaming/local-stream';
-import { WorkingBudget } from '../../src/cache/streaming/tree-state';
-import { rawSha, type Value } from '../../src/cache/streaming/encoding';
+import { resolveCacheModel, resolveModel } from '../../src/cache/streaming/codec/model';
+import { LocalCodec } from '../../src/cache/streaming/store/local-schema';
+import { writeLocalStream, readLocalStream } from '../../src/cache/streaming/store/local-stream';
+import { WorkingBudget } from '../../src/cache/streaming/store/tree-state';
+import { rawSha, type Value } from '../../src/cache/streaming/codec/encoding';
 import { localOptions } from './streaming/local-fixtures';
 
 const preset = {

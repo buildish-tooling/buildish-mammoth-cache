@@ -18,18 +18,18 @@ import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { FileHandle } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
-import { InstallScratch } from '../../../src/cache/streaming/install-scratch';
+import { InstallScratch } from '../../../src/cache/streaming/install/install-scratch';
 import {
   buildInstallIndex,
   indexedNode,
   indexedChildren,
-} from '../../../src/cache/streaming/install-index';
-import { installCurrentRows } from '../../../src/cache/streaming/install-current';
-import { OwnedStore } from '../../../src/cache/streaming/owned-store';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
+} from '../../../src/cache/streaming/install/install-index';
+import { installCurrentRows } from '../../../src/cache/streaming/install/install-current';
+import { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import { localFixtures, directory, native } from './local-fixtures';
-import type { LocalRow } from '../../../src/cache/streaming/local-stream';
-import { encodeRecord, type Value } from '../../../src/cache/streaming/encoding';
+import type { LocalRow } from '../../../src/cache/streaming/store/local-stream';
+import { encodeRecord, type Value } from '../../../src/cache/streaming/codec/encoding';
 const roots: string[] = [];
 afterEach(async () => {
   for (const root of roots.splice(0)) {

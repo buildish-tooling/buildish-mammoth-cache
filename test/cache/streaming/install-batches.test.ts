@@ -18,9 +18,12 @@ import { afterEach, expect, it } from 'vitest';
 import { mixedDirectoryFixture } from './mixed-directory-fixture';
 import { installFixture } from './install-fixture';
 import { freezeInstallPlan } from './install-plan-fixture';
-import { InstallAdmission } from '../../../src/cache/streaming/install-admission';
-import { InstallProgram, InstallReaders } from '../../../src/cache/streaming/install-program';
-import type { Value } from '../../../src/cache/streaming/encoding';
+import { InstallAdmission } from '../../../src/cache/streaming/install/install-admission';
+import {
+  InstallProgram,
+  InstallReaders,
+} from '../../../src/cache/streaming/install/install-program';
+import type { Value } from '../../../src/cache/streaming/codec/encoding';
 const fixtures: Awaited<ReturnType<typeof installFixture>>[] = [];
 afterEach(async () => {
   for (const f of fixtures.splice(0)) {

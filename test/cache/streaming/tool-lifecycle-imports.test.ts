@@ -15,7 +15,7 @@
  */
 
 import { beforeEach, expect, it, vi } from 'vitest';
-import type { Context } from '../../../src/cache/streaming/schema';
+import type { Context } from '../../../src/cache/streaming/codec/schema';
 
 const loads = vi.hoisted(() => ({ gradle: 0, capture: 0, consumers: 0, process: 0, reports: 0 }));
 vi.mock('../../../src/build-tool/gradle/lifecycle', async (original) => {

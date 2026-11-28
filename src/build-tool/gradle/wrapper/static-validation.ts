@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * Offline wrapper checks: discovers the selected `gradle-wrapper.properties` files inside the
+ * real workspace and validates distribution URL, checksum and store layout before anything
+ * is downloaded (`docs/architecture/wrapper-provisioning.md#properties-file-validation`).
+ */
+
 import { lstat, readFile, readdir, realpath } from 'node:fs/promises';
 import path from 'node:path';
 

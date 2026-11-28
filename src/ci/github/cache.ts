@@ -14,6 +14,13 @@
  * limitations under the License.
  */
 
+/**
+ * `BaseCacheBackend` over `@actions/cache`. Paths are rewritten relative to the cache root
+ * and operations run with the process working directory and `GITHUB_WORKSPACE` pointed at
+ * it, so cache versions and archive member names do not depend on runner paths. Saves are
+ * refused unless the cache service can confirm finalization (service V2).
+ */
+
 import * as toolkitCache from '@actions/cache';
 import { warning } from '@actions/core';
 import { mkdir } from 'node:fs/promises';
@@ -33,7 +40,11 @@ import {
 const NO_CACHE_PATHS_FOUND_ERROR_FRAGMENT =
   'Path Validation Error: Path(s) specified in the action for caching do(es) not exist';
 
-/** Installed @actions/cache 6.3.0 internal/config selector, mirrored because it is not exported. */
+/**
+ * Whether `@actions/cache` will use cache service V2, whose save confirms finalization.
+ * Mirrors the toolkit's internal selector (version 6.3.0), which is not exported; recheck it
+ * when upgrading `@actions/cache`.
+ */
 export function githubCacheFinalizesSave(env: NodeJS.ProcessEnv = process.env): boolean {
   const host = new URL(env.GITHUB_SERVER_URL || 'https://github.com').hostname
     .trimEnd()

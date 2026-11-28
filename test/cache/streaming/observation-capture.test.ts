@@ -18,11 +18,11 @@ import { symlink, utimes, writeFile } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import { executeFixtureGc as executeGc } from './observation-fixtures';
 import { captureFixtureObservations as captureObservations } from './observation-fixtures';
-import { PartitionSummaries } from '../../../src/cache/streaming/partition-summaries';
-import { InstallScratch } from '../../../src/cache/streaming/install-scratch';
-import { NativeReadPhase } from '../../../src/cache/streaming/native-read-phase';
-import { resolveModel } from '../../../src/cache/streaming/model';
-import { tuple, type Value } from '../../../src/cache/streaming/encoding';
+import { PartitionSummaries } from '../../../src/cache/streaming/observation/partition-summaries';
+import { InstallScratch } from '../../../src/cache/streaming/install/install-scratch';
+import { NativeReadPhase } from '../../../src/cache/streaming/native/native-read-phase';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
+import { tuple, type Value } from '../../../src/cache/streaming/codec/encoding';
 import { observationFixture } from './observation-fixtures';
 const fixtures: Awaited<ReturnType<typeof observationFixture>>[] = [];
 afterEach(async () => {

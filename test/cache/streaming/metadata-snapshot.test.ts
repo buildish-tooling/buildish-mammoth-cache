@@ -17,13 +17,13 @@
 import { chmod, readFile, utimes, writeFile, readdir, rename, mkdir } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import { installFixture } from './install-fixture';
-import { resolveModel } from '../../../src/cache/streaming/model';
-import { MetadataSnapshot } from '../../../src/cache/streaming/metadata-snapshot';
-import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata-publication-source';
-import { publishMetadataBase } from '../../../src/cache/streaming/metadata-publication';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
+import { MetadataSnapshot } from '../../../src/cache/streaming/metadata/metadata-snapshot';
+import { MetadataPublicationSource } from '../../../src/cache/streaming/metadata/metadata-publication-source';
+import { publishMetadataBase } from '../../../src/cache/streaming/metadata/metadata-publication';
 import type { BaseCacheBackend } from '../../../src/cache/backend';
-import { sameNative, type NativeIdentity } from '../../../src/cache/streaming/native';
-import { OwnedStore } from '../../../src/cache/streaming/owned-store';
+import { sameNative, type NativeIdentity } from '../../../src/cache/streaming/native/native';
+import { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
 const fixtures: Awaited<ReturnType<typeof installFixture>>[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();

@@ -19,11 +19,11 @@ import { readdir, readFile } from 'node:fs/promises';
 import { mixedDirectoryFixture } from './mixed-directory-fixture';
 import { installFixture } from './install-fixture';
 import { freezeInstallPlan, assertFrozenInstall, type FrozenInstall } from './install-plan-fixture';
-import { takeInstallIndexes } from '../../../src/cache/streaming/install-plan';
-import { InstallScratch } from '../../../src/cache/streaming/install-scratch';
-import { InstallParents } from '../../../src/cache/streaming/install-parents';
-import type { MetadataMemberReader } from '../../../src/cache/streaming/metadata-install-context';
-import type { Value } from '../../../src/cache/streaming/encoding';
+import { takeInstallIndexes } from '../../../src/cache/streaming/install/install-plan';
+import { InstallScratch } from '../../../src/cache/streaming/install/install-scratch';
+import { InstallParents } from '../../../src/cache/streaming/install/install-parents';
+import type { MetadataMemberReader } from '../../../src/cache/streaming/metadata/metadata-install-context';
+import type { Value } from '../../../src/cache/streaming/codec/encoding';
 const fixtures: Awaited<ReturnType<typeof installFixture>>[] = [];
 afterEach(async () => {
   for (const f of fixtures.splice(0)) {

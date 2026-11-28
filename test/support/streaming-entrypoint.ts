@@ -72,7 +72,7 @@ export async function entrypointBundles(root: string, native = false) {
                       return undefined;
                     }
                     return path.resolve(args.resolveDir, args.path) ===
-                      path.resolve('src/cache/streaming/native')
+                      path.resolve('src/cache/streaming/native/native')
                       ? { path: path.resolve('test/support/entrypoint-native-work.ts') }
                       : undefined;
                   });

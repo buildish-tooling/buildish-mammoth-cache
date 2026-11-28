@@ -38,23 +38,23 @@ import {
   uploadWorkerArtifact,
   discoverWorkerArtifacts,
   acquireWorkerArtifacts,
-} from '../../../src/cache/streaming/worker-service';
-import { workerArtifactName } from '../../../src/cache/streaming/worker-artifact-identity';
-import { DownloadedWorkerArchive } from '../../../src/cache/streaming/worker-download';
+} from '../../../src/cache/streaming/worker/worker-service';
+import { workerArtifactName } from '../../../src/cache/streaming/worker/worker-artifact-identity';
+import { DownloadedWorkerArchive } from '../../../src/cache/streaming/worker/worker-download';
 import { MATRIX_JOBS_DOCS_URL } from '../../../src/util/docs-links';
-import { NativeReadPhase } from '../../../src/cache/streaming/native-read-phase';
-import { OwnedStore } from '../../../src/cache/streaming/owned-store';
-import { LocalCodec } from '../../../src/cache/streaming/local-schema';
-import { invocationId, resolveModel } from '../../../src/cache/streaming/model';
-import { mergeWorkerArchives } from '../../../src/cache/streaming/worker-merge';
-import { WorkingBudget } from '../../../src/cache/streaming/tree-state';
+import { NativeReadPhase } from '../../../src/cache/streaming/native/native-read-phase';
+import { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
+import { LocalCodec } from '../../../src/cache/streaming/store/local-schema';
+import { invocationId, resolveModel } from '../../../src/cache/streaming/codec/model';
+import { mergeWorkerArchives } from '../../../src/cache/streaming/worker/worker-merge';
+import { WorkingBudget } from '../../../src/cache/streaming/store/tree-state';
 import { localFixtures } from './local-fixtures';
-import { tuple } from '../../../src/cache/streaming/encoding';
+import { tuple } from '../../../src/cache/streaming/codec/encoding';
 import { initializeCompleteFixture } from './worker-complete-fixtures';
 import {
   acceptWorkerMerge,
   installWorkerMerge,
-} from '../../../src/cache/streaming/worker-incoming';
+} from '../../../src/cache/streaming/worker/worker-incoming';
 import {
   sourceFixture,
   freezeSources,

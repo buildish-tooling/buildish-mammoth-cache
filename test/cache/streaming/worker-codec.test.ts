@@ -19,22 +19,22 @@ import { execFileSync } from 'node:child_process';
 import { buildSync } from 'esbuild';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import * as encoding from '../../../src/cache/streaming/encoding';
+import * as encoding from '../../../src/cache/streaming/codec/encoding';
 import { describe, expect, it, vi } from 'vitest';
 import {
   readWorkerArchive,
   writeWorkerArchive,
   type WorkerEvent,
   type WorkerWriter,
-} from '../../../src/cache/streaming/worker-codec';
+} from '../../../src/cache/streaming/worker/worker-codec';
 import {
   globalChannelKey,
   type WorkerContext,
   type WorkerSweepEvidence,
-} from '../../../src/cache/streaming/worker-state';
-import { resolveModel } from '../../../src/cache/streaming/model';
-import { WorkingBudget, TreeState } from '../../../src/cache/streaming/tree-state';
-import { Digest, type Value } from '../../../src/cache/streaming/encoding';
+} from '../../../src/cache/streaming/worker/worker-state';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
+import { WorkingBudget, TreeState } from '../../../src/cache/streaming/store/tree-state';
+import { Digest, type Value } from '../../../src/cache/streaming/codec/encoding';
 import {
   byteSource,
   context,
@@ -927,7 +927,7 @@ it('owns retained basenames without retaining each long full-path backing string
   const program = buildSync({
     stdin: {
       contents: `
-    import {WorkingBudget,TreeState} from './src/cache/streaming/tree-state';
+    import {WorkingBudget,TreeState} from './src/cache/streaming/store/tree-state';
     global.gc(); const before=process.memoryUsage().heapUsed;
     const tree=new TreeState(new WorkingBudget());
     const parent='p'.repeat(14000); tree.open(''); tree.open(parent);

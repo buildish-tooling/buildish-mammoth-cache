@@ -19,9 +19,9 @@ import { sep } from 'node:path';
 import { readFile, rename, mkdir } from 'node:fs/promises';
 import type * as FsPromises from 'node:fs/promises';
 import { installFixture } from './install-fixture';
-import { resolveModel } from '../../../src/cache/streaming/model';
+import { resolveModel } from '../../../src/cache/streaming/codec/model';
 import { freezeInstallPlan } from './install-plan-fixture';
-import { executeInstall } from '../../../src/cache/streaming/install-execute';
+import { executeInstall } from '../../../src/cache/streaming/install/install-execute';
 const counts = vi.hoisted(() => ({ prefix: '', renames: 0, exdev: false }));
 vi.mock('node:fs/promises', async (original) => {
   const actual = await original<typeof FsPromises>();

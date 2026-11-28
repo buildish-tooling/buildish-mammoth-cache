@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+/**
+ * Gradle `BuildToolAdapter`: Gradle user home as cache root, built-in partitions and hard
+ * excludes (see `docs/architecture/gradle-cache-internals.md`), wrapper JAR provisioning and
+ * the build-result capture init script.
+ */
+
 import type { CiJobContext } from '../../ci';
 import type { NormalizedGradleConfig } from '../../config/types';
 import type {
