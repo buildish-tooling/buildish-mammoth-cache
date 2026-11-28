@@ -18,6 +18,15 @@ limitations under the License.
 
 ## Unreleased
 
+- Cache the Kotlin DSL incremental-compilation state that Gradle 9.9 and later keep under
+  `caches/<version>/kotlin-dsl/ic/<key>/` as complete units (one producer per entry), and the
+  content-addressed classpath snapshots under `kotlin-dsl/classpath-snapshots/snapshots/` as
+  ordinary files. Gradle 9.9 builds previously reported both as omitted and recomputed them in
+  every job: a job that changes a build script can now recompile it incrementally, and every
+  job reuses the classpath ABI hashes that key the compiled scripts. Their
+  `classpath-snapshots/gc.properties` cleanup marker is excluded. The internal cache schema
+  moves to 10, so existing Gradle and Maven caches start cold once.
+
 ## 0.7.0
 
 - Cache Gradle Kotlin DSL version-catalog accessor workspaces

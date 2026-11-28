@@ -167,6 +167,14 @@ test.skipIf(!enabled)(
       expect(kinds.has('kotlin-accessor-jars') || kinds.has('kotlin-accessor-directories')).toBe(
         true,
       );
+      // Gradle 9.9 and later keep per-script incremental-compilation state (`kotlin-dsl/ic/`).
+      const [major, minor] = /^caches\/(\d+)\.(\d+)/u
+        .exec([...ea.units.keys()].find((root) => root.includes('/kotlin-dsl/'))!)!
+        .slice(1)
+        .map(Number);
+      expect(kinds.has('kotlin-incremental-compilation')).toBe(
+        major > 9 || (major === 9 && minor >= 9),
+      );
       for (const log of [logA, logB]) {
         expect(transformLines(log, 'files CacheableExpandJar')).toHaveLength(2);
         expect(transformLines(log, 'files NonCacheableExpandJar')).toHaveLength(2);

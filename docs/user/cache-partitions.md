@@ -32,16 +32,16 @@ A and the record while reusing existing B/C objects. Changed partitions are uplo
 
 The Gradle action resolves `GRADLE_USER_HOME` into these ordered partitions:
 
-| Partition              | Contents                                                  | Default |
-| ---------------------- | --------------------------------------------------------- | ------- |
-| `dependency-artifacts` | External artifacts in `caches/modules-2/files-2.1/**`     | enabled |
-| `module-support`       | Top-level `caches/jars-*/**` and `caches/resources-*/**`  | enabled |
-| `dependency-metadata`  | Complete dependency-resolution metadata snapshots         | enabled |
-| `transforms-metadata`  | Complete artifact-transform workspaces                    | enabled |
-| `kotlin-dsl`           | Compiled Kotlin DSL scripts and generated Gradle API JARs | enabled |
-| `groovy-dsl`           | Complete compiled Groovy DSL workspaces                   | enabled |
-| `build-cache`          | The local Gradle build cache                              | enabled |
-| `wrapper-dists`        | Wrapper-downloaded Gradle distributions                   | enabled |
+| Partition              | Contents                                                                                       | Default |
+| ---------------------- | ---------------------------------------------------------------------------------------------- | ------- |
+| `dependency-artifacts` | External artifacts in `caches/modules-2/files-2.1/**`                                          | enabled |
+| `module-support`       | Top-level `caches/jars-*/**` and `caches/resources-*/**`                                       | enabled |
+| `dependency-metadata`  | Complete dependency-resolution metadata snapshots                                              | enabled |
+| `transforms-metadata`  | Complete artifact-transform workspaces                                                         | enabled |
+| `kotlin-dsl`           | Compiled Kotlin DSL scripts, their incremental-compilation state and generated Gradle API JARs | enabled |
+| `groovy-dsl`           | Complete compiled Groovy DSL workspaces                                                        | enabled |
+| `build-cache`          | The local Gradle build cache                                                                   | enabled |
+| `wrapper-dists`        | Wrapper-downloaded Gradle distributions                                                        | enabled |
 
 See [Gradle cache internals](../../architecture/gradle-cache-internals/) for details on what each
 partition covers and why certain directories are excluded.
@@ -93,13 +93,16 @@ to reject conflicting complete workspace views. Single-writer publication is uns
 The `kotlin-dsl` partition uses the same whole-workspace transport for recognized
 `caches/<version>/kotlin-dsl/scripts/<32-hex-key>/` and
 `accessors/<32-hex-key>/`, `accessors/<32-hex-key>-PS/` (plugin-spec accessors) or
-`accessors/<32-hex-key>-VC/` (version-catalog accessors) roots. Supported scripts
+`accessors/<32-hex-key>-VC/` (version-catalog accessors) roots, and for Gradle 9.9
+incremental-compilation entries under `kotlin-dsl/ic/<32-hex-key>/`. Supported scripts
 contain `metadata.bin`, `classes/` and `instrumented/classes/`; accessor workspaces
 contain metadata plus either `classes.jar`/`sources.jar`, or `classes/`/`sources/`
-for directory-based accessors, including `-PS` and `-VC`. Empty output directories are preserved. Unknown or incomplete modern
+for directory-based accessors, including `-PS` and `-VC`; incremental-compilation entries
+contain `outputs/` and `sources/`. Empty output directories are preserved. Unknown or incomplete modern
 layouts are skipped with warnings, and partial configured ownership fails.
-Gradle 9 cleanup bookkeeping under `kotlin-dsl/accessors/.internal/` and
-`kotlin-dsl/scripts/.internal/` is host-local and excluded.
+Gradle 9.9 classpath snapshots under `kotlin-dsl/classpath-snapshots/snapshots/` are
+ordinary files. Gradle 9 cleanup bookkeeping under `kotlin-dsl/*/.internal/` and
+`kotlin-dsl/classpath-snapshots/gc.properties` is host-local and excluded.
 Legacy `caches/<version>/scripts/` files and generated Gradle API JARs remain
 ordinary strict files in this partition. Set `conflict-handling: default` to
 reject conflicting complete workspace views while retaining whole-unit capture.

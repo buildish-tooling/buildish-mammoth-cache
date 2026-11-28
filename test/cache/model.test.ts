@@ -442,3 +442,31 @@ it('allows explicit module-support include remapping after disabling dependency-
   );
   expect(model.owner('caches/modules-2/files-2.1/g/a/1/hash/a.jar')[0]).toBe('module-support');
 });
+
+it('keeps Kotlin DSL classpath snapshots and IC state but excludes their cleanup marker', () => {
+  const hard = gradleAdapter.getHardCacheExcludeGlobs();
+  const model = resolveCacheModel(
+    {
+      buildToolId: 'gradle',
+      hardCacheExcludeGlobs: hard,
+      partitions: createCachePartitions([], gradleAdapter.getBuiltInPartitionPresets(), hard),
+    },
+    'layer-',
+    1,
+  );
+  const dsl = 'caches/9.9.3/kotlin-dsl';
+  for (const path of [
+    dsl + '/classpath-snapshots/gc.properties',
+    dsl + '/ic/.internal/gc.properties',
+  ]) {
+    expect(() => model.owner(path), path).toThrow('Unowned');
+  }
+  const hash = 'a'.repeat(32);
+  for (const path of [
+    `${dsl}/classpath-snapshots/snapshots/${hash}.abi`,
+    `${dsl}/classpath-snapshots/snapshots/${hash}.snapshot`,
+    `${dsl}/ic/${hash}/ic-state/last-build.bin`,
+  ]) {
+    expect(model.owner(path)[0], path).toBe('kotlin-dsl');
+  }
+});

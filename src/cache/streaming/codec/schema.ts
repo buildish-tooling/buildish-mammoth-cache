@@ -85,6 +85,7 @@ export const unitKindSchema = z.enum([
   'kotlin-accessor-directories',
   'kotlin-plugin-spec-accessors',
   'kotlin-version-catalog-accessors',
+  'kotlin-incremental-compilation',
 ]);
 export type UnitKind = z.infer<typeof unitKindSchema>;
 

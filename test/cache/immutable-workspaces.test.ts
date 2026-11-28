@@ -15,7 +15,11 @@
  */
 
 import { expect, it } from 'vitest';
-import { workspaceKind, workspaceRoot } from '../../src/cache/immutable-workspaces';
+import {
+  isWorkspaceCachePath,
+  workspaceKind,
+  workspaceRoot,
+} from '../../src/cache/immutable-workspaces';
 
 const accessors = 'caches/9.8.1/kotlin-dsl/accessors/' + 'a'.repeat(32);
 
@@ -40,3 +44,19 @@ it.each(['-XY', '-ps', '-vc', '-VCX', '-VC-PS', '_VC'])(
     expect(workspaceRoot(accessors + suffix + '/metadata.bin')).toBeNull();
   },
 );
+
+it('recognizes Kotlin DSL incremental-compilation entries as units', () => {
+  const root = 'caches/9.9.3/kotlin-dsl/ic/' + 'a'.repeat(32);
+  expect(workspaceRoot(root + '/ic-state/caches-jvm/jvm/x.tab')).toBe(root);
+  expect(workspaceKind(root)).toBe('kotlin-incremental-compilation');
+  expect(workspaceRoot('caches/9.9.3/kotlin-dsl/ic/cache.bin')).toBeNull();
+  expect(isWorkspaceCachePath('caches/9.9.3/kotlin-dsl/ic/cache.bin')).toBe(true);
+});
+
+it('treats Kotlin DSL classpath snapshots as ordinary files', () => {
+  const file = 'caches/9.9.3/kotlin-dsl/classpath-snapshots/snapshots/' + 'a'.repeat(32) + '.abi';
+  expect(workspaceRoot(file)).toBeNull();
+  expect(isWorkspaceCachePath(file)).toBe(false);
+  expect(isWorkspaceCachePath('caches/9.9.3/kotlin-dsl/classpath-snapshots')).toBe(false);
+  expect(isWorkspaceCachePath('caches/9.9.3/kotlin-dsl/classpath-snapshots-x/a')).toBe(true);
+});

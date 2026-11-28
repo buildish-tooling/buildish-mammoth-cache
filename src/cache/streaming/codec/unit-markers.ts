@@ -41,7 +41,9 @@ export class UnitMarkers {
             ? ['metadata.bin', 'metadata/metadata.bin']
             : kind === 'kotlin-accessor-jars'
               ? ['metadata.bin', 'classes.jar', 'sources.jar']
-              : ['metadata.bin'];
+              : kind === 'kotlin-incremental-compilation'
+                ? []
+                : ['metadata.bin'];
     this.directoryMarkers =
       kind === 'artifact-transform'
         ? ['transformed']
@@ -53,7 +55,10 @@ export class UnitMarkers {
                 kind === 'kotlin-version-catalog-accessors' ||
                 kind === 'kotlin-accessor-directories'
               ? ['classes', 'sources']
-              : [];
+              : kind === 'kotlin-incremental-compilation'
+                ? // `ic-state/` is absent until a script's second compile.
+                  ['outputs', 'sources']
+                : [];
   }
 
   private relative(path: string): string {

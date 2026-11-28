@@ -78,6 +78,50 @@ it('chooses whole ordinal workspace producer and independently hashes opposing l
   await result.dispose();
   expect(f.budget.retained).toBe(0);
 });
+// Each worker rewrites the same script's IC entry in place; a mix of two entries' files
+// would pair one worker's `ic-state/` with the other's `outputs/`.
+it('chooses one whole producer entry for a Kotlin DSL incremental-compilation key', async () => {
+  const ic = 'caches/9.9.3/kotlin-dsl/ic/' + 'e'.repeat(32);
+  const f = await completeFixture('gradle', 'choose-worker-directory'),
+    b = await completeArchive(f, 'B', {
+      [ic + '/outputs/Build_gradle.class']: 'class-b',
+      [ic + '/outputs/Build_gradle$1.class']: 'lambda-b',
+      [ic + '/sources/build.gradle.kts']: 'source-b',
+      [ic + '/ic-state/last-build.bin']: 'state-b',
+    }),
+    a = await completeArchive(f, 'A', {
+      [ic + '/outputs/Build_gradle.class']: 'class-a',
+      [ic + '/sources/build.gradle.kts']: 'source-a',
+      [ic + '/ic-state/last-build.bin']: 'state-a',
+    });
+  const result = await mergeWorkerArchives(f.store, [b, a], {
+    budget: f.budget,
+    ordinaryOrder: ['B', 'A'],
+    ordinaryPolicy: 'strict',
+  });
+  const nativeRoot = f.store.root.resolve(result.partitions[0].nativeRoot);
+  for (const file of [
+    'outputs/Build_gradle.class',
+    'sources/build.gradle.kts',
+    'ic-state/last-build.bin',
+  ]) {
+    expect(await readFile(nativeRoot + '/' + ic + '/' + file, 'utf8')).toMatch(/-a$/u);
+  }
+  expect(
+    (await facts(result))
+      .map((r) => r[1])
+      .filter((p) => typeof p === 'string' && p.startsWith(ic + '/'))
+      .sort(),
+  ).toEqual(
+    ['outputs/Build_gradle.class', 'sources/build.gradle.kts', 'ic-state/last-build.bin']
+      .map((p) => ic + '/' + p)
+      .sort(),
+  );
+  expect(result.warnings.count).toBe(1);
+  await result.dispose();
+  expect(f.budget.retained).toBe(0);
+});
+
 it('chooses one producer for a Kotlin DSL version-catalog accessor workspace key', async () => {
   const vc = 'caches/9.8.1/kotlin-dsl/accessors/' + 'c'.repeat(32) + '-VC';
   const accessor = (origin: string) => ({

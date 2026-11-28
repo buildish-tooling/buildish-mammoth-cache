@@ -356,7 +356,8 @@ binding and digests are defined below.
 Here `cid` is a `uint`, `path`/`root` are full logical paths and `name` is one
 component. Unit kinds are `maven-directory`, `artifact-transform`, `groovy`,
 `kotlin-script`, `kotlin-accessor-jars`, `kotlin-accessor-directories`,
-`kotlin-plugin-spec-accessors`, and `kotlin-version-catalog-accessors`. Their roots and required structure must match the
+`kotlin-plugin-spec-accessors`, `kotlin-version-catalog-accessors`, and
+`kotlin-incremental-compilation`. Their roots and required structure must match the
 validated model and build-tool classifier. A sender cannot invent a unit to bypass
 conflict handling. Kind and required markers are revalidated at close.
 

@@ -45,13 +45,16 @@ entry. Verification uses an isolated temporary keyring with automatic key retrie
 
 The streaming family identity binds `CACHE_SCHEMA_VERSION` from
 `src/config/types.ts`, the resolved partition model, and the named wire,
-native, generation and local profiles. The current family uses schema 9 and
+native, generation and local profiles. The current family uses schema 10 and
 the v2 worker, native, generation and local profiles. An incompatible
 format change needs corresponding profiles, vectors, Action docs and a
 coordinated upgrade. Old backend families start cold.
 
 Changes to ordered partition ownership, purge rules, publication settings
-or writer assignment already affect the model digest. See the canonical
+or writer assignment already affect the model digest. A new complete-unit kind does
+not: older readers reject it, and user `excludes` overrides keep the model unchanged.
+Add a unit kind only together with a schema bump (`test/cache/streaming/codec/unit-kinds.test.ts`
+enforces this). See the canonical
 [model/key contract](../native-base-protocol/#model-family-and-key-identities).
 
 ## Static analysis and security scanning

@@ -22,11 +22,13 @@
  */
 import type { CachePartitionDefinition } from './model';
 
-const prefix = /^caches\/(?:[^/]+\/(?:groovy-dsl|kotlin-dsl|transforms)|transforms-[^/]+)(?:\/|$)/u;
+// `kotlin-dsl/classpath-snapshots/` holds ordinary content-addressed files, not workspaces.
+const prefix =
+  /^caches\/(?:[^/]+\/(?:groovy-dsl|kotlin-dsl(?!\/classpath-snapshots(?:\/|$))|transforms)|transforms-[^/]+)(?:\/|$)/u;
 export const isTransformWorkspace = (root: string): boolean =>
   /^caches\/(?:transforms-4|[^/]+\/transforms)\/[a-f0-9]{32}$/u.test(root);
 const rootPattern =
-  /^(caches\/(?:[^/]+\/(?:groovy-dsl\/[a-f0-9]{32}|kotlin-dsl\/(?:scripts\/[a-f0-9]{32}|accessors\/[a-f0-9]{32}(?:-PS|-VC)?))|(?:transforms-4|[^/]+\/transforms)\/[a-f0-9]{32}))(?:\/|$)/u;
+  /^(caches\/(?:[^/]+\/(?:groovy-dsl\/[a-f0-9]{32}|kotlin-dsl\/(?:scripts\/[a-f0-9]{32}|ic\/[a-f0-9]{32}|accessors\/[a-f0-9]{32}(?:-PS|-VC)?))|(?:transforms-4|[^/]+\/transforms)\/[a-f0-9]{32}))(?:\/|$)/u;
 /** Whether `name` lies in a directory that holds immutable workspaces. */
 export const isWorkspaceCachePath = (name: string): boolean => prefix.test(name);
 /** Returns the workspace root directory containing `name`, or `null` outside a workspace. */
@@ -48,6 +50,9 @@ export function workspaceKind(root: string, files: readonly string[] = []) {
   }
   if (root.includes('/kotlin-dsl/scripts/')) {
     return 'kotlin-script' as const;
+  }
+  if (root.includes('/kotlin-dsl/ic/')) {
+    return 'kotlin-incremental-compilation' as const;
   }
   if (root.endsWith('-PS')) {
     return 'kotlin-plugin-spec-accessors' as const;

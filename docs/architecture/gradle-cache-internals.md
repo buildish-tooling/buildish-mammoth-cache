@@ -174,7 +174,7 @@ version. Some subtrees describe local execution state and are excluded:
 ## Kotlin DSL workspaces
 
 Independent producers can generate the same workspace key with different origin
-metadata. The built-in `kotlin-dsl` partition captures complete immutable units
+metadata. The built-in `kotlin-dsl` partition captures complete units
 under `caches/<version>/kotlin-dsl/` and selects one producer per root with
 `choose-worker-directory`. It retains all metadata, files and empty directories.
 The supported layouts are:
@@ -193,16 +193,37 @@ The supported layouts are:
   whose identity is `<classloader-hash>-<suffix>` and whose outputs are `classes/`
   and `sources/`; the Gradle 8.7, 9.7.1, 9.8.1 and 9.9.2 sources define only these
   two suffixes.
+- `ic/<32-hex>/` (Gradle 9.9 and later): mutable incremental-compilation state for one
+  script, with required `outputs/` and `sources/` directories and, from the script's
+  second compile on, `ic-state/`. Unlike the workspaces above, the key hashes the script's
+  absolute path, compile stage, target, kind and compiler options, not its content, and
+  Gradle rewrites the entry in place under a per-script lock
+  ([`KotlinDslIncrementalCompilationCache`](https://github.com/gradle/gradle/blob/v9.9.2/platforms/core-configuration/kotlin-dsl/src/main/kotlin/org/gradle/kotlin/dsl/cache/KotlinDslIncrementalCompilationCache.kt)).
+  Gradle compiles into `outputs/` and copies the classes into a new `scripts/<32-hex>/`
+  workspace. A restored entry therefore only helps when a script misses its `scripts/`
+  workspace, and only for a checkout at the same absolute path. Whole-unit handling keeps one
+  producer's `outputs/`, `sources/` and `ic-state/` together. Gradle discards an entry whose
+  `compile-in-progress` marker survived a killed compile, and falls back to a full compile
+  when incremental compilation fails.
+
+Gradle 9.9 also adds `classpath-snapshots/snapshots/<content-hash>.abi` and `.snapshot`
+files, one pair per script-classpath entry
+([`KotlinDslClasspathEntrySnapshotCache`](https://github.com/gradle/gradle/blob/v9.9.2/platforms/core-configuration/kotlin-dsl/src/main/kotlin/org/gradle/kotlin/dsl/cache/KotlinDslClasspathEntrySnapshotCache.kt)).
+Every build reads the `.abi` hashes to key the `scripts/` workspaces; recompiles read the
+`.snapshot` files. Both are immutable and content-addressed, so the `kotlin-dsl` partition
+keeps them as ordinary files, and their `classpath-snapshots/gc.properties` cleanup marker is
+excluded.
 
 Gradle reuses an existing workspace only when the output hashes recorded in its
 `metadata.bin` match the current outputs, and otherwise regenerates it, so a
 restored whole-unit copy is safe to reuse
 ([`AssignImmutableWorkspaceStep`](https://github.com/gradle/gradle/blob/v9.8.1/platforms/core-execution/execution/src/main/java/org/gradle/internal/execution/steps/AssignImmutableWorkspaceStep.java)).
-Gradle 9.8.1 and 9.9.2 open `kotlin-dsl/accessors/` and `kotlin-dsl/scripts/` as fine-grained
-caches whose `.internal/` directories hold locks and cleanup markers
+Gradle 9.8.1 and 9.9.2 open `kotlin-dsl/accessors/` and `kotlin-dsl/scripts/` (9.9 also
+`kotlin-dsl/ic/`) as fine-grained caches whose `.internal/` directories hold locks and cleanup markers
 (`gc.properties`, `gc/<key>/soft.deleted`); the `kotlin-dsl` partition excludes them.
 
-The JAR, `-PS` and `-VC` layouts were observed with Gradle 9.8.1 (`-PS` and `-VC` also with 8.7);
+The JAR, `-PS` and `-VC` layouts were observed with Gradle 9.8.1 (`-PS` and `-VC` also with 8.7),
+and the `ic/` and `classpath-snapshots/` layouts with Gradle 9.9.0 to 9.9.3;
 the unsuffixed directory variant also has synthetic coverage based on the source above; unknown or incomplete modern
 layouts are skipped with bounded warnings. Partial ownership fails capture.
 Required directories may be empty. Legacy `caches/<version>/scripts/` content and

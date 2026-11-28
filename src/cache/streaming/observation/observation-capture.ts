@@ -83,6 +83,7 @@ const markerNames = new Set([
   'metadata',
   'instrumented/classes',
   'sources',
+  'outputs',
 ]);
 
 export interface ObservationCaptureOptions extends NativeOperationOptions {

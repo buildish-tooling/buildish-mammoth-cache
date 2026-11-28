@@ -110,15 +110,19 @@ const GRADLE_BUILT_IN_CACHE_PARTITION_PRESETS: readonly BuiltInCachePartitionPre
     ],
     conflictHandling: 'choose-worker-directory',
     displayName: 'Kotlin DSL caches',
-    description: 'Compiled Kotlin DSL scripts and generated Gradle API jars.',
+    description:
+      'Compiled Kotlin DSL scripts, their incremental-compilation state and generated Gradle API jars.',
     defaultEnabled: true,
     relativeIncludeGlobs: [
       'caches/*/kotlin-dsl/**',
       'caches/*/scripts/**',
       'caches/*/generated-gradle-jars/**',
     ],
-    // Gradle 9 fine-grained cleanup bookkeeping (locks, `gc/<key>/soft.deleted`); host-local.
-    relativeExcludeGlobs: ['caches/*/kotlin-dsl/*/.internal/**'],
+    // Gradle 9 cleanup bookkeeping (locks, `gc/<key>/soft.deleted`, `gc.properties`); host-local.
+    relativeExcludeGlobs: [
+      'caches/*/kotlin-dsl/*/.internal/**',
+      'caches/*/kotlin-dsl/classpath-snapshots/gc.properties',
+    ],
   },
   {
     id: 'groovy-dsl',

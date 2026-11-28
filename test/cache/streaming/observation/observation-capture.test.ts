@@ -91,19 +91,21 @@ it('captures once with complete protected projections, frozen decisions and no b
   await f.finish();
   expect(f.budget.retained).toBe(0);
 });
-it('reports actual omitted Kotlin DSL members while admitting recognized scripts and accessors', async () => {
+it('reports actual omitted Kotlin DSL members while admitting recognized units and classpath snapshots', async () => {
   const f = await fixture('gradle', { excluded: ['data/pruned/**'] });
   const dsl = 'caches/9.9.2/kotlin-dsl';
   const admitted = {
     [dsl + '/scripts/' + 'a'.repeat(32) + '/metadata.bin']: 'script',
     [dsl + '/scripts/' + 'a'.repeat(32) + '/classes/member.class']: 'class',
     [dsl + '/accessors/' + 'b'.repeat(32) + '-PS/classes.jar']: 'accessor',
+    [dsl + '/ic/' + 'c'.repeat(32) + '/outputs/Build_gradle.class']: 'out',
+    [dsl + '/ic/' + 'c'.repeat(32) + '/sources/build.gradle.kts']: 'src',
+    [dsl + '/classpath-snapshots/snapshots/' + 'd'.repeat(32) + '.abi']: 'abi',
   };
   const unknown = [
     dsl + '/accessors/loose.member',
     dsl + '/scripts/auxiliary.member',
     dsl + '/ic/cache.bin',
-    dsl + '/classpath-snapshots/snapshot.bin',
   ];
   const housekeeping = dsl + '/gc.properties';
   await f.files('', {
@@ -149,9 +151,9 @@ it('reports actual omitted Kotlin DSL members while admitting recognized scripts
     expect(examples).not.toContain('gc.properties');
     expect(await f.store.root.stat(housekeeping)).not.toBeNull();
     const text = info.mock.calls.flat().join('\n');
-    expect(text).toContain('captured=3 files/19 logical bytes');
+    expect(text).toContain('captured=6 files/28 logical bytes');
     expect(text).toContain(
-      'observed-excluded=5 files/0 directories/0 other entries, housekeeping=1 files, unsupported-layout=4 files',
+      'observed-excluded=4 files/0 directories/0 other entries, housekeeping=1 files, unsupported-layout=3 files',
     );
     expect(text).toContain('Unattributed: observed-excluded=2 files/1 directories/0 other entries');
     expect(text).toContain('pruned=1 directories (descendant counts unknown)');
@@ -299,6 +301,45 @@ it.each([true, false])(
     );
     expect(units.map((u) => tuple(u).slice(1, 3))).toEqual([
       ['kotlin-version-catalog-accessors', root],
+    ]);
+    expect(deletion(units[0])).toBe(complete ? 'delete' : 'retain');
+    expect(warning).not.toHaveBeenCalled();
+    await f.finish();
+    expect(f.budget.retained).toBe(0);
+  },
+);
+// Gradle 9.9 writes `ic-state/` only from a script's second compile on.
+it.each([
+  ['with ic-state', true, true],
+  ['without ic-state', false, true],
+  ['without sources', true, false],
+] as const)(
+  'captures Kotlin DSL incremental-compilation entries as complete units (%s)',
+  async (_, state, complete) => {
+    const f = await fixture('gradle'),
+      root = 'caches/9.9.3/kotlin-dsl/ic/' + 'e'.repeat(32);
+    await old(f, root + '/outputs/Build_gradle.class');
+    if (complete) {
+      await old(f, root + '/sources/build.gradle.kts');
+    }
+    if (state) {
+      await old(f, root + '/ic-state/last-build.bin');
+    }
+    const warning = vi.fn();
+    const out = await captureObservations(f.store, { budget: f.budget, onWarning: warning }),
+      units: Value[] = [];
+    await f.store.readStream(
+      out.reference,
+      'observations',
+      { budget: f.budget, partition: null },
+      async (v) => {
+        if (tuple(v)[0] === 'unit-open') {
+          units.push(v);
+        }
+      },
+    );
+    expect(units.map((u) => tuple(u).slice(1, 3))).toEqual([
+      ['kotlin-incremental-compilation', root],
     ]);
     expect(deletion(units[0])).toBe(complete ? 'delete' : 'retain');
     expect(warning).not.toHaveBeenCalled();
