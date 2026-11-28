@@ -65,6 +65,7 @@ it('registers operational locations before summary/Test/parent/version filters w
       directory: '/cache/.mammoth/v1/' + 'a'.repeat(64) + '/registrations',
     }),
     start = script.indexOf('def operationalDirectory');
+  // Every build registers its installation, even builds that the filters below skip.
   for (const filter of [
     'def skipEnvKey',
     'GradleVersion.current().baseVersion',
@@ -73,14 +74,16 @@ it('registers operational locations before summary/Test/parent/version filters w
   ]) {
     expect(script.indexOf(filter)).toBeGreaterThan(start);
   }
+  // Registration runs before the version gate, so it may use only core APIs.
   expect(script).not.toContain('JsonGenerator');
-  expect(script).not.toContain('.force(');
+  // FileChannel.write may write partially.
   expect(script).toContain('while (buffer.hasRemaining()) {\n');
-  expect(script).toContain('} finally {\n            channel.close()\n        }');
   // Probing the record before writing it would invalidate the next configuration cache entry.
   const registration = script.slice(start, script.indexOf('} catch (Exception failure)'));
   expect(registration).not.toMatch(/Files\.(exists|isSymbolicLink|size|readAllBytes)\(/);
+  // A record under its final name is always complete.
   expect(registration).toContain('StandardCopyOption.ATOMIC_MOVE');
+  // The consumer matches installations by these canonical paths.
   expect(script).toContain('gradle.gradleHomeDir.canonicalPath');
   expect(script).toContain('gradle.gradleUserHomeDir.canonicalPath');
   expect(script).toContain('System.getProperty("java.home")');

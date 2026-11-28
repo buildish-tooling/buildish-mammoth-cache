@@ -15,7 +15,7 @@
  */
 
 import { vi } from 'vitest';
-import type { Value } from '../../../src/cache/streaming/codec/encoding';
+import { tuple, type Value } from '../../../src/cache/streaming/codec/encoding';
 import { installFixture } from './install-fixture';
 import { PostAttempt } from '../../../src/cache/streaming/lifecycle/lifecycle-attempt';
 import { OpenedInvocation } from '../../../src/cache/streaming/lifecycle/invocation';
@@ -32,6 +32,16 @@ import {
 import type { ObservationIndex } from '../../../src/cache/streaming/observation/observation-index';
 import type { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
 import type { LifecycleResolver } from '../../../src/build-tool/lifecycle-types';
+// Named fields of observation `file` and `unit-open` records and of the local state
+// (`store/local-schema.ts`), so assertions don't depend on tuple positions.
+/** Observed activity of a `file` or `unit-open` record: `none`, `used` or `upsert`. */
+export const activity = (record: Value) => tuple(record)[4];
+/** Frozen deletion decision of a `file` or `unit-open` record: `retain` or `delete`. */
+export const deletion = (record: Value) => tuple(record)[5];
+/** Lifecycle status of a `local-state` document, e.g. `post-active`. */
+export const localStatus = (state: Value) => tuple(state)[4];
+/** Reference to the bindings document of a `local-state` document. */
+export const bindingsRef = (state: Value) => tuple(state)[5];
 export const rows = (values: readonly Value[]) =>
   (async function* () {
     yield* values;

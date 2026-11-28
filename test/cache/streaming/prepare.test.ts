@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+// Split candidate: when you next change this file, split it by concern, with shared setup in a
+// fixture module (see provider-composition-fixtures.ts):
+// - cold prepare, retry refusal and caller-lifetime checks;
+// - producer admission and worker-archive composition;
+// - managed-directory walk, partition overrides and exclusions;
+// - pending external work and Gradle daemon detection.
 import { chmod, link, mkdir, rm, symlink, writeFile, readFile } from 'node:fs/promises';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';

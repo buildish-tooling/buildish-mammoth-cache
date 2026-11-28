@@ -617,7 +617,7 @@ describe('normalizeActionConfig', () => {
     ).toThrow(/base-directory must be a relative path/u);
   });
 
-  it('rejects unsupported setup-java usage in v1', () => {
+  it('rejects setup-java=true', () => {
     expect(() =>
       normalizeActionConfig(readActionInputs(createInputProvider({ 'setup-java': 'true' })), {
         phase: 'prepare',

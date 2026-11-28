@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+// Split candidate: when you next change this file, split it by concern, with shared setup in a
+// fixture module (see provider-composition-fixtures.ts):
+// - prepare/post round trips and worker/aggregate composition;
+// - snapshot/activity owner retirement, cancellation and failure retention;
+// - GC survivors, purge outcomes and activity classification.
 import path from 'node:path';
 import {
   chmod,

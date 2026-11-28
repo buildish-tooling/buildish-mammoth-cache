@@ -55,7 +55,7 @@ async function activity(f: Awaited<ReturnType<typeof completeFixture>>, q: Value
   }
   return rows;
 }
-it('unions usage, suppresses selected upserts and installs through actual V4a without hashing selected bodies again', async () => {
+it('unions usage, suppresses selected upserts and installs through the real install executor without hashing selected bodies again', async () => {
   const f = await completeFixture();
   await initializeCompleteFixture(f, ['A', 'B']);
   const a = await completeArchive(f, 'A', { 'data/x': 'same' }, ['data/read', 'data/hit']),

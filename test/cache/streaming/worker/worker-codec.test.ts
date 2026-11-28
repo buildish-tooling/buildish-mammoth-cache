@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+// Split candidate: when you next change this file, split it by concern, with shared setup in a
+// fixture module (see provider-composition-fixtures.ts in the parent directory):
+// - literal vectors, seals and gzip framing;
+// - workspace membership and partition ownership;
+// - evidence lifetime: abort, disposal and cleanup.
 import { Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';

@@ -23,7 +23,13 @@ import { InstallScratch } from '../../../../src/cache/streaming/install/install-
 import { NativeReadPhase } from '../../../../src/cache/streaming/native/native-read-phase';
 import { resolveModel } from '../../../../src/cache/streaming/codec/model';
 import { tuple, type Value } from '../../../../src/cache/streaming/codec/encoding';
-import { observationFixture } from '../observation-fixtures';
+import {
+  activity,
+  bindingsRef,
+  deletion,
+  localStatus,
+  observationFixture,
+} from '../observation-fixtures';
 const fixtures: Awaited<ReturnType<typeof observationFixture>>[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -75,12 +81,13 @@ it('captures once with complete protected projections, frozen decisions and no b
     ['a', 'data'],
     ['b', 'data'],
   ]);
-  expect(values.filter((v) => tuple(v)[0] === 'file').every((v) => tuple(v)[5] === 'delete')).toBe(
+  expect(values.filter((v) => tuple(v)[0] === 'file').every((v) => deletion(v) === 'delete')).toBe(
     true,
   );
-  const state = tuple(await f.store.state());
-  expect(state[4]).toBe('post-active');
-  expect(state[6]).not.toEqual(out.reference);
+  const state = await f.store.state();
+  expect(localStatus(state)).toBe('post-active');
+  // Slot 6 is the handoff reference; the observation stream is a different reference.
+  expect(tuple(state)[6]).not.toEqual(out.reference);
   await f.finish();
   expect(f.budget.retained).toBe(0);
 });
@@ -262,7 +269,7 @@ it.each([true, false])(
       },
     );
     expect(units).toHaveLength(1);
-    expect(tuple(units[0])[5]).toBe(complete ? 'delete' : 'retain');
+    expect(deletion(units[0])).toBe(complete ? 'delete' : 'retain');
     await f.finish();
     expect(f.budget.retained).toBe(0);
   },
@@ -293,7 +300,7 @@ it.each([true, false])(
     expect(units.map((u) => tuple(u).slice(1, 3))).toEqual([
       ['kotlin-version-catalog-accessors', root],
     ]);
-    expect(tuple(units[0])[5]).toBe(complete ? 'delete' : 'retain');
+    expect(deletion(units[0])).toBe(complete ? 'delete' : 'retain');
     expect(warning).not.toHaveBeenCalled();
     await f.finish();
     expect(f.budget.retained).toBe(0);
@@ -334,7 +341,7 @@ it.each(['policy', 'phase', 'abort', 'mutation'] as const)(
       await expect(executeGc(f.store, options)).rejects.toThrow();
     } else {
       await expect(captureObservations(f.store, options)).rejects.toThrow();
-      expect(tuple(await f.store.state())[4]).toBe(
+      expect(localStatus(await f.store.state())).toBe(
         what === 'phase' ? 'build-ready' : 'post-active',
       );
     }
@@ -368,7 +375,7 @@ it('captures growing shared Maven coordinates with linear work and stable policy
     }
     await old(f, 'repository/shared/keep.lock');
     const before = f.store.codec.schemas.documents.bindings.parse(
-      await f.store.readDocument(tuple(await f.store.state())[5], 'bindings'),
+      await f.store.readDocument(bindingsRef(await f.store.state()), 'bindings'),
     )[8];
     const pointReads = vi.spyOn(InstallScratch.prototype, 'record');
     const out = await captureObservations(f.store, { budget: f.budget });
@@ -390,7 +397,7 @@ it('captures growing shared Maven coordinates with linear work and stable policy
     await f.finish();
     expect(f.budget.retained).toBe(0);
     const after = f.store.codec.schemas.documents.bindings.parse(
-      await f.store.readDocument(tuple(await f.store.state())[5], 'bindings'),
+      await f.store.readDocument(bindingsRef(await f.store.state()), 'bindings'),
     )[8];
     expect(after).toEqual(before);
   }
@@ -398,7 +405,7 @@ it('captures growing shared Maven coordinates with linear work and stable policy
 });
 
 it('ignores prepare-time activity for removed files and replaced file/directory kinds', async () => {
-  const activity: Value[] = [
+  const imported: Value[] = [
     ['dir-open', ''],
     ['dir-open', 'data'],
     ['used', 'a', 'data'],
@@ -406,7 +413,7 @@ it('ignores prepare-time activity for removed files and replaced file/directory 
     ['dir-close', 'data'],
     ['dir-close', ''],
   ];
-  const f = await fixture('maven', {}, activity);
+  const f = await fixture('maven', {}, imported);
   await old(f, 'data/a/new');
   await old(f, 'data/b');
   const out = await captureObservations(f.store, { budget: f.budget }),
@@ -422,13 +429,13 @@ it('ignores prepare-time activity for removed files and replaced file/directory 
     },
   );
   expect(files).toHaveLength(2);
-  expect(files.every((v) => tuple(v)[4] === 'none')).toBe(true);
+  expect(files.every((v) => activity(v) === 'none')).toBe(true);
   await f.finish();
   expect(f.budget.retained).toBe(0);
 });
 it('retains whole imported activity on the surviving post-build workspace view', async () => {
   const root = 'caches/transforms-4/' + 'a'.repeat(32),
-    activity: Value[] = [
+    imported: Value[] = [
       ['dir-open', ''],
       ['dir-open', 'caches'],
       ['dir-open', 'caches/transforms-4'],
@@ -441,7 +448,7 @@ it('retains whole imported activity on the surviving post-build workspace view',
       ['dir-close', 'caches'],
       ['dir-close', ''],
     ],
-    f = await fixture('gradle', {}, activity);
+    f = await fixture('gradle', {}, imported);
   for (const name of ['metadata.bin', 'results.bin', 'transformed/current']) {
     await old(f, root + '/' + name);
   }
@@ -458,7 +465,7 @@ it('retains whole imported activity on the surviving post-build workspace view',
     },
   );
   expect(files).toHaveLength(3);
-  expect(files.every((v) => tuple(v)[4] === 'upsert' && tuple(v)[5] === 'retain')).toBe(true);
+  expect(files.every((v) => activity(v) === 'upsert' && deletion(v) === 'retain')).toBe(true);
   await f.finish();
   expect(f.budget.retained).toBe(0);
 });
@@ -477,7 +484,7 @@ it('rejects cancellation during final cleanup after durable observation commitme
   await expect(
     captureObservations(f.store, { budget: f.budget, signal: abort.signal }),
   ).rejects.toBe(reason);
-  expect(tuple(await f.store.state())[4]).toBe('post-active');
+  expect(localStatus(await f.store.state())).toBe('post-active');
   await f.finish();
   expect(f.budget.retained).toBe(0);
 });
@@ -519,8 +526,8 @@ it.each([
       },
     );
     expect(files).toHaveLength(1);
-    expect(tuple(files[0])[4]).toBe(expected);
-    expect(tuple(files[0])[5]).toBe('retain');
+    expect(activity(files[0])).toBe(expected);
+    expect(deletion(files[0])).toBe('retain');
     await f.finish();
   },
 );

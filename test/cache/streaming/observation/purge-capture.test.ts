@@ -20,7 +20,7 @@ import { setTimeout } from 'node:timers/promises';
 import { captureFixtureObservations as captureObservations } from '../observation-fixtures';
 import { afterEach, expect, it, vi } from 'vitest';
 import { installFixture } from '../install-fixture';
-import { initializeObservationFixture } from '../observation-fixtures';
+import { initializeObservationFixture, localStatus } from '../observation-fixtures';
 import { type ObservationCaptureOptions } from '../../../../src/cache/streaming/observation/observation-capture';
 import { tuple, type Value } from '../../../../src/cache/streaming/codec/encoding';
 import { PartitionSummaries } from '../../../../src/cache/streaming/observation/partition-summaries';
@@ -270,7 +270,7 @@ it.each(['file', 'parent', 'after-unlink', 'revoke', 'unlink-error'] as const)(
     await expect(
       captureObservations(f.store, { budget: f.budget, purgeWindow: f.grant }),
     ).rejects.toThrow();
-    expect(((await f.store.state()) as Value[])[4]).toBe('post-active');
+    expect(localStatus(await f.store.state())).toBe('post-active');
   },
 );
 it('preserves hardlinked candidates and ordinary excluded siblings', async () => {
@@ -421,7 +421,7 @@ it.each(['abort', 'revoke'] as const)(
     counts.onStat = undefined;
     expect(seen).toBe(2);
     expect(await f.store.root.stat('data/runtime.lock')).not.toBeNull();
-    expect(((await f.store.state()) as Value[])[4]).toBe('post-active');
+    expect(localStatus(await f.store.state())).toBe('post-active');
   },
 );
 it('rejects an expired window at final acceptance while preserving a committed observation', async () => {

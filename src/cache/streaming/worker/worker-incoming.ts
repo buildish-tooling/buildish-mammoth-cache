@@ -59,7 +59,8 @@ const accepted = new WeakMap<
 >();
 // Protocol: docs/dev/cache-protocol.md#complete-unit-and-final-acceptance.
 // No incoming partition escapes until ALL archives, activity and native staging have
-// completed. V4a retains exclusive responsibility for current/preimage/backup/install.
+// completed. The install executor (`install/install-execute.ts`) retains exclusive
+// responsibility for current/preimage/backup/install.
 export async function acceptWorkerMerge(
   store: OwnedStore,
   result: WorkerMergeResult,

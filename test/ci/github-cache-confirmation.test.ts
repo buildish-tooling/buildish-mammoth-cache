@@ -31,7 +31,7 @@ it.each([
     githubCacheFinalizesSave({ GITHUB_SERVER_URL: host, ACTIONS_CACHE_SERVICE_V2: flag }),
   ).toBe(expected);
 });
-it('gates V1 outgoing but retains restore, then allows V2 finalized direct results', async () => {
+it('refuses saves on cache service V1 but keeps restore, then allows finalized saves on V2', async () => {
   vi.stubEnv('GITHUB_SERVER_URL', 'https://github.com');
   vi.stubEnv('ACTIONS_CACHE_SERVICE_V2', '');
   const sdk = {

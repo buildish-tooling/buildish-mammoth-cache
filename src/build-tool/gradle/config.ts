@@ -105,7 +105,7 @@ export function normalizeGradleActionConfig(
 
   if (setupJava) {
     throw new Error(
-      'setup-java=true is not supported in v1. Run actions/setup-java before this action instead.',
+      'setup-java=true is not supported. Run actions/setup-java before this action instead.',
     );
   }
 
@@ -179,7 +179,7 @@ function normalizeGradleUserHome(input: string, env: NodeJS.ProcessEnv | undefin
   }
   if (path.resolve(trimmed) !== path.resolve(supportedDefault)) {
     throw new Error(
-      'Non-default gradle-user-home values are not supported in v1. Use the default GRADLE_USER_HOME location.',
+      'Non-default gradle-user-home values are not supported. Use the default GRADLE_USER_HOME location.',
     );
   }
   return supportedDefault;
