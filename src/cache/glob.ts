@@ -14,8 +14,23 @@
  * limitations under the License.
  */
 
+/**
+ * Matcher for the restricted partition glob dialect validated in `config/shared.ts`: `*`
+ * within one segment and `**` as a whole segment; no character classes or negation.
+ */
+
 type GlobSegment = { readonly regex: RegExp } | 'globstar';
 
+/**
+ * Compiles cache-root-relative globs into one predicate over `/`-separated paths.
+ *
+ * Scopes:
+ * - `exact`: `name` itself matches some pattern.
+ * - `descendants`: some path strictly below directory `name` could match; used to prune
+ *   directory walks without listing them.
+ * - `subtree`: `name` matches a pattern ending in `**`, so `name` and everything below it
+ *   match.
+ */
 export function createCacheGlobMatcher(patterns: readonly string[]) {
   const compiled: GlobSegment[][] = patterns.map((pattern) =>
     pattern

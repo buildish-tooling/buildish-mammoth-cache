@@ -14,6 +14,13 @@
  * limitations under the License.
  */
 
+/**
+ * Per-job single-run guard. A job may use one Mammoth Cache action once: prepare claims a
+ * job-scoped guard file in the runner temp directory with an exclusive create, and post
+ * runs its owning lifecycle only when this invocation holds the claim and prepare did not
+ * fail. A second `uses:` of the action in the same job is rejected, and its post is a no-op.
+ */
+
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import * as os from 'node:os';
@@ -26,7 +33,10 @@ export const JOB_SINGLE_RUN_OWNER_TOKEN_STATE = 'buildish-mammoth-cache-job-sing
 /** CI state key set to `'true'` when the prepare phase was rejected as a duplicate. */
 export const JOB_SINGLE_RUN_DUPLICATE_STATE = 'buildish-mammoth-cache-job-single-run-duplicate';
 
-/** Set only when prepare failed after claiming ownership; finalize must perform no writes. */
+/**
+ * Set only when prepare failed after claiming ownership. Finalize then publishes nothing; it
+ * only settles prepare's own hooks and dependency seed (`phases/streaming/post.ts`).
+ */
 export const JOB_PREPARE_FAILED_STATE = 'buildish-mammoth-cache-prepare-failed';
 
 const JOB_SINGLE_RUN_DIRECTORY = 'buildish-mammoth-cache-job-guards';
@@ -65,7 +75,7 @@ export interface JobSingleRunPostDecision {
  *
  * Writes a guard file using `O_EXCL` (atomic create) semantics so concurrent action
  * invocations within the same job cannot both succeed. On success, persists the owner token
- * in CI state for the finalize phase to verify. On conflict, marks the invocation as a
+ * in CI state; finalize treats its presence as proof of ownership. On conflict, marks the invocation as a
  * duplicate so its finalize phase is skipped.
  *
  * @throws When the guard file cannot be created for a reason other than `EEXIST`.

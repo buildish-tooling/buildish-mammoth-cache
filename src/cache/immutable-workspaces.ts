@@ -13,6 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/**
+ * Path recognizers for Gradle's immutable, hash-named workspaces (Groovy/Kotlin DSL script
+ * caches, Kotlin accessors, artifact transforms). Each workspace root travels between jobs
+ * as one complete unit rather than file by file (see
+ * `docs/architecture/delta-protocol.md#complete-workspaces-and-maven-directories` and
+ * `docs/architecture/gradle-cache-internals.md#artifact-transforms`).
+ */
 import type { CachePartitionDefinition } from './model';
 
 const prefix = /^caches\/(?:[^/]+\/(?:groovy-dsl|kotlin-dsl|transforms)|transforms-[^/]+)(?:\/|$)/u;
@@ -20,14 +27,18 @@ export const isTransformWorkspace = (root: string): boolean =>
   /^caches\/(?:transforms-4|[^/]+\/transforms)\/[a-f0-9]{32}$/u.test(root);
 const rootPattern =
   /^(caches\/(?:[^/]+\/(?:groovy-dsl\/[a-f0-9]{32}|kotlin-dsl\/(?:scripts\/[a-f0-9]{32}|accessors\/[a-f0-9]{32}(?:-PS)?))|(?:transforms-4|[^/]+\/transforms)\/[a-f0-9]{32}))(?:\/|$)/u;
+/** Whether `name` lies in a directory that holds immutable workspaces. */
 export const isWorkspaceCachePath = (name: string): boolean => prefix.test(name);
+/** Returns the workspace root directory containing `name`, or `null` outside a workspace. */
 export const workspaceRoot = (name: string): string | null => rootPattern.exec(name)?.[1] ?? null;
 const partitionPath = (name: string): boolean =>
   /^caches\/(?:[^/]+\/(?:groovy-dsl|kotlin-dsl|scripts|generated-gradle-jars|transforms)|transforms-[^/]+)\//u.test(
     name,
   );
+/** Whether every include glob of `p` targets workspace directories (whole-unit partition). */
 export const isWorkspacePartition = (p: CachePartitionDefinition): boolean =>
   p.relativeIncludeGlobs.length > 0 && p.relativeIncludeGlobs.every(partitionPath);
+/** Classifies a workspace root; accessor jars vs. directories is decided by its `files`. */
 export function workspaceKind(root: string, files: readonly string[] = []) {
   if (isTransformWorkspace(root)) {
     return 'artifact-transform' as const;
