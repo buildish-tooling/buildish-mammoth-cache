@@ -14,6 +14,26 @@
  * limitations under the License.
  */
 
+/**
+ * Provider-neutral post phase (`runStreamingPost`).
+ *
+ * Dispatch:
+ * - Guard says skip: no publication. If prepare failed after claiming the job, still remove
+ *   hooks and settle a seed or OverlayFS layer that prepare may already have advertised.
+ * - `streaming-disabled` anchor: remove hooks and report the build only.
+ * - Layer advertised in the handoff but activation never recorded: settle the layer
+ *   without capture or publication.
+ * - Otherwise by codec access and role: read-only, distributed worker (upload one worker
+ *   artifact) or base publisher (standalone/aggregator; publish a base generation).
+ *
+ * Tuple positions used here: anchor `[kind, version, rootPath, rootIdentity, context, ...]`
+ * (disabled: `[kind, version, context, hookRoot, captureTempDirectory]`), `context[7]` is the
+ * build tool, handoff `header[4]` the capture temp directory and `header[12]`/`header[13]`
+ * the dependency seed and OverlayFS records (`cache/streaming/lifecycle-handoff.ts`).
+ *
+ * Protocol: `docs/dev/cache-lifecycle-protocol.md#provider-composition-and-activation-boundary`.
+ */
+
 import { timed } from '../../util/timing';
 import { hostTiming } from '../../host/timing';
 import {
@@ -44,6 +64,7 @@ import type { BaseCacheBackend } from '../../cache/backend';
 import type { WorkflowArtifactBackend } from '../../delta/backend';
 import type { BuildReport } from '../../build-tool/types';
 import type { Context } from '../../cache/streaming/schema';
+/** Everything post needs from the provider entry point; backends are created lazily. */
 export interface StreamingPostDependencies extends Omit<LifecycleOptions, 'budget'> {
   readonly budget?: WorkingBudget;
   readonly runtimeHost: HostStateStore & HostReporter;
@@ -55,12 +76,14 @@ export interface StreamingPostDependencies extends Omit<LifecycleOptions, 'budge
   readonly analytics?: boolean;
 }
 
+/** Liveness check before ordinary work; honors `signal`. */
 function assertCurrent(d: StreamingPostDependencies) {
   d.signal?.throwIfAborted();
   if (d.assertCurrent() !== undefined) {
     throw new Error('Lifecycle assertion must be synchronous.');
   }
 }
+/** Liveness check before cleanup work; honors only `cleanupSignal`. */
 function assertCleanup(d: StreamingPostDependencies) {
   d.cleanupSignal?.throwIfAborted();
   if (d.assertCurrent() !== undefined) {
@@ -296,6 +319,7 @@ async function emit(
   return sink;
 }
 
+/** Runs post with timing; see the file header for the dispatch. */
 export async function runStreamingPost(input: StreamingPostDependencies) {
   const d = { ...input, timing: input.timing ?? hostTiming(input.runtimeHost) };
   return timed(

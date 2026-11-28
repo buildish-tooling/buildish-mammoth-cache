@@ -14,6 +14,16 @@
  * limitations under the License.
  */
 
+/**
+ * Action state keys written by prepare and read by post. Together with the single-run
+ * guard keys (`guard/job-single-run.ts`) they are the whole prepare-to-post handoff kept
+ * in host state; everything else is persisted under the cache root.
+ */
+
+/**
+ * Encoded invocation anchor (`cache/streaming/invocation.ts`): which root, identity and
+ * context prepare bound, or a `streaming-disabled` anchor when caching is off.
+ */
 export const STREAMING_INVOCATION_STATE = 'buildish-mammoth-cache-streaming-invocation';
 
 /** Conservative marker written before any layer path/environment publication is attempted. */
