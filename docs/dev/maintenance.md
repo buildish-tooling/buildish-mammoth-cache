@@ -43,18 +43,27 @@ entry. Verification uses an isolated temporary keyring with automatic key retrie
 
 ## Cache schema and profile changes
 
-The streaming family identity binds `CACHE_SCHEMA_VERSION` from
-`src/config/types.ts`, the resolved partition model, and the named wire,
-native, generation and local profiles. The current family uses schema 10 and
-the v2 worker, native, generation and local profiles. An incompatible
-format change needs corresponding profiles, vectors, Action docs and a
-coordinated upgrade. Old backend families start cold.
+The streaming family identity binds the build tool's entry in `CACHE_SCHEMA_VERSIONS`
+(`src/config/types.ts`), the family retention policy and the named wire, native,
+generation and local profiles. The current families use schema 10 for both tools and
+the v2 worker, native and local profiles with generation-v4. An incompatible format
+change needs corresponding profiles, vectors, Action docs and a coordinated upgrade.
+Old backend families start cold. Bump one tool's schema only for a change to that
+tool's global compatibility.
 
-Changes to ordered partition ownership, purge rules, publication settings
-or writer assignment already affect the model digest. A new complete-unit kind does
-not: older readers reject it, and user `excludes` overrides keep the model unchanged.
-Unit kinds are defined in `src/cache/unit-surfaces.ts`. Add a unit kind only together with a schema bump (`test/cache/streaming/codec/unit-kinds.test.ts`
-enforces this). [Build-tool cache review](../build-tool-cache-review/) describes how to
+Partition rows and cache layouts don't affect the family. Each partition has a
+compatibility key over its row, the hard excludes and the `layoutVersion` of every
+surface in `src/cache/unit-surfaces.ts` its includes can reach. Readers restore only
+entries whose key matches theirs, so:
+
+- a change to a partition row colds only that partition;
+- a new or changed unit kind, marker, ordinary child or namespace needs a
+  `layoutVersion` bump of its surface (`test/cache/layout-versions.test.ts` enforces
+  this), which colds only the partitions that reach the surface;
+- a new surface gets its own row with `layoutVersion: 1`.
+
+Older readers never decode a partition whose key differs, so they don't meet unknown
+unit kinds. [Build-tool cache review](../build-tool-cache-review/) describes how to
 classify a new layout. See the canonical
 [model/key contract](../native-base-protocol/#model-family-and-key-identities).
 

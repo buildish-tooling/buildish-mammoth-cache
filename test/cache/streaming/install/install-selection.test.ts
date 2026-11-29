@@ -56,7 +56,7 @@ async function select(
     inputs.find((input) => input.partition === p[0])?.reference ??
       createMetadataDescriptor(f.model, [
         f.model.family,
-        f.model.id,
+        f.model.compatibility.get(p[0])!,
         p[0],
         'a'.repeat(64),
         'b'.repeat(64),

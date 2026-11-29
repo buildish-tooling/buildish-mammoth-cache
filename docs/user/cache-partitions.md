@@ -149,9 +149,11 @@ partition covers and why certain files are excluded.
 Built-in partitions for both tools keep a deterministic order. Custom partitions are appended after
 the active built-ins in the order supplied by `cache-partitions`.
 
-The resolved partition order, include/exclude sets, publication policies, and writer identities are bound into
-the model identity, which is part of the cache family. Changing the active partition layout
-produces a different family and therefore starts a cold lineage for the complete managed state.
+Each partition's include/exclude sets, purge rules, publication policy, writer identity and
+`read-only-layer` setting are bound into its compatibility key, together with the hard excludes
+and the layout version of the cache areas its includes can reach. Restore uses a saved partition
+only when its key matches. Changing one partition starts only that partition cold; the others keep
+restoring. Partitions that share Maven coordinate directories restore or start cold together.
 
 ## Purgeable files (unreleased streaming lifecycle)
 
@@ -181,7 +183,7 @@ are frozen for retry; changing current defaults cannot change an existing attemp
 - Built-in overrides with `includes: []` disable that built-in.
 - Custom partitions with `includes: []` are rejected.
 - `read-only-layer` is a boolean, defaulting to false for custom partitions. It participates in
-  family identity. Only the built-in dependency artifact and metadata layouts qualify for the
+  the partition's compatibility key. Only the built-in dependency artifact and metadata layouts qualify for the
   initial Gradle layer; custom remapping falls back to ordinary writable installation.
 - If the same file matches more than one active partition, ownership validation fails instead of guessing an owner.
 
@@ -290,8 +292,9 @@ Examples:
 ]
 ```
 
-This example: overrides `dependency-artifacts`, disables `kotlin-dsl`, and adds a custom partition. The
-model identity changes, so it uses a different cache family than the default layout.
+This example: overrides `dependency-artifacts`, disables `kotlin-dsl`, and adds a custom partition.
+It shares the cache family with the default layout. The overridden and the custom partitions start
+cold once; the unchanged built-in partitions keep restoring.
 
 ## Timestamp garbage collection
 

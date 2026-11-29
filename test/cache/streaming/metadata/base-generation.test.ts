@@ -26,6 +26,7 @@ import { H } from '../../../../src/cache/streaming/codec/encoding';
 import { STREAMING_PROFILES } from '../../../../src/cache/streaming/codec/profiles';
 import { mkdir } from 'node:fs/promises';
 import { encodeRecord } from '../../../../src/cache/streaming/codec/encoding';
+import { encodeMetadataGeneration } from '../../../../src/cache/streaming/metadata/metadata-base-records';
 const fixtures: MetadataFixture[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -91,6 +92,64 @@ it('distinguishes unavailable object groups from declared empty partitions witho
     expect(result.entries.map((e) => e[2])).toEqual(['cold', 'empty']);
     expect(result.entries[0][3]).toBeNull();
     expect(result.entries[1][3]![7]).toBeNull();
+  } finally {
+    await result.dispose();
+  }
+});
+function restoreModel(stateWriter: string) {
+  const hard = ['.mammoth/**', '**/*.lock'];
+  return resolveModel(
+    [
+      'model',
+      1,
+      'maven',
+      hard,
+      [
+        ['data', ['data/**', 'repository/**'], hard, 'aggregate', null, 'default', 0],
+        ['state', ['state/**'], hard, 'single-writer', stateWriter, 'default', 0],
+      ],
+    ],
+    'metadata-restore-',
+    1,
+  );
+}
+it('restores only partitions whose compatibility key matches and leaves a changed one cold', async () => {
+  const writer = restoreModel('A'),
+    f = await fixture(restoreModel('B'));
+  expect(f.model.family).toBe(writer.family);
+  const seeded = await f.seed(
+    { data: { 'data/a': 'base' }, state: { 'state/a': 'snapshot' } },
+    [['data'], ['state']],
+    currentRef,
+    writer,
+  );
+  const result = await acquire(f);
+  try {
+    expect(result.key).toBe(seeded.generation[11]);
+    expect(result.generation![8]).toEqual([seeded.entries[0]]);
+    expect(result.context!.cold).toEqual([['state']]);
+    expect(result.entries.map((e) => e[2])).toEqual(['available', 'cold']);
+    expect(result.entries[1][3]).toBeNull();
+    // The generation and the matching object only; the changed partition is never fetched.
+    expect(f.restore).toHaveBeenCalledTimes(2);
+  } finally {
+    await result.dispose();
+  }
+});
+it('leaves a whole recovery group cold when one member is incompatible', async () => {
+  const writer = restoreModel('A'),
+    f = await fixture(restoreModel('B'));
+  await f.seed(
+    { data: { 'data/a': 'base' }, state: { 'state/a': 'snapshot' } },
+    [['data', 'state']],
+    currentRef,
+    writer,
+  );
+  const result = await acquire(f);
+  try {
+    expect(result.generation![8]).toEqual([]);
+    expect(result.entries.map((e) => e[2])).toEqual(['cold', 'cold']);
+    expect(f.restore).toHaveBeenCalledTimes(1);
   } finally {
     await result.dispose();
   }
@@ -177,7 +236,7 @@ it('bounds and binds locally retained generation control bytes without reading p
   const reference = await f.store.write(
     'generation',
     (async function* () {
-      yield encodeRecord(seeded.generation);
+      yield encodeMetadataGeneration(seeded.generation, f.store.codec.options.model);
     })(),
   );
   expect(

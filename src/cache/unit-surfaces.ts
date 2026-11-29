@@ -15,14 +15,16 @@
  */
 
 /**
- * The single table of complete-unit kinds and the Gradle cache surfaces that hold them. The unit
- * kind enum, workspace root and kind recognition, required markers and capture marker names
- * all derive from it, so adding a layout is one table change (see
- * `docs/dev/build-tool-cache-review.md`).
+ * The single table of complete-unit kinds and the cache surfaces that hold them. The unit kind
+ * enum, workspace root and kind recognition, required markers, capture marker names and each
+ * partition's surface layout versions all derive from it, so adding a layout is one table
+ * change (see `docs/dev/build-tool-cache-review.md`).
  */
 
 const HASH = '[a-f0-9]{32}';
-const VERSION = 'caches/[^/]+';
+// Gradle version directories (`8.14.3`, `9.0-rc-1`) start with a digit.
+const VERSION_SEGMENT = '[0-9][^/]*';
+const VERSION = 'caches/' + VERSION_SEGMENT;
 
 /** One complete-unit kind below a surface. */
 export interface UnitKindDescriptor {
@@ -39,11 +41,24 @@ export interface UnitKindDescriptor {
   readonly directories: readonly string[];
 }
 
-/** A Gradle directory whose contents are complete units, apart from listed ordinary children. */
-export interface UnitSurface {
+/**
+ * A directory whose contents Mammoth classifies by layout. `layoutVersion` is part of the
+ * compatibility key of every partition that can reach the surface: bump it whenever the
+ * surface's kinds, markers, ordinary children or classification change, so older readers
+ * skip those partitions instead of meeting content they don't understand.
+ */
+export interface LayoutSurface {
   readonly surface: string;
-  /** Regex source of the surface directory, relative to the managed root. */
-  readonly namespace: string;
+  readonly layoutVersion: number;
+  /**
+   * Surface directories relative to the managed root. A segment is literal, `<version>` (a
+   * Gradle version directory) or contains `*` (one or more characters).
+   */
+  readonly namespaces: readonly string[];
+}
+
+/** A Gradle surface whose contents are complete units, apart from listed ordinary children. */
+export interface UnitSurface extends LayoutSurface {
   /** Child directories holding ordinary files instead of units. */
   readonly ordinary: readonly string[];
   readonly kinds: readonly UnitKindDescriptor[];
@@ -54,7 +69,8 @@ export const MAVEN_DIRECTORY = 'maven-directory';
 export const GRADLE_UNIT_SURFACES = [
   {
     surface: 'gradle-transforms',
-    namespace: `(?:${VERSION}/transforms|caches/transforms-[^/]+)`,
+    layoutVersion: 1,
+    namespaces: ['caches/<version>/transforms', 'caches/transforms-*'],
     ordinary: [],
     kinds: [
       {
@@ -67,7 +83,8 @@ export const GRADLE_UNIT_SURFACES = [
   },
   {
     surface: 'gradle-groovy-dsl',
-    namespace: `${VERSION}/groovy-dsl`,
+    layoutVersion: 1,
+    namespaces: ['caches/<version>/groovy-dsl'],
     ordinary: [],
     kinds: [
       {
@@ -80,7 +97,8 @@ export const GRADLE_UNIT_SURFACES = [
   },
   {
     surface: 'gradle-kotlin-dsl',
-    namespace: `${VERSION}/kotlin-dsl`,
+    layoutVersion: 1,
+    namespaces: ['caches/<version>/kotlin-dsl'],
     // Content-addressed classpath snapshots (Gradle 9.9+).
     ordinary: ['classpath-snapshots'],
     kinds: [
@@ -126,6 +144,19 @@ export const GRADLE_UNIT_SURFACES = [
   },
 ] as const satisfies readonly UnitSurface[];
 
+/**
+ * Maven coordinate directories (`maven-directory` units) and the resolver-state files that are
+ * never cached (`maven-repository.ts`).
+ */
+export const MAVEN_SURFACES = [
+  { surface: 'maven-repository', layoutVersion: 1, namespaces: ['repository'] },
+] as const satisfies readonly LayoutSurface[];
+
+export const LAYOUT_SURFACES: Readonly<Record<'gradle' | 'maven', readonly LayoutSurface[]>> = {
+  gradle: GRADLE_UNIT_SURFACES,
+  maven: MAVEN_SURFACES,
+};
+
 export type GradleUnitKind = (typeof GRADLE_UNIT_SURFACES)[number]['kinds'][number]['kind'];
 
 export type UnitKindName = typeof MAVEN_DIRECTORY | GradleUnitKind;
@@ -140,12 +171,27 @@ export const UNIT_KIND_NAMES = [
   ...GRADLE_KINDS.map((k) => k.kind as GradleUnitKind),
 ] as [UnitKindName, ...UnitKindName[]];
 
+/** Regex source of one segment; `*` matches `star`. */
+function segmentSource(segment: string, star = '[^/]+') {
+  return segment === '<version>'
+    ? VERSION_SEGMENT
+    : segment
+        .split('*')
+        .map((part) => part.replace(/[.+?^${}()|[\]\\]/gu, '\\$&'))
+        .join(star);
+}
+
 /** Matches paths at or below a surface, apart from its ordinary children. */
 export const WORKSPACE_SURFACE_PATTERN = new RegExp(
   '^(?:' +
-    GRADLE_UNIT_SURFACES.map(
-      (s: UnitSurface) =>
-        s.namespace + (s.ordinary.length ? `(?!/(?:${s.ordinary.join('|')})(?:/|$))` : ''),
+    GRADLE_UNIT_SURFACES.flatMap((s: UnitSurface) =>
+      s.namespaces.map(
+        (n) =>
+          n
+            .split('/')
+            .map((segment) => segmentSource(segment))
+            .join('/') + (s.ordinary.length ? `(?!/(?:${s.ordinary.join('|')})(?:/|$))` : ''),
+      ),
     ).join('|') +
     ')(?:/|$)',
   'u',
@@ -202,3 +248,60 @@ export function unitKindMarkers(kind: UnitKindName) {
 export const UNIT_MARKER_NAMES: ReadonlySet<string> = new Set(
   GRADLE_KINDS.flatMap((k) => [...k.files, ...k.directories]),
 );
+
+/** Literal text before the first and after the last `*` of a segment. */
+function affixes(segment: string) {
+  return {
+    prefix: segment.slice(0, segment.indexOf('*')),
+    suffix: segment.slice(segment.lastIndexOf('*') + 1),
+  };
+}
+
+/** Whether some directory name can match both a glob segment and a namespace segment. */
+function segmentsOverlap(glob: string, namespace: string): boolean {
+  if (!glob.includes('*')) {
+    return new RegExp(`^${segmentSource(namespace)}$`, 'u').test(glob);
+  }
+  if (!namespace.includes('*') && namespace !== '<version>') {
+    // Partition globs match `*` against zero or more characters.
+    return new RegExp(`^${segmentSource(glob, '[^/]*')}$`, 'u').test(namespace);
+  }
+  const g = affixes(glob);
+  if (namespace === '<version>') {
+    return g.prefix === '' || /^[0-9]/u.test(g.prefix);
+  }
+  const n = affixes(namespace);
+  return (
+    (g.prefix.startsWith(n.prefix) || n.prefix.startsWith(g.prefix)) &&
+    (g.suffix.endsWith(n.suffix) || n.suffix.endsWith(g.suffix))
+  );
+}
+
+function globReaches(glob: readonly string[], namespace: readonly string[], g = 0, n = 0): boolean {
+  if (n === namespace.length) {
+    return true;
+  }
+  if (g === glob.length) {
+    return false;
+  }
+  return (
+    glob[g] === '**' ||
+    (segmentsOverlap(glob[g], namespace[n]) && globReaches(glob, namespace, g + 1, n + 1))
+  );
+}
+
+/**
+ * The surfaces whose contents some include glob can match, with their layout versions, in
+ * table order. Conservative: a glob that might reach a surface counts, since an extra surface
+ * only makes a partition cold for older readers more often, never restores unknown content.
+ */
+export function reachableSurfaces(
+  buildTool: 'gradle' | 'maven',
+  includes: readonly string[],
+): [string, number][] {
+  return LAYOUT_SURFACES[buildTool]
+    .filter((s) =>
+      s.namespaces.some((n) => includes.some((glob) => globReaches(glob.split('/'), n.split('/')))),
+    )
+    .map((s) => [s.surface, s.layoutVersion]);
+}

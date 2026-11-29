@@ -31,7 +31,7 @@ import { resolveReadOnlyInput } from './input-provenance';
 import { normalizeRelativePath, parseCachePartitionsInput, validateCacheKeyPrefix } from './shared';
 import {
   CACHE_GC_MODES,
-  CACHE_SCHEMA_VERSION,
+  CACHE_SCHEMA_VERSIONS,
   DEFAULT_MAX_DIRECTORY_ENTRIES,
   JOB_MODES,
   RESTORE_CLEANUP_MODES,
@@ -90,7 +90,7 @@ export function normalizeSharedActionConfig(
     ),
     cacheKeyPrefix: validateCacheKeyPrefix(rawInputs.cacheKeyPrefix || 'buildish-mammoth-cache-'),
     cachePartitions: parseCachePartitionsInput(rawInputs.cachePartitions),
-    cacheSchemaVersion: CACHE_SCHEMA_VERSION,
+    cacheSchemaVersions: CACHE_SCHEMA_VERSIONS,
     cacheMaxDirectoryEntries: parseDirectoryEntryLimit(rawInputs.cacheMaxDirectoryEntries),
     cleanupEnabled: parseBooleanInput(rawInputs.cleanupEnabled || 'true', 'cleanup-enabled'),
     restoreCleanupMode: parseEnumInput(

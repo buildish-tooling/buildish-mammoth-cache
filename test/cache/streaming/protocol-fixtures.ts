@@ -35,7 +35,7 @@ export const modelVector = [
 ] as const;
 export const modelId = 'e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c';
 export const familyId =
-  'mammoth-s1-maven-8b490ffd777d80d346abb010da1a4d8f6e8be8998efd56fa33a1fbda176c4127';
+  'mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996';
 export const context = ['github', 'example/repo', 'ci', '42', 'A', 1, 'rev-1', 'maven'] as const;
 export function workerTrace(example: 'W0' | 'W1'): Value[][] {
   let section = vectors.split('## ' + example + ':')[1].split('\n## ')[0];

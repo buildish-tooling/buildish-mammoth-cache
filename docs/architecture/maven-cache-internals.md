@@ -83,7 +83,7 @@ with the smallest job name in JavaScript UTF-16 ordinal order and retains its
 complete immediate-directory contribution. Membership differences trigger the
 same election as content differences. It does not combine properties, bytes or
 attributes from losing workers. The policy is limited to aggregate Maven
-repository partitions and participates in their model and family identity. This trades the losing workers' cache
+repository partitions and participates in their partition compatibility key. This trades the losing workers' cache
 contents and resolution contexts for one actual producer view. Usage-only
 packages cannot win; forwarding changes producer identity. Different directories
 can elect different producers. See [configuration](../../user/configuration/).

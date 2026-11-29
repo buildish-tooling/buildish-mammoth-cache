@@ -15,8 +15,9 @@
  */
 
 /**
- * Resolved cache model: the canonical model tuple, its id and the cache family derived from
- * key prefix, schema version and protocol profiles. Also answers path ownership (which
+ * Resolved cache model: the canonical model tuple, its id, the cache family derived from key
+ * prefix, schema version, build tool, family policy and protocol profiles, and one
+ * compatibility key per partition. Also answers path ownership (which
  * partition owns a cache-root path), purge claims and directory-walk admission scopes.
  *
  * Model tuple: `['model', 1, buildTool, hardExcludes, partitions, 'retain-dependencies'?]`.
@@ -45,6 +46,7 @@ import {
   type Role,
 } from './schema';
 import { STREAMING_PROFILES, streamingFamilyId } from './profiles';
+import { reachableSurfaces } from '../../unit-surfaces';
 
 // Protocol: docs/dev/native-base-protocol.md#model-family-and-key-identities
 const globs = z
@@ -124,8 +126,13 @@ export interface ResolvedModel {
   readonly dependencyCacheLayer: boolean;
   readonly id: string;
   readonly family: string;
-  readonly familyProjection: readonly ['family', 1, string, number, string, ...string[]];
+  readonly familyProjection: readonly ['family', 2, string, number, string, string, ...string[]];
   readonly partitions: readonly Partition[];
+  /**
+   * Partition id → compatibility key: its row, the hard excludes and the layout versions of the
+   * surfaces its includes can reach. Generation entries restore only when their key matches.
+   */
+  readonly compatibility: ReadonlyMap<string, string>;
   /** The single partition owning `path`; throws for reserved, hard-excluded or unowned paths. */
   owner(path: string): Partition;
   /** Root scope for walking the cache root while pruning subtrees no partition can own. */
@@ -143,7 +150,8 @@ export interface AdmissionScope {
 }
 
 /**
- * Validates a model tuple and derives `id = H('model', tuple)` and the family id. Throws on
+ * Validates a model tuple and derives `id = H('model', tuple)`, the family id and the partition
+ * compatibility keys. Throws on
  * ambiguous ownership rules, invalid conflict policies or purge rules aimed at reserved
  * scopes.
  */
@@ -188,13 +196,26 @@ function resolveModelWithProfiles(
   const id = H('model', tuple);
   const familyProjection = [
     'family',
-    1,
+    2,
     prefix,
     schemaVersion,
-    id,
+    tuple[2],
+    tuple[5] ?? 'default',
     ...Object.values(profiles),
   ] as const;
   const family = streamingFamilyId(tuple[2], H('family', familyProjection));
+  const compatibility = new Map(
+    tuple[4].map((p) => [
+      p[0],
+      H('partition-compat', [
+        'partition-compat',
+        1,
+        p,
+        tuple[3],
+        reachableSurfaces(tuple[2], p[1]),
+      ]),
+    ]),
+  );
   const hard = createCacheGlobMatcher(tuple[3]);
   for (const p of tuple[4]) {
     for (const rule of p[7] ?? []) {
@@ -266,6 +287,7 @@ function resolveModelWithProfiles(
     family,
     familyProjection,
     partitions: tuple[4],
+    compatibility,
     admissionScope: () => admissionScope('', [], parts),
     purge(path) {
       if (isCacheMetadataPath(path)) {

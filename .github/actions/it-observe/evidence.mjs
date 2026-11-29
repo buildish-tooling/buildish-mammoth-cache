@@ -172,7 +172,7 @@ export async function completion(home, expected, prepare, inspectBase = false, i
   const generation = JSON.parse(await record(handoff[8][1], 'generation'));
   assert.equal(generation.length, 13);
   assert(generation[12] === null || (Number.isSafeInteger(generation[12]) && generation[12] >= 0));
-  assert.deepEqual(generation.slice(0, 3), ['generation', 3, 'generation-v3']);
+  assert.deepEqual(generation.slice(0, 3), ['generation', 4, 'generation-v4']);
   assert.equal(generation[11], restored);
   assert(Array.isArray(generation[8]) && generation[8].length <= 64);
   if (expected === 'published') {
@@ -195,8 +195,9 @@ export function verifyChanged(initial, published, reader, partition) {
   assert(old.size === initial.entries.length && next.size === old.size);
   const changed = old.get(partition),
     replacement = next.get(partition);
+  // Stored entries are `[kind, partition, compatibility, objectRef?]`.
   assert(changed?.[0] === 'object' && replacement?.[0] === 'object');
-  assert.notDeepEqual(changed[2], replacement[2], 'Changed partition object was reused');
+  assert.notDeepEqual(changed[3], replacement[3], 'Changed partition object was reused');
   let reused = 0;
   for (const [id, entry] of old) {
     if (id === partition) continue;

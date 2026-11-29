@@ -30,6 +30,7 @@ import {
   decodeMetadataDescriptor,
   createMetadataGeneration,
   decodeMetadataGeneration,
+  encodeMetadataGeneration,
 } from '../../../../src/cache/streaming/metadata/metadata-base-records';
 import { modelVector, vectors } from '../protocol-fixtures';
 import {
@@ -44,7 +45,7 @@ const h = 'a'.repeat(64),
 const model = () => resolveModel(modelVector, 'vectors-', 1);
 function object(partition = 'data') {
   const m = model(),
-    identity: ObjectIdentity = [m.family, m.id, partition, h, h, h];
+    identity: ObjectIdentity = [m.family, m.compatibility.get(partition)!, partition, h, h, h];
   return createMetadataDescriptor(m, identity);
 }
 function digest(domain: string, value: unknown) {
@@ -95,7 +96,7 @@ it('has exactly a bounded identity descriptor with reference binding, no payload
     ),
   ).toThrow('identity');
 });
-it('binds generation-v3 ordered refs/empties and groups using an independent decision oracle', () => {
+it('binds generation-v4 ordered refs/empties and groups using an independent decision oracle', () => {
   const m = model(),
     r = object().reference;
   const entries: [['object', string, ObjectRef], ['empty', string]] = [
@@ -104,27 +105,30 @@ it('binds generation-v3 ordered refs/empties and groups using an independent dec
   ];
   const groups = [['data'], ['metadata']];
   const g = createMetadataGeneration(m, h, 'b'.repeat(64), h, entries, groups);
+  const stored = [entries[0], ['empty', 'metadata', m.compatibility.get('metadata')]];
   const expected = digest('partition-decisions', [
     'partition-decisions',
-    3,
+    4,
     m.family,
     m.id,
     h,
     'b'.repeat(64),
     h,
-    entries,
+    stored,
     groups,
     null,
   ]);
   expect(g[10]).toBe(expected);
   expect(g[11]).toBe(m.family + '-r-' + h + '-g-' + 'b'.repeat(64) + '-d-' + expected);
-  expect(decodeMetadataGeneration(encodeRecord(g), m, g[11])).toEqual(g);
+  const bytes = encodeMetadataGeneration(g, m);
+  expect(JSON.parse(bytes.toString())[8]).toEqual(stored);
+  expect(decodeMetadataGeneration(bytes, m, g[11])).toEqual(g);
   expect(g[8][0]).toEqual(['object', 'data', r]);
-  expect(() => decodeMetadataGeneration(encodeRecord(g), m, 'wrong')).toThrow('pinned');
-  const v1: Value[] = [...g];
-  v1[1] = 1;
-  v1[2] = 'generation-v1';
-  expect(() => decodeMetadataGeneration(encodeRecord(v1), m)).toThrow();
+  expect(() => decodeMetadataGeneration(bytes, m, 'wrong')).toThrow('pinned');
+  const v3: Value[] = JSON.parse(bytes.toString());
+  v3[1] = 3;
+  v3[2] = 'generation-v3';
+  expect(() => decodeMetadataGeneration(encodeRecord(v3), m)).toThrow();
   const old = { family: familyId, id: m.id };
   const oldIdentity: ObjectIdentity = [old.family, old.id, 'data', h, h, h];
   const oldRef: ObjectRef = ['object-ref', oldIdentity, objectKey(oldIdentity), 100, h];
@@ -143,25 +147,27 @@ it('binds generation-v3 ordered refs/empties and groups using an independent dec
   ).toThrow('identity');
 });
 it.each(['partition-order', 'groups', 'decision', 'key', 'profile', 'version'])(
-  'rejects invalid v3 generation %s',
+  'rejects invalid v4 generation %s',
   (kind) => {
     const m = model(),
-      g: unknown[] = createMetadataGeneration(
-        m,
-        h,
-        h,
-        h,
-        [
-          ['empty', 'data'],
-          ['empty', 'metadata'],
-        ],
-        [['data'], ['metadata']],
+      g: unknown[] = JSON.parse(
+        encodeMetadataGeneration(
+          createMetadataGeneration(
+            m,
+            h,
+            h,
+            h,
+            [
+              ['empty', 'data'],
+              ['empty', 'metadata'],
+            ],
+            [['data'], ['metadata']],
+          ),
+          m,
+        ).toString(),
       );
     if (kind === 'partition-order') {
-      g[8] = [
-        ['empty', 'metadata'],
-        ['empty', 'data'],
-      ];
+      g[8] = [(g[8] as unknown[])[1], (g[8] as unknown[])[0]];
     }
     if (kind === 'groups') {
       g[9] = [['data'], ['data']];
@@ -210,13 +216,13 @@ it('keeps a 64 maximum-width partition generation within the control bound', () 
     h,
     h,
     ids.map((id) => {
-      const identity: ObjectIdentity = [m.family, m.id, id, h, h, h];
+      const identity: ObjectIdentity = [m.family, m.compatibility.get(id)!, id, h, h, h];
       return ['object', id, createMetadataDescriptor(m, identity).reference];
     }),
     ids.map((id) => [id]),
   );
-  expect(encodeRecord(g).length).toBeLessThanOrEqual(65536);
-  expect(decodeMetadataGeneration(encodeRecord(g), m)).toEqual(g);
+  expect(encodeMetadataGeneration(g, m).length).toBeLessThanOrEqual(65536);
+  expect(decodeMetadataGeneration(encodeMetadataGeneration(g, m), m)).toEqual(g);
   expect(() => decodeMetadataGeneration(Buffer.alloc(65537, 32), m)).toThrow();
 });
 it('matches the published M2 descriptor, generation, metadata and pinned-summary vectors', () => {
@@ -224,7 +230,7 @@ it('matches the published M2 descriptor, generation, metadata and pinned-summary
     (match) => match[1].split('\n'),
   );
   const m = model(),
-    object = createMetadataDescriptor(m, [m.family, m.id, 'data', h, h, h]);
+    object = createMetadataDescriptor(m, [m.family, m.compatibility.get('data')!, 'data', h, h, h]);
   expect(m.family).toBe(blocks[0][0]);
   expect(object.bytes.toString()).toBe(blocks[1][0] + '\n');
   expect(object.bytes.length).toBe(400);
@@ -240,7 +246,7 @@ it('matches the published M2 descriptor, generation, metadata and pinned-summary
     ],
     [['data'], ['metadata']],
   );
-  expect(encodeRecord(generation).toString()).toBe(blocks[2][0] + '\n');
+  expect(encodeMetadataGeneration(generation, m).toString()).toBe(blocks[2][0] + '\n');
   const budget = new WorkingBudget(),
     summary = new PartitionMetadataSummary(m, 'data', budget, metadataSummaryProfile('linux'));
   const directory = ['native', 1, 'directory', '1', '2', '0', 493, '0', '0', '0', null] as const;
@@ -271,9 +277,9 @@ it('matches the published M2 descriptor, generation, metadata and pinned-summary
 it('rejects a genuine prior worker-profile family even when its native descriptor shape is unchanged', () => {
   const m = model(),
     priorProjection = [...m.familyProjection];
-  priorProjection[5] = 'worker-tar-v1';
+  priorProjection[6] = 'worker-tar-v1';
   const priorFamily = 'mammoth-s1-maven-' + digest('family', priorProjection),
-    identity: ObjectIdentity = [priorFamily, m.id, 'data', h, h, h];
+    identity: ObjectIdentity = [priorFamily, m.compatibility.get('data')!, 'data', h, h, h];
   expect(priorFamily).not.toBe(m.family);
   const bytes = encodeRecord(['base-object', 2, 'native-metadata-v2', identity]),
     reference: ObjectRef = [
@@ -287,9 +293,9 @@ it('rejects a genuine prior worker-profile family even when its native descripto
 });
 
 it.each(['gradle', 'maven'] as const)(
-  'round trips generation-v3 and binds reserved sweep state for %s',
+  'round trips generation-v4 and binds reserved sweep state for %s',
   (tool) => {
-    const m = resolveModel(['model', 1, tool, ...modelVector.slice(3)], 'v3-', 1);
+    const m = resolveModel(['model', 1, tool, ...modelVector.slice(3)], 'v4-', 1);
     const g = createMetadataGeneration(
       m,
       h,
@@ -302,23 +308,73 @@ it.each(['gradle', 'maven'] as const)(
       [['data'], ['metadata']],
     );
     expect(g).toHaveLength(13);
-    expect(g.slice(0, 3)).toEqual(['generation', 3, 'generation-v3']);
+    expect(g.slice(0, 3)).toEqual(['generation', 4, 'generation-v4']);
     expect(g[12]).toBeNull();
-    expect(decodeMetadataGeneration(encodeRecord(g), m, g[11])).toEqual(g);
-    const changed = structuredClone(g);
+    const stored: Value[] = JSON.parse(encodeMetadataGeneration(g, m).toString());
+    expect(decodeMetadataGeneration(encodeRecord(stored), m, g[11])).toEqual(g);
+    const changed = structuredClone(stored);
     changed[12] = 1700000000000;
     expect(() => decodeMetadataGeneration(encodeRecord(changed), m)).toThrow('decision/key');
     changed[10] = digest('partition-decisions', [
       'partition-decisions',
-      3,
+      4,
       ...changed.slice(3, 10),
       changed[12],
     ]);
     changed[11] = m.family + '-r-' + h + '-g-' + h + '-d-' + changed[10];
     expect(decodeMetadataGeneration(encodeRecord(changed), m)[12]).toBe(1700000000000);
-    const prior = [...g.slice(0, 12)];
-    prior[1] = 2;
-    prior[2] = 'generation-v2';
+    const prior = [...stored.slice(0, 12)];
+    prior[1] = 3;
+    prior[2] = 'generation-v3';
     expect(() => decodeMetadataGeneration(encodeRecord(prior), m)).toThrow();
   },
 );
+
+it('projects a stored generation onto a reader with reordered, removed and new partitions', () => {
+  const row = (id: string) => [id, [id + '/**'], ['.mammoth/**'], 'aggregate', null, 'default', 0];
+  const resolve = (ids: string[]) =>
+    resolveModel(['model', 1, 'maven', ['.mammoth/**'], ids.map(row)], 'projection-', 1);
+  const writer = resolve(['a', 'b', 'c']),
+    reader = resolve(['new', 'c', 'a']);
+  expect(reader.family).toBe(writer.family);
+  const objectRef = (id: string) =>
+    createMetadataDescriptor(writer, [writer.family, writer.compatibility.get(id)!, id, h, h, h])
+      .reference;
+  const stored = createMetadataGeneration(
+    writer,
+    h,
+    h,
+    h,
+    [
+      ['object', 'a', objectRef('a')],
+      ['object', 'b', objectRef('b')],
+      ['empty', 'c'],
+    ],
+    [['a', 'b'], ['c']],
+  );
+  const view = decodeMetadataGeneration(encodeMetadataGeneration(stored, writer), reader);
+  // `a` shares a group with the removed `b`, so only `c` restores; `new` has no entry.
+  expect(view[8]).toEqual([['empty', 'c']]);
+  expect(view[9]).toEqual([['new'], ['c'], ['a']]);
+  expect(view[11]).toBe(stored[11]);
+  const independent = createMetadataGeneration(
+    writer,
+    h,
+    h,
+    h,
+    [
+      ['object', 'a', objectRef('a')],
+      ['object', 'b', objectRef('b')],
+      ['empty', 'c'],
+    ],
+    [['a'], ['b'], ['c']],
+  );
+  expect(
+    decodeMetadataGeneration(encodeMetadataGeneration(independent, writer), reader)[8],
+  ).toEqual([
+    ['empty', 'c'],
+    ['object', 'a', objectRef('a')],
+  ]);
+  // A complete view of another model cannot be re-encoded as this reader's record.
+  expect(() => encodeMetadataGeneration(view, reader)).toThrow('Incomplete');
+});

@@ -776,7 +776,7 @@ const baseConfig: NormalizedGradleConfig = {
   allowMissingDependentJobs: true,
   cacheKeyPrefix: 'buildish-mammoth-cache-',
   cachePartitions: [],
-  cacheSchemaVersion: 2,
+  cacheSchemaVersions: { gradle: 2, maven: 2 },
   cacheMaxDirectoryEntries: 100_000,
   wrapperSelectionMode: 'default',
   wrapperPropertiesGlob: '**/gradle/wrapper/gradle-wrapper.properties',

@@ -36,6 +36,7 @@ import { nodeMask, partitionBit } from '../install/install-index';
 import {
   createMetadataDescriptor,
   createMetadataGeneration,
+  encodeMetadataGeneration,
   type MetadataGeneration,
 } from './metadata-base-records';
 import { metadataBaseObjectPaths } from './metadata-base-source';
@@ -314,7 +315,7 @@ async function publishAttempt(
         if (c[0] === 'new') {
           const descriptor = createMetadataDescriptor(model, [
               model.family,
-              model.id,
+              model.compatibility.get(c[1])!,
               c[1],
               request.lineage,
               request.writer,
@@ -617,7 +618,7 @@ async function publishAttempt(
         (request.groups ?? groups.groups()).map((g) => [...g]),
         request.sweepCompleted ? Date.now() : request.lastDependencyGcSweepAt,
       );
-      await control(stage + '/record.json', encodeRecord(generation));
+      await control(stage + '/record.json', encodeMetadataGeneration(generation, model));
       await scratch.flush();
       signal.throwIfAborted();
       const recordPath = store.root.resolve(stage + '/record.json'),

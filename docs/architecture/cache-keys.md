@@ -29,17 +29,27 @@ view. A positive object save alone is insufficient to publish a generation.
 ## Cache family
 
 The family is an opaque identifier beginning with `mammoth-s1-gradle-` or
-`mammoth-s1-maven-`. The digest binds the configured `cache-key-prefix`, internal
-cache schema, resolved partition model and storage, wire and local profiles.
-The partition model binds ordered includes, exclusions, purge rules, publication
-policies and writer identities. It excludes the local path, Java version and
+`mammoth-s1-maven-`. The digest binds the configured `cache-key-prefix`, the build
+tool's internal cache schema, the family retention policy and the storage, wire and
+local profiles. It excludes the partition layout, the local path, Java version and
 runner platform.
 
-Changes to the model or incompatible profiles start a new family. All cooperating
-workers and aggregators must use compatible Action revisions and partition inputs.
-An upgrade to the native v2 and worker TAR-v2 profiles starts cold against old
-backend objects. Keep the package version and the on-wire profile names distinct
-when planning an upgrade.
+Incompatible profiles or a schema bump start a new family. All cooperating workers
+and aggregators must use compatible Action revisions and partition inputs. An
+upgrade to the native v2 and worker TAR-v2 profiles starts cold against old backend
+objects. Keep the package version and the on-wire profile names distinct when
+planning an upgrade.
+
+## Partition compatibility
+
+Each partition has its own compatibility key. It binds the partition's includes,
+exclusions, purge rules, publication policy, writer and seed eligibility, the hard
+excludes, and the layout version of every classified cache surface its includes can
+reach. A generation records each partition's key. Restore uses the entries whose
+key matches the job's own and leaves the others cold. A recovery group goes cold
+as a whole when any member doesn't match. So editing one custom partition, or a new
+layout in the Kotlin DSL caches, colds only the affected partitions: dependency
+caches keep restoring.
 
 ## Ref lineage
 

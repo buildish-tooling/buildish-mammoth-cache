@@ -115,7 +115,7 @@ function cacheModel(adapter: BuildToolAdapter, config: NormalizedActionConfig) {
       dependencyCacheLayer: config.dependencyCacheLayer,
     },
     config.cacheKeyPrefix,
-    config.cacheSchemaVersion,
+    config.cacheSchemaVersions[adapter.getBuildToolId()],
   );
 }
 

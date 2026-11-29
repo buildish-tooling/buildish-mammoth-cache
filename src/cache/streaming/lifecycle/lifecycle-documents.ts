@@ -49,7 +49,7 @@ export function lifecycleDocuments(options: LocalOptions) {
   const ref = <T extends string>(purpose: T) => ownedReferenceSchema(options.invocation, purpose);
   const family = z
     .array(z.union([z.string(), z.number()]))
-    .length(12)
+    .length(13)
     .refine((value) => encodeRecord(value).equals(encodeRecord(options.model.familyProjection)));
   const bindings = z
     .tuple([

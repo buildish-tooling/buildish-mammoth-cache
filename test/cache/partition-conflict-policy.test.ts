@@ -72,14 +72,16 @@ it.each([null, 12, [], {}, 'newest'])('rejects invalid conflict-handling %j', (v
   ).toThrow(/conflict-handling/);
 });
 
-it('uses the same family for explicit default and separates explicit directory selection', () => {
+it('keeps compatibility for explicit default and separates explicit directory selection', () => {
   const strict = model('maven', []);
-  expect(model('maven', [{ id: 'repository', 'conflict-handling': 'default' }]).family).toBe(
-    strict.family,
-  );
+  expect(
+    model('maven', [{ id: 'repository', 'conflict-handling': 'default' }]).compatibility,
+  ).toEqual(strict.compatibility);
   const options = [{ id: 'repository', 'conflict-handling': policy }];
   const chosen = model('maven', options);
-  expect(chosen.family).not.toBe(strict.family);
+  expect(chosen.family).toBe(strict.family);
+  expect(chosen.compatibility.get('repository')).not.toBe(strict.compatibility.get('repository'));
+  expect(chosen.compatibility.get('wrapper-dists')).toBe(strict.compatibility.get('wrapper-dists'));
   expect(chosen.partitions[0][5]).toBe(policy);
   expect(() => model('gradle', options)).toThrow(/aggregate Maven/u);
   for (const override of [{ publication: 'single-writer' }, { includes: ['wrapper/**'] }]) {

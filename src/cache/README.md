@@ -32,9 +32,11 @@ that restores, observes, merges and publishes cache content lives in
 
 ## Invariants
 
-- Partition ids, globs and policies feed the cache family identity (see
+- Partition ids, globs and policies feed each partition's compatibility key (see
   [cache keys](../../docs/architecture/cache-keys.md)). Changing how
-  `createCachePartitions` resolves them changes which caches jobs can share.
+  `createCachePartitions` resolves them changes which partitions jobs can share.
+- A surface's `layoutVersion` in `unit-surfaces.ts` is part of the compatibility key of every
+  partition that can reach it; bump it with any change to that surface's classification.
 - Anything under a `.mammoth` path component is Mammoth metadata, never build-tool
   content (`isCacheMetadataPath`).
 - `BaseCacheBackend.restoreCache` returning `undefined` means "unavailable", not

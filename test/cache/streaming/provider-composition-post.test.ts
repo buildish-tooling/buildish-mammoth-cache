@@ -415,3 +415,37 @@ it.each(['gradle', 'maven'] as const)(
     expect(f.removeHooks).not.toHaveBeenCalled();
   },
 );
+
+it('restores unchanged partitions after one custom partition changes, and republishes', async () => {
+  const partitions = (includes: string[]) =>
+    JSON.stringify([{ id: 'extra', includes, publication: 'single-writer' }]);
+  const first = await fixture('maven', { 'cache-partitions': partitions(['extra/**']) });
+  await runStreamingPrepare(first.deps);
+  await mkdir(path.join(first.home, 'data'), { recursive: true });
+  await mkdir(path.join(first.home, 'extra'), { recursive: true });
+  await writeFile(path.join(first.home, 'data/a'), 'data');
+  await writeFile(path.join(first.home, 'extra/x'), 'extra');
+  expect((await runStreamingPost(first.post)).outcome).toBe('published');
+  const saves = () => first.sdk.calls.filter((c) => c.kind === 'save').length,
+    initial = saves();
+  expect(initial).toBe(3);
+
+  const second = await fixture('maven', {
+    'cache-partitions': partitions(['extra/**', 'more/**']),
+  });
+  const shared = async () => first.sdk.backend;
+  await runStreamingPrepare({ ...second.deps, cacheBackend: shared });
+  expect(second.outputs.get('cache-family-key')).toBe(first.outputs.get('cache-family-key'));
+  expect(second.outputs.get('base-cache-restore-status')).toBe('current-lineage-partial-hit');
+  expect(await readFile(path.join(second.home, 'data/a'), 'utf8')).toBe('data');
+  await expect(readFile(path.join(second.home, 'extra/x'))).rejects.toMatchObject({
+    code: 'ENOENT',
+  });
+  await mkdir(path.join(second.home, 'extra'), { recursive: true });
+  await writeFile(path.join(second.home, 'extra/x'), 'rebuilt');
+  expect((await runStreamingPost({ ...second.post, cacheBackend: shared })).outcome).toBe(
+    'published',
+  );
+  // The changed partition's object and the new generation; `data` reuses its object.
+  expect(saves() - initial).toBe(2);
+});

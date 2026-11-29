@@ -93,7 +93,9 @@ terminal = ["outcome",kind,key|null,artifactId|null,artifactName|null]
 `kind` is read-only, no-change, published, worker-uploaded,
 skipped-not-quiescent, feature-unavailable or abandoned. Only completed has a
 terminal. Build-ready/post-active/completed require handoff. Main persists no
-intermediate source authority. Fresh post reconstructs the exact model and family,
+intermediate source authority. Fresh post reconstructs the exact model and family:
+the family comes from `familyProjection`, and the model ID from the header of the
+model stream that `modelRef` pins, checked against the re-resolved model. It then
 checks root/context/nonce/bindings and exact handoff/generation, then claims
 post-active BEFORE awaited capture. Only genuine `OpenedInvocation` can claim.
 Pending/failed main and interrupted post reject reentry. Completed diagnostics

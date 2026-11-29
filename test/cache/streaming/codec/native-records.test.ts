@@ -27,6 +27,7 @@ import {
 import {
   createMetadataGeneration as createGeneration,
   decodeMetadataGeneration as decodeGeneration,
+  encodeMetadataGeneration as encodeGeneration,
   createMetadataDescriptor,
   decodeMetadataDescriptor,
 } from '../../../../src/cache/streaming/metadata/metadata-base-records';
@@ -35,7 +36,7 @@ const model = () => resolveModel(modelVector, 'vectors-', 1);
 const h = 'a'.repeat(64);
 function identity(partition = 'data'): ObjectIdentity {
   const m = model();
-  return [m.family, m.id, partition, h, h, h];
+  return [m.family, m.compatibility.get(partition)!, partition, h, h, h];
 }
 function ref(partition = 'data'): ObjectRef {
   const i = identity(partition);
@@ -57,33 +58,35 @@ it('derives generation bytes/key using an independent single-frame oracle', () =
       ['empty', 'data'],
       ['empty', 'metadata'],
     ],
+    stored = entries.map(([kind, id]) => [kind, id, m.compatibility.get(id)!]),
     groups = [['data'], ['metadata']];
   const g = createGeneration(m, h, h, h, entries, groups);
   const sha = independentlyHash('partition-decisions', [
     'partition-decisions',
-    3,
+    4,
     m.family,
     m.id,
     h,
     h,
     h,
-    entries,
+    stored,
     groups,
     null,
   ]);
   const key = m.family + '-r-' + h + '-g-' + h + '-d-' + sha;
-  expect(encodeRecord(g)).toEqual(
+  const bytes = encodeGeneration(g, m);
+  expect(bytes).toEqual(
     Buffer.from(
       JSON.stringify([
         'generation',
-        3,
-        'generation-v3',
+        4,
+        'generation-v4',
         m.family,
         m.id,
         h,
         h,
         h,
-        entries,
+        stored,
         groups,
         sha,
         key,
@@ -91,8 +94,8 @@ it('derives generation bytes/key using an independent single-frame oracle', () =
       ]) + '\n',
     ),
   );
-  expect(decodeGeneration(encodeRecord(g), m, key)).toEqual(g);
-  expect(() => decodeGeneration(encodeRecord(g), m, 'wrong')).toThrow('pinned');
+  expect(decodeGeneration(bytes, m, key)).toEqual(g);
+  expect(() => decodeGeneration(bytes, m, 'wrong')).toThrow('pinned');
 });
 it('preserves inherited identity rather than relabeling it to the generation writer', () => {
   const m = model(),
@@ -108,7 +111,7 @@ it('preserves inherited identity rather than relabeling it to the generation wri
     ],
     [['data'], ['metadata']],
   );
-  expect(decodeGeneration(encodeRecord(g), m)[8][0]).toEqual(['object', 'data', r]);
+  expect(decodeGeneration(encodeGeneration(g, m), m)[8][0]).toEqual(['object', 'data', r]);
   expect(() =>
     createGeneration(
       m,
@@ -202,13 +205,13 @@ it('keeps the documented 64 maximum-width partition fixture at 65,388 bytes', ()
     h,
     h,
     ids.map((id) => {
-      const i: ObjectIdentity = [m.family, m.id, id, h, h, h];
+      const i: ObjectIdentity = [m.family, m.compatibility.get(id)!, id, h, h, h];
       return ['object', id, ['object-ref', i, objectKey(i), 65536, h]];
     }),
     ids.map((id) => [id]),
   );
-  expect(encodeRecord(g).length).toBe(65388);
-  expect(decodeGeneration(encodeRecord(g), m)).toEqual(g);
+  expect(encodeGeneration(g, m).length).toBe(65388);
+  expect(decodeGeneration(encodeGeneration(g, m), m)).toEqual(g);
   expect(() => decodeGeneration(Buffer.alloc(65537, 32), m)).toThrow();
 });
 it.each(['version', 'decision', 'key', 'missing', 'duplicate', 'object-key'])(
@@ -226,7 +229,7 @@ it.each(['version', 'decision', 'key', 'missing', 'duplicate', 'object-key'])(
         ],
         [['data'], ['metadata']],
       );
-    const bad = structuredClone(g) as unknown[];
+    const bad = JSON.parse(encodeGeneration(g, m).toString()) as unknown[];
     if (kind === 'version') {
       bad[1] = 1;
     }
@@ -237,7 +240,7 @@ it.each(['version', 'decision', 'key', 'missing', 'duplicate', 'object-key'])(
       bad[11] = 'bad';
     }
     if (kind === 'missing') {
-      bad[8] = [['empty', 'data']];
+      bad[8] = (bad[8] as unknown[]).slice(0, 1);
     }
     if (kind === 'duplicate') {
       bad[9] = [['data'], ['data']];

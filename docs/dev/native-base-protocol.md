@@ -69,22 +69,38 @@ reserved, regardless of custom globs. No absolute cache root, display label,
 runner-local path or observed member list participates. The model bounds are those
 of the parent specification; duplicate IDs and ambiguous ownership are invalid.
 Glob matching keeps the existing adapter's resolved semantics; changing those or
-the path/unit classifier requires a new compatibility tag below.
+the path/unit policy requires a new profile tag below, and changing one surface's
+classification requires a new layout version of that surface.
 
 ```text
 modelId = H("model", model)
-familyProjection = ["family",1,cacheKeyPrefix,cacheSchemaVersion,modelId,
-                    "worker-tar-v2","native-metadata-v2","generation-v3","local-v2",
+familyProjection = ["family",2,cacheKeyPrefix,cacheSchemaVersion,buildTool,familyPolicy,
+                    "worker-tar-v2","native-metadata-v2","generation-v4","local-v2",
                     "path-policy-v1","unit-policy-v1","glob-policy-v1"]
 familySha = H("family", familyProjection)
 familyId = "mammoth-s1-" + buildTool + "-" + familySha
+partitionCompat = H("partition-compat",
+                    ["partition-compat",1,partitionRow,hardExcludes,surfaces])
 invocationId = H("invocation", ["invocation",1,context,nonce])
 writerId = H("writer", ["writer",1,invocationId,context])
 lineageId = H("lineage", ["ref",resolvedRef])
 ```
 
 `cacheKeyPrefix` is the exact configured namespace string; `cacheSchemaVersion` is
-the positive configured cache-schema value. `resolvedRef` is the nonempty
+the positive cache-schema value of the build tool (`CACHE_SCHEMA_VERSIONS`).
+`familyPolicy` is `"retain-dependencies"` or `"default"`. The family does not contain
+`modelId`, so partition rows can change without changing the family or any lineage
+key.
+
+`partitionRow` is the partition tuple of the model and `hardExcludes` the model's
+hard excludes. `surfaces` lists `[surface,layoutVersion]` for every classified cache
+surface (`src/cache/unit-surfaces.ts`) that one of the partition's include globs can
+reach, in table order. Reachability compares glob segments with the surface
+namespaces conservatively: a segment with `*` overlaps another when their literal
+prefixes and suffixes are compatible, and a Gradle version segment overlaps only
+segments that can start with a digit. Ownership is exclusive, so nothing outside
+these inputs affects what a partition can contain. A reader restores an entry only
+when its partition ID and `partitionCompat` both match its own. `resolvedRef` is the nonempty
 provider-resolved full ref, with no lossy slugging, case folding or trimming.
 Runner OS/architecture are not silently added to family compatibility; operators'
 existing explicit namespace/layout choices retain their role. Provider service
@@ -95,7 +111,7 @@ same values, replacing any earlier opaque-placeholder interpretation of the draf
 Object identity and exact immutable keys are:
 
 ```text
-I = [familyId,modelId,partitionId,lineageId,writerId,decisionSha]
+I = [familyId,partitionCompat,partitionId,lineageId,writerId,decisionSha]
 objectKey = familyId + "-r-" + lineageId + "-w-" + writerId
             + "-p-" + partitionId + "-d-" + decisionSha
 lineagePrefix = familyId + "-r-" + lineageId + "-g-"
@@ -139,26 +155,39 @@ Availability and exact-reference checks finish before live installation.
 ## Generation record
 
 ```text
-["generation",3,"generation-v3",familyId,modelId,lineageId,writerId,
+["generation",4,"generation-v4",familyId,writerModelId,lineageId,writerId,
  decisionSha,entries,groups,partitionDecisionSha,recordKey,lastDependencyGcSweepAt]
-entry = ["object",partitionId,objectRef] | ["empty",partitionId]
+entry = ["object",partitionId,objectRef] | ["empty",partitionId,partitionCompat]
 partitionDecisionSha = H("partition-decisions",
- ["partition-decisions",3,familyId,modelId,lineageId,writerId,decisionSha,entries,groups,
-  lastDependencyGcSweepAt])
+ ["partition-decisions",4,familyId,writerModelId,lineageId,writerId,decisionSha,entries,
+  groups,lastDependencyGcSweepAt])
 ```
+
+An object entry's compatibility key is `I[1]` of its reference; an empty entry
+carries it explicitly, so the 64-partition worst case stays within the 65,536-byte
+record bound. `writerModelId` records the writer's model; readers don't compare it.
 
 `lastDependencyGcSweepAt` is a nullable nonnegative safe-integer epoch timestamp
 in milliseconds. Ordinary publication carries the selected base timestamp forward.
 A complete or forced sweep publishes its completion timestamp with the resulting
 partition references, even when all objects are reused. An abandoned publication
 grants no completion receipt. Changing the timestamp changes the partition decision
-and immutable generation key. The generation-v3
-profile changes both Gradle and Maven discovery families; old generation-v2
+and immutable generation key. The generation-v4
+profile changes both Gradle and Maven discovery families; old generation-v3
 records remain in their prior families. Cooperating jobs must upgrade together.
 
-Entries follow model order exactly. Groups are complete disjoint model partitions,
-ordered canonically; Maven direct coordinates spanning partitions must stay in one
-group. Group formation folds already admitted native indices, including the named
+A writer's entries follow its model order exactly. Groups are complete disjoint
+partitions of those entries, ordered canonically; Maven direct coordinates spanning
+partitions must stay in one group.
+
+A reader validates the whole record, then projects it onto its own model. It keeps
+each stored group whose members all exist in its model with matching
+`partitionCompat`, and orders the kept entries and groups by its model. Every other
+reader partition becomes a singleton group without an entry and restores cold. So a
+changed custom partition or a new surface layout colds only the partitions it
+affects, and their objects are never fetched or decoded. Publication writes entries
+for the writer's own partitions only and never carries a skipped stored entry
+forward. Group formation folds already admitted native indices, including the named
 metadata merge pass over independent selected sources. It is not another native
 walk. Cross-unit or invented group joins reject. The generation extraction root
 contains exactly `record.json`, checked while streaming its bounded root entries.

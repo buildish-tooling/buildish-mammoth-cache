@@ -57,7 +57,14 @@ async function fixture(units = 2, tool: 'maven' | 'gradle' = 'maven') {
   const f = await baseFixture(model),
     root = f.store.prefix + 'objects/data',
     payload = root + '/payload';
-  const descriptor = createMetadataDescriptor(model, [model.family, model.id, 'data', h, h, h]);
+  const descriptor = createMetadataDescriptor(model, [
+    model.family,
+    model.compatibility.get('data')!,
+    'data',
+    h,
+    h,
+    h,
+  ]);
   await mkdir(f.store.root.resolve(payload), { recursive: true });
   await writeFile(f.store.root.resolve(root + '/envelope.json'), descriptor.bytes);
   for (let i = 0; i < units; i++) {

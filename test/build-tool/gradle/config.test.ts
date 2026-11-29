@@ -252,7 +252,7 @@ describe('normalizeActionConfig', () => {
       allowDuplicateDependentDeltaPaths: false,
       allowMissingDependentJobs: true,
       cacheKeyPrefix: 'buildish-mammoth-cache-',
-      cacheSchemaVersion: 10,
+      cacheSchemaVersions: { gradle: 10, maven: 10 },
       cachePartitions: [],
       restoreCleanupMode: 'none',
       cacheGcMode: 'timestamp',

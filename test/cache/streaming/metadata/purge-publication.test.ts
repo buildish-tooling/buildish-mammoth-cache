@@ -59,7 +59,7 @@ const config: NormalizedGradleConfig = {
   allowMissingDependentJobs: true,
   cacheKeyPrefix: 'test-',
   cachePartitions: [],
-  cacheSchemaVersion: 2,
+  cacheSchemaVersions: { gradle: 2, maven: 2 },
   cacheMaxDirectoryEntries: 100_000,
   cleanupEnabled: true,
   restoreCleanupMode: 'none',

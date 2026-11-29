@@ -39,7 +39,6 @@ import {
 import {
   contextSchema,
   nonceSchema,
-  shaSchema,
   positiveSchema,
   textSchema,
   type Context,
@@ -209,10 +208,9 @@ export class OpenedInvocation {
       nonce = nonceSchema.parse(b[4]);
     equal(b[1], 2, 'v2 lifecycle bindings');
     equal([b[2], invocationId(context, nonce)], [id, id], 'bootstrap invocation');
-    const projection = tuple(b[7], 'family', 12),
+    const projection = tuple(b[7], 'family', 13),
       prefix = textSchema.parse(projection[2]),
       version = positiveSchema.parse(projection[3]),
-      modelId = shaSchema.parse(projection[4]),
       modelRef = ownedReferenceSchema(id, 'model').parse(b[6]),
       policy = policySchema.parse(b[8]);
     const model = await readModelStream(
@@ -220,7 +218,6 @@ export class OpenedInvocation {
         modelRef,
         {
           invocation: id,
-          model: modelId,
           family: streamingFamilyId(context[7], H('family', projection)),
           prefix,
           version,

@@ -29,8 +29,8 @@ import {
 import {
   createMetadataDescriptor,
   createMetadataGeneration,
+  encodeMetadataGeneration,
 } from '../../../src/cache/streaming/metadata/metadata-base-records';
-import { encodeRecord } from '../../../src/cache/streaming/codec/encoding';
 import {
   prepareStreaming,
   type StreamingPrepareRequest,
@@ -127,19 +127,20 @@ export async function metadataFixture(model?: ResolvedModel) {
     payloads: Record<string, Record<string, string | null>>,
     groups = model!.partitions.map((p) => [p[0]]),
     ref = currentRef,
+    writer: ResolvedModel = model!,
   ) {
     const entries: GenerationEntry[] = [],
       lineage = lineageId(ref),
       number = ++sequence;
-    for (const p of model!.partitions) {
+    for (const p of writer.partitions) {
       const payload = payloads[p[0]];
       if (payload === undefined) {
         entries.push(['empty', p[0]]);
         continue;
       }
-      const descriptor = createMetadataDescriptor(model!, [
-          model!.family,
-          model!.id,
+      const descriptor = createMetadataDescriptor(writer, [
+          writer.family,
+          writer.compatibility.get(p[0])!,
           p[0],
           lineage,
           h,
@@ -152,10 +153,10 @@ export async function metadataFixture(model?: ResolvedModel) {
       objects.set(descriptor.reference[2], target);
       entries.push(['object', p[0], descriptor.reference]);
     }
-    const generation = createMetadataGeneration(model!, lineage, h, h, entries, groups),
+    const generation = createMetadataGeneration(writer, lineage, h, h, entries, groups),
       target = remote + '/record-' + number;
     await mkdir(target);
-    await writeFile(target + '/record.json', encodeRecord(generation));
+    await writeFile(target + '/record.json', encodeMetadataGeneration(generation, writer));
     objects.set(generation[11], target);
     return { generation, entries, target };
   }

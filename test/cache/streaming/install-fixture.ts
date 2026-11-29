@@ -148,7 +148,7 @@ export async function installFixture(
     await files(nativeRoot, entries);
     const { bytes, reference } = createMetadataDescriptor(model, [
       model.family,
-      model.id,
+      model.compatibility.get(partition)!,
       partition,
       'a'.repeat(64),
       'b'.repeat(64),

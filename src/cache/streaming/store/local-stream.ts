@@ -241,6 +241,8 @@ function read(
 }
 interface StreamGrammar {
   header(): Value;
+  /** Checks a read header instead of comparing it with `header()`. */
+  acceptHeader?(value: Value): void;
   accept(value: Value): void;
   finish(): void;
   dispose(): void;
@@ -249,24 +251,30 @@ interface StreamGrammar {
 export async function readModelStream(
   source: AsyncIterable<Uint8Array>,
   reference: Value,
-  identity: { invocation: string; model: string; family: string; prefix: string; version: number },
+  identity: { invocation: string; family: string; prefix: string; version: number },
   budget: WorkingBudget,
   signal = new AbortController().signal,
 ) {
   const ref = ownedReferenceSchema(identity.invocation, 'model').parse(reference),
     partitions: Value[] = [],
     releases: (() => void)[] = [];
-  let head: readonly Value[] | undefined, model: ResolvedModel | undefined;
+  let head: readonly Value[] | undefined, model: ResolvedModel | undefined, modelId: string;
+  const header = (id: string): Value => [
+    'local-stream',
+    1,
+    'model',
+    identity.invocation,
+    id,
+    identity.family,
+    null,
+  ];
+  // The family no longer names the model; the pinned stream does, and finish() re-derives it.
   const grammar: StreamGrammar = {
-    header: () => [
-      'local-stream',
-      1,
-      'model',
-      identity.invocation,
-      identity.model,
-      identity.family,
-      null,
-    ],
+    header: () => header(modelId),
+    acceptHeader(value) {
+      modelId = shaSchema.parse(tuple(value)[4]);
+      equal(value, header(modelId), 'local stream header');
+    },
     accept(value) {
       const row = tuple(value);
       if (!head) {
@@ -291,11 +299,7 @@ export async function readModelStream(
         identity.prefix,
         identity.version,
       );
-      equal(
-        [model.id, model.family],
-        [identity.model, identity.family],
-        'bootstrap model identity',
-      );
+      equal([model.id, model.family], [modelId, identity.family], 'bootstrap model identity');
     },
     dispose() {
       for (const release of releases) {
@@ -424,7 +428,11 @@ async function* readFrameBatches<G extends StreamGrammar>(
         }
         raw.update(frame.raw);
         if (!started) {
-          equal(frame.value, grammar.header(), 'local stream header');
+          if (grammar.acceptHeader) {
+            grammar.acceptHeader(frame.value);
+          } else {
+            equal(frame.value, grammar.header(), 'local stream header');
+          }
           started = true;
           digest.encoded(frame.raw.subarray(0, -1));
         } else if (Array.isArray(frame.value) && frame.value[0] === 'local-end') {

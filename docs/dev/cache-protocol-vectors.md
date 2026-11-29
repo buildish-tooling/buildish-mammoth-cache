@@ -62,12 +62,12 @@ The exact model and family projection are:
 
 ```text
 ["model",1,"maven",[".mammoth/**"],[["data",["repository/**"],[".mammoth/**"],"aggregate",null,"default",0],["metadata",["metadata/**"],[".mammoth/**"],"single-writer","A","default",0]]]
-["family",1,"vectors-",1,"e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","worker-tar-v2","native-metadata-v2","generation-v3","local-v2","path-policy-v1","unit-policy-v1","glob-policy-v1"]
+["family",2,"vectors-",1,"maven","default","worker-tar-v2","native-metadata-v2","generation-v4","local-v2","path-policy-v1","unit-policy-v1","glob-policy-v1"]
 ```
 
 Model ID: `e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c`.
 
-Family ID: `mammoth-s1-maven-8b490ffd777d80d346abb010da1a4d8f6e8be8998efd56fa33a1fbda176c4127`.
+Family ID: `mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996`.
 
 Context is `["github","example/repo","ci","42","A",1,"rev-1","maven"]`.
 The namespace is `vectors-`, configured cache schema is 1, and expected model/family
@@ -153,7 +153,7 @@ No wrapper bytes enter event digests. After complete, require the TAR ends and
 clean single-member gzip end, as specified by the wire contract.
 
 ```text
-["identity",["identity",1,"worker-tar-v2","gzip",["github","example/repo","ci","42","A",1,"rev-1","maven"],"e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","mammoth-s1-maven-8b490ffd777d80d346abb010da1a4d8f6e8be8998efd56fa33a1fbda176c4127",["metadata"]]]
+["identity",["identity",1,"worker-tar-v2","gzip",["github","example/repo","ci","42","A",1,"rev-1","maven"],"e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996",["metadata"]]]
 ["control",1,["channel-open",0,"aggregate",null]]
 ["directory",["header",0,"","directory",0,493,0]]
 ["control",2,["dir-open",0,""]]
@@ -180,7 +180,7 @@ clean single-member gzip end, as specified by the wire contract.
 ["control",18,["dir-open",2,""]]
 ["control",19,["dir-close",2,""]]
 ["control",20,["channel-close",2,[0,1,0,0,0],"6960e472161ba0ff6c10644640b2c35bf61c5c7935bd83cd2a24d979925f5d20"]]
-["complete",["complete",1,20,2,[2,5,1,0,3],[[0,"aggregate",null,[2,3,1,0,3],"7ef7f5566a5d956bf8fe0df6209b1f89b40f4c40b70f36167907c8bd27641029"],[1,"usage",null,[0,1,0,0,0],"215cb7b9bfd211b0897b1a79f7e04ea8fd346e3b06a213c3e54e5332dd93568b"],[2,"snapshot","metadata",[0,1,0,0,0],"6960e472161ba0ff6c10644640b2c35bf61c5c7935bd83cd2a24d979925f5d20"]],"1ea9434a00347f8d8bf1f0128a9bfa0e9d9ffb9d3383e583379213135056ac73"]]
+["complete",["complete",1,20,2,[2,5,1,0,3],[[0,"aggregate",null,[2,3,1,0,3],"7ef7f5566a5d956bf8fe0df6209b1f89b40f4c40b70f36167907c8bd27641029"],[1,"usage",null,[0,1,0,0,0],"215cb7b9bfd211b0897b1a79f7e04ea8fd346e3b06a213c3e54e5332dd93568b"],[2,"snapshot","metadata",[0,1,0,0,0],"6960e472161ba0ff6c10644640b2c35bf61c5c7935bd83cd2a24d979925f5d20"]],"048e47c1c0d2e5c3af1a98dc18d82190c659d51ea11946eadaba3120cc33b51a"]]
 ```
 
 ### Expected channel and final values
@@ -193,9 +193,9 @@ clean single-member gzip end, as specified by the wire contract.
 
 Total counts: `[2,5,1,0,3]`; last control sequence: `20`; last payload ordinal: `2`.
 
-Final worker-events SHA-256: `1ea9434a00347f8d8bf1f0128a9bfa0e9d9ffb9d3383e583379213135056ac73`.
+Final worker-events SHA-256: `048e47c1c0d2e5c3af1a98dc18d82190c659d51ea11946eadaba3120cc33b51a`.
 
-Raw SHA-256 of canonical complete body including LF: `799eb0e4dab2f48a5e7ae12e77dd1a145eb8c7b7eb21677bab502dfa80e8d185`.
+Raw SHA-256 of canonical complete body including LF: `056a8bd4528cfa688bc91626a064ecb045e93f9aea3b1785b979c742f8a9920a`.
 
 ## W0: no payload files and no contributed snapshot
 
@@ -206,7 +206,7 @@ is not invented by the decoder; caller-side required/optional writer policy stil
 applies. The complete effective trace is:
 
 ```text
-["identity",["identity",1,"worker-tar-v2","gzip",["github","example/repo","ci","42","A",1,"rev-1","maven"],"e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","mammoth-s1-maven-8b490ffd777d80d346abb010da1a4d8f6e8be8998efd56fa33a1fbda176c4127",[]]]
+["identity",["identity",1,"worker-tar-v2","gzip",["github","example/repo","ci","42","A",1,"rev-1","maven"],"e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996",[]]]
 ["control",1,["channel-open",0,"aggregate",null]]
 ["directory",["header",0,"","directory",0,493,0]]
 ["control",2,["dir-open",0,""]]
@@ -216,7 +216,7 @@ applies. The complete effective trace is:
 ["control",6,["dir-open",1,""]]
 ["control",7,["dir-close",1,""]]
 ["control",8,["channel-close",1,[0,1,0,0,0],"215cb7b9bfd211b0897b1a79f7e04ea8fd346e3b06a213c3e54e5332dd93568b"]]
-["complete",["complete",1,8,0,[0,2,0,0,0],[[0,"aggregate",null,[0,1,0,0,0],"677790bf6b15798f7e27668a6b97714c330fef67c01d1f8cc20141f6c379fe0f"],[1,"usage",null,[0,1,0,0,0],"215cb7b9bfd211b0897b1a79f7e04ea8fd346e3b06a213c3e54e5332dd93568b"]],"13063138dacc3f472efdf4011d4ca6318746c4b6389620b00338032bf3674422"]]
+["complete",["complete",1,8,0,[0,2,0,0,0],[[0,"aggregate",null,[0,1,0,0,0],"677790bf6b15798f7e27668a6b97714c330fef67c01d1f8cc20141f6c379fe0f"],[1,"usage",null,[0,1,0,0,0],"215cb7b9bfd211b0897b1a79f7e04ea8fd346e3b06a213c3e54e5332dd93568b"]],"cabe325e686d027bcc739d19de0db5ae513eb13eaf4df0f3bf67ef22f81033a1"]]
 ```
 
 | Channel       | Counts        | Event SHA-256                                                      |
@@ -226,9 +226,9 @@ applies. The complete effective trace is:
 
 Total counts: `[0,2,0,0,0]`; last control sequence: `8`; last payload ordinal: `0`.
 
-Final worker-events SHA-256: `13063138dacc3f472efdf4011d4ca6318746c4b6389620b00338032bf3674422`.
+Final worker-events SHA-256: `cabe325e686d027bcc739d19de0db5ae513eb13eaf4df0f3bf67ef22f81033a1`.
 
-Raw SHA-256 of canonical complete body including LF: `2427c933f487dd58d3136cba40ee69b6d4da90ee6b157680effccafa57693fa0`.
+Raw SHA-256 of canonical complete body including LF: `641ed08ba5a1d76d637300a21f23ee2a5e75caf5054014bb76c8678271901e4e`.
 
 ## Ordinary-file reduction vectors
 
@@ -322,7 +322,7 @@ an owner from a hash. SHA-256/U64BE framing independently gives:
 ```text
 producerSha = 7bc0bf858d916f802423c244043963037a23be107d90ccbebeeed37f091cebb5
 decisionSha = fdf7860d24ea9a9c72d24be05abf152c1a5c23db8e4a88dbb24bf23fd7031692
-name = mammoth-s1-maven-8b490ffd777d80d346abb010da1a4d8f6e8be8998efd56fa33a1fbda176c4127-w7bc0bf858d916f802423c244043963037a23be107d90ccbebeeed37f091cebb5-a1-dfdf7860d24ea9a9c72d24be05abf152c1a5c23db8e4a88dbb24bf23fd7031692.tar.gz
+name = mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996-w7bc0bf858d916f802423c244043963037a23be107d90ccbebeeed37f091cebb5-a1-dfdf7860d24ea9a9c72d24be05abf152c1a5c23db8e4a88dbb24bf23fd7031692.tar.gz
 ```
 
 Changing runAttempt changes its decimal name segment, not producerSha. A different
@@ -406,28 +406,29 @@ insert and its full source evidence are mandatory, as specified in the
 ## M2: metadata-only base and local pin
 
 These vectors describe the active incompatible metadata reader/writer/handoff cut.
-Worker TAR grammar remains v2; generation-v3 and explicit partition seed eligibility
-change the family and all family-derived identities. Model/prefix/schema are
+Worker TAR grammar remains v2; family v2 and generation-v4 change the family and all
+family-derived identities. Object identities carry the partition compatibility key. Model/prefix/schema are
 the existing Maven model vector, `vectors-`, and 1.
 
 Family:
 
 ```text
-mammoth-s1-maven-8b490ffd777d80d346abb010da1a4d8f6e8be8998efd56fa33a1fbda176c4127
+mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996
 ```
 
 Exact descriptor (canonical UTF-8 JSON plus one LF), followed by its object-ref:
 
 ```text
-["base-object",2,"native-metadata-v2",["mammoth-s1-maven-8b490ffd777d80d346abb010da1a4d8f6e8be8998efd56fa33a1fbda176c4127","e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","data","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]]
-["object-ref",["mammoth-s1-maven-8b490ffd777d80d346abb010da1a4d8f6e8be8998efd56fa33a1fbda176c4127","e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","data","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"mammoth-s1-maven-8b490ffd777d80d346abb010da1a4d8f6e8be8998efd56fa33a1fbda176c4127-r-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-w-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-p-data-d-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",400,"0980b8fd4a18254ce27f8c87938c0dc73d34c68f1721f01d0818f19ffafaf0bf"]
+["base-object",2,"native-metadata-v2",["mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996","5b70c96318e24c145bb902e5be076037c49bb99e370816b173353d69ebc6d47a","data","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]]
+["object-ref",["mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996","5b70c96318e24c145bb902e5be076037c49bb99e370816b173353d69ebc6d47a","data","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996-r-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-w-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-p-data-d-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",400,"5086254f761ab8e03ec41a803035eb81fefc6228ca93f197398e29d1f315d4f1"]
 ```
 
 The descriptor has 400 bytes. Its SHA binds this control document only, with no
-payload membership/content assertions. Exact generation-v3 record (the final reserved sweep timestamp is unset):
+payload membership/content assertions. Exact generation-v4 record (the final reserved sweep timestamp is unset; the empty entry
+carries its compatibility key):
 
 ```text
-["generation",3,"generation-v3","mammoth-s1-maven-8b490ffd777d80d346abb010da1a4d8f6e8be8998efd56fa33a1fbda176c4127","e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",[["object","data",["object-ref",["mammoth-s1-maven-8b490ffd777d80d346abb010da1a4d8f6e8be8998efd56fa33a1fbda176c4127","e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","data","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"mammoth-s1-maven-8b490ffd777d80d346abb010da1a4d8f6e8be8998efd56fa33a1fbda176c4127-r-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-w-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-p-data-d-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",400,"0980b8fd4a18254ce27f8c87938c0dc73d34c68f1721f01d0818f19ffafaf0bf"]],["empty","metadata"]],[["data"],["metadata"]],"47ce1a4a69c841392f1f868a47d82df11c12877dcf176b0e6a8d37957ac39831","mammoth-s1-maven-8b490ffd777d80d346abb010da1a4d8f6e8be8998efd56fa33a1fbda176c4127-r-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-g-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-d-47ce1a4a69c841392f1f868a47d82df11c12877dcf176b0e6a8d37957ac39831",null]
+["generation",4,"generation-v4","mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996","e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",[["object","data",["object-ref",["mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996","5b70c96318e24c145bb902e5be076037c49bb99e370816b173353d69ebc6d47a","data","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996-r-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-w-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-p-data-d-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",400,"5086254f761ab8e03ec41a803035eb81fefc6228ca93f197398e29d1f315d4f1"]],["empty","metadata","47a83b8c57cf5257c53dbe62b478ee7a2282adb8ea1f4caed5f50ac1578412c9"]],[["data"],["metadata"]],"3cc3919ec4445a92b3340c9e9458fb2c851d8cb42d4b8fe621a0a57259fd0a09","mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996-r-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-g-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-d-3cc3919ec4445a92b3340c9e9458fb2c851d8cb42d4b8fe621a0a57259fd0a09",null]
 ```
 
 For the local Unix summary, frame the profile, then the directory and file rows
@@ -445,7 +446,7 @@ The pin binds invocation `a` repeated 64 times and the exact admitted materializ
 object before overlays. It has no file list:
 
 ```text
-["pinned-partition-metadata",2,"local-v2","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","mammoth-s1-maven-8b490ffd777d80d346abb010da1a4d8f6e8be8998efd56fa33a1fbda176c4127","e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","data",["object-ref",["mammoth-s1-maven-8b490ffd777d80d346abb010da1a4d8f6e8be8998efd56fa33a1fbda176c4127","e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","data","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"mammoth-s1-maven-8b490ffd777d80d346abb010da1a4d8f6e8be8998efd56fa33a1fbda176c4127-r-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-w-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-p-data-d-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",400,"0980b8fd4a18254ce27f8c87938c0dc73d34c68f1721f01d0818f19ffafaf0bf"],["native-metadata-summary",1,"unix-mode-0777","native-mtime-ns","files-first-utf8-dfs"],["partition-metadata",1,"5c3a86e03c9862757616c819182b753a8c2fd95b13edfc0fe78949820f22f94b",1,1,3]]
+["pinned-partition-metadata",2,"local-v2","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996","e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","data",["object-ref",["mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996","5b70c96318e24c145bb902e5be076037c49bb99e370816b173353d69ebc6d47a","data","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996-r-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-w-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-p-data-d-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",400,"5086254f761ab8e03ec41a803035eb81fefc6228ca93f197398e29d1f315d4f1"],["native-metadata-summary",1,"unix-mode-0777","native-mtime-ns","files-first-utf8-dfs"],["partition-metadata",1,"5c3a86e03c9862757616c819182b753a8c2fd95b13edfc0fe78949820f22f94b",1,1,3]]
 ```
 
 ## H2: minimal successful-main handoff
@@ -456,19 +457,19 @@ Native/index/GC authority is freshly admitted and is never encoded here. Exact
 handoff framing plus its Q (each record is canonical JSON plus LF):
 
 ```text
-["local-stream",1,"handoff","7ca0244a1b6d0e46ff8e799981e395ab96b10b620463b3b6071874ec46472299","e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","mammoth-s1-maven-8b490ffd777d80d346abb010da1a4d8f6e8be8998efd56fa33a1fbda176c4127",null]
-["handoff",4,"refs/heads/main",null,null,7,"enabled",null,null,["ref","activity",".mammoth/v1/7ca0244a1b6d0e46ff8e799981e395ab96b10b620463b3b6071874ec46472299/files/activity",369,"c3ebf73de55c4ff5f83619ccb82e1a151e3ac577820871ce486462b9d0ae7a03"],1234,0,null]
+["local-stream",1,"handoff","7ca0244a1b6d0e46ff8e799981e395ab96b10b620463b3b6071874ec46472299","e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996",null]
+["handoff",4,"refs/heads/main",null,null,7,"enabled",null,null,["ref","activity",".mammoth/v1/7ca0244a1b6d0e46ff8e799981e395ab96b10b620463b3b6071874ec46472299/files/activity",369,"82ca82a22b794a34e2d438345c1621433d62c860bd66f4641c889d2d20d963a9"],1234,0,null]
 ["partition","data","miss",null,null]
 ["partition","metadata","miss",null,null]
-["local-end",3,"12b4b923324f3dd853d36876b204e47f7347b75c3c5bb47ec8b9cbb2859a94a3"]
-["ref","handoff",".mammoth/v1/7ca0244a1b6d0e46ff8e799981e395ab96b10b620463b3b6071874ec46472299/files/handoff",675,"6c456b1e8e6fbb3d6f6b12a1dcd133b9256a44ef42175867439efd978702100d"]
+["local-end",3,"467282b10ea9a6f2f6cd68e6d498faa9d47f8ed8f82325c89a4dcdf936bd9109"]
+["ref","handoff",".mammoth/v1/7ca0244a1b6d0e46ff8e799981e395ab96b10b620463b3b6071874ec46472299/files/handoff",675,"0d528a23005d83d799b5a617ed138cf04852523c553aad0c442f456b8d2ddfa6"]
 ```
 
 The activity Q names this exact empty activity stream:
 
 ```text
-["local-stream",1,"activity","7ca0244a1b6d0e46ff8e799981e395ab96b10b620463b3b6071874ec46472299","e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","mammoth-s1-maven-8b490ffd777d80d346abb010da1a4d8f6e8be8998efd56fa33a1fbda176c4127",null]
+["local-stream",1,"activity","7ca0244a1b6d0e46ff8e799981e395ab96b10b620463b3b6071874ec46472299","e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996",null]
 ["dir-open",""]
 ["dir-close",""]
-["local-end",2,"c30c12fd6a873cacc46a0d7d0953a2cb35c043653cfded9620290fe80f0dc0f9"]
+["local-end",2,"d05fd8f38b7c94f3d40f33507559362908b0ce4be7954734e9ae83c4badf7afa"]
 ```

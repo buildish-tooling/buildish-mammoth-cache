@@ -80,7 +80,14 @@ async function fixture(
     const root = f.store.prefix + 'objects/' + id,
       payload = root + '/payload';
     await mkdir(f.store.root.resolve(payload), { recursive: true });
-    const descriptor = createMetadataDescriptor(model, [model.family, model.id, id, h, h, h]);
+    const descriptor = createMetadataDescriptor(model, [
+      model.family,
+      model.compatibility.get(id)!,
+      id,
+      h,
+      h,
+      h,
+    ]);
     await writeFile(f.store.root.resolve(root + '/envelope.json'), descriptor.bytes);
     for (let i = 0; i < units; i++) {
       await f.files(payload, {

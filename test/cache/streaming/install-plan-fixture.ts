@@ -59,7 +59,7 @@ export async function freezeInstallPlan(
       offer?.reference ??
       createMetadataDescriptor(model, [
         model.family,
-        model.id,
+        model.compatibility.get(p[0])!,
         p[0],
         'a'.repeat(64),
         'b'.repeat(64),

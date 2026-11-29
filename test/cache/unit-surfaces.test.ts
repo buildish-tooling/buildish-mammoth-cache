@@ -18,6 +18,7 @@ import { describe, expect, it } from 'vitest';
 import {
   GRADLE_UNIT_SURFACES,
   gradleUnitKind,
+  reachableSurfaces,
   UNIT_KIND_NAMES,
   UNIT_MARKER_NAMES,
   unitKindMarkers,
@@ -50,7 +51,11 @@ describe('unit-surface table', () => {
     const surface = GRADLE_UNIT_SURFACES.find((s) =>
       s.kinds.some((k: { kind: string }) => k.kind === kind),
     )!;
-    expect(new RegExp('^' + surface.namespace + '/', 'u').test(root)).toBe(true);
+    expect(
+      surface.namespaces.some((n: string) =>
+        root.startsWith(n.replace('<version>', '9.9.3').replace('*', '4') + '/'),
+      ),
+    ).toBe(true);
     expect(WORKSPACE_SURFACE_PATTERN.test(root)).toBe(true);
     expect(WORKSPACE_ROOT_PATTERN.exec(root + '/x')?.[1]).toBe(root);
     const files = kind === 'kotlin-accessor-jars' ? [root + '/classes.jar'] : [];
@@ -78,4 +83,26 @@ describe('unit-surface table', () => {
       }
     }
   });
+});
+
+it('reaches only the cache surfaces of each built-in partition glob', () => {
+  const gradle = {
+    'caches/modules-2/files-2.1/**': [],
+    'caches/jars-*/**': [],
+    'caches/modules-2/metadata-*/**': [],
+    'caches/build-cache-*/**': [],
+    'wrapper/dists/**': [],
+    'caches/*/transforms/**': ['gradle-transforms'],
+    'caches/*/groovy-dsl/**': ['gradle-transforms', 'gradle-groovy-dsl'],
+    'caches/*/kotlin-dsl/**': ['gradle-transforms', 'gradle-kotlin-dsl'],
+    '**': ['gradle-transforms', 'gradle-groovy-dsl', 'gradle-kotlin-dsl'],
+  };
+  for (const [glob, surfaces] of Object.entries(gradle)) {
+    expect(
+      reachableSurfaces('gradle', [glob]).map(([s]) => s),
+      glob,
+    ).toEqual(surfaces);
+  }
+  expect(reachableSurfaces('maven', ['repository/**'])).toEqual([['maven-repository', 1]]);
+  expect(reachableSurfaces('maven', ['wrapper/dists/**'])).toEqual([]);
 });

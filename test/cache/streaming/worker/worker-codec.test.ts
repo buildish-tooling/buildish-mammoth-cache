@@ -122,8 +122,8 @@ it.each(
 
 describe('independent literal worker vectors', () => {
   for (const [name, sha] of [
-    ['W0', '13063138dacc3f472efdf4011d4ca6318746c4b6389620b00338032bf3674422'],
-    ['W1', '1ea9434a00347f8d8bf1f0128a9bfa0e9d9ffb9d3383e583379213135056ac73'],
+    ['W0', 'cabe325e686d027bcc739d19de0db5ae513eb13eaf4df0f3bf67ef22f81033a1'],
+    ['W1', '048e47c1c0d2e5c3af1a98dc18d82190c659d51ea11946eadaba3120cc33b51a'],
   ] as const) {
     it(
       'reads ' + name + ' literal headers/controls and independently derives all seals',

@@ -286,10 +286,11 @@ export class MetadataBaseRestore {
       for (const partition of model.partitions) {
         const selected = result.generation?.[8].find((entry) => entry[1] === partition[0]);
         let pin: HandoffEntry[3] = null;
-        const status: HandoffEntry[2] = !selected
-          ? 'miss'
-          : cold.has(partition[0])
-            ? 'cold'
+        // A partition without a compatible entry is in a cold singleton group.
+        const status: HandoffEntry[2] = cold.has(partition[0])
+          ? 'cold'
+          : !selected
+            ? 'miss'
             : selected[0] === 'empty'
               ? 'empty'
               : 'available';

@@ -53,7 +53,7 @@ const GRADLE_HARD_CACHE_EXCLUDE_GLOBS: readonly string[] = [
  * Built-in Gradle cache partition presets in stable resolution order.
  *
  * This order is user-visible: active built-ins are emitted first and custom partitions are
- * appended afterward. The ordered layout also contributes to the model identity.
+ * appended afterward. Each partition's row contributes to its compatibility key.
  * All globs are relative to `GRADLE_USER_HOME`.
  */
 const GRADLE_BUILT_IN_CACHE_PARTITION_PRESETS: readonly BuiltInCachePartitionPreset[] = [

@@ -21,13 +21,13 @@
 
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
-import { add, encodeRecord, equal, type Value } from '../codec/encoding';
+import { add, equal, type Value } from '../codec/encoding';
 import {
   DiscoveredMetadataBase,
   type BaseSourceMode,
   type MetadataDiscoveryOptions,
 } from './metadata-base-source';
-import { decodeMetadataGeneration, type MetadataGeneration } from './metadata-base-records';
+import { checkMetadataGeneration, type MetadataGeneration } from './metadata-base-records';
 import { BaseMoveBoundaries } from './base-move-boundaries';
 // Layering: imports from higher layer(s) `install/`, `worker/`; see ../README.md#known-upward-imports.
 import { InstallScratch } from '../install/install-scratch';
@@ -483,7 +483,7 @@ export class MetadataInstallContext {
     materialized: readonly { readonly partition: string; readonly root: string }[],
     options: MetadataDiscoveryOptions & { baseSourceMode?: BaseSourceMode },
   ): Promise<MetadataInstallContext> {
-    const generation = decodeMetadataGeneration(encodeRecord(supplied), store.codec.options.model);
+    const generation = checkMetadataGeneration(supplied, store.codec.options.model);
     if (
       materialized.length > store.codec.options.model.partitions.length ||
       new Set(materialized.map((p) => p.partition)).size !== materialized.length

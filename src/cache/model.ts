@@ -17,7 +17,7 @@
 /**
  * Partition model: merges built-in build-tool presets with user `cache-partitions` input
  * into the ordered `CachePartitionDefinition` list that the streaming model
- * (`cache/streaming/model.ts`) canonicalizes into the cache family identity.
+ * (`cache/streaming/model.ts`) canonicalizes into the partition compatibility keys.
  */
 
 import { isWorkspacePartition } from './immutable-workspaces';

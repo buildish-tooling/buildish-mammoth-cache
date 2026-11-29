@@ -23,7 +23,7 @@
 export const STREAMING_PROFILES = {
   worker: 'worker-tar-v2',
   native: 'native-metadata-v2',
-  generation: 'generation-v3',
+  generation: 'generation-v4',
   local: 'local-v2',
   path: 'path-policy-v1',
   unit: 'unit-policy-v1',

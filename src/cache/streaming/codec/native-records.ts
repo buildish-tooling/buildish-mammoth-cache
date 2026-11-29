@@ -17,7 +17,7 @@
 /**
  * Base-cache object identities, immutable cache keys and recovery groups.
  *
- * `ObjectIdentity` is `[family, modelId, partition, lineage, writer, decision]`; the object
+ * `ObjectIdentity` is `[family, partitionCompat, partition, lineage, writer, decision]`; the object
  * key and generation record key are derived from it as specified in the native base
  * protocol. Recovery groups are the sets of partitions that must be restored together
  * because Maven coordinate directories can span partitions.
@@ -67,25 +67,40 @@ export const objectRefSchema = z
   .refine((r) => r[2] === objectKey(r[1]));
 export type ObjectRef = z.infer<typeof objectRefSchema>;
 
-/** One partition of a generation: explicitly `empty`, or an `object` reference. */
-export const generationEntrySchema = z.union([
-  z.tuple([z.literal('empty'), partitionSchema]),
+/**
+ * One partition of a stored generation with the writer's compatibility key: explicitly `empty`
+ * with the key, or an `object` reference whose identity carries it.
+ */
+export const storedGenerationEntrySchema = z.union([
+  z.tuple([z.literal('empty'), partitionSchema, shaSchema]),
   z.tuple([z.literal('object'), partitionSchema, objectRefSchema]),
 ]);
-export type GenerationEntry = z.infer<typeof generationEntrySchema>;
+export type StoredGenerationEntry = z.infer<typeof storedGenerationEntrySchema>;
+
+/** The writer's compatibility key of a stored entry. */
+export function entryCompatibility(entry: StoredGenerationEntry): string {
+  return entry[0] === 'object' ? entry[2][1][1] : entry[2];
+}
+
+/** One partition of a generation as a reader sees it, after its compatibility key matched. */
+export type GenerationEntry = ['empty', string] | ['object', string, ObjectRef];
 
 export const groupsSchema = z.array(z.array(partitionSchema).min(1).max(64)).min(1).max(64);
-/** Asserts the identity belongs to this model's family and names one of its partitions. */
+/**
+ * Asserts the identity belongs to this model's family and names one of its partitions with that
+ * partition's compatibility key.
+ */
 export function checkIdentity(
   identity: ObjectIdentity,
   model: ResolvedModel,
   partition = identity[2],
 ): void {
   identitySchema.parse(identity);
-  equal(identity.slice(0, 3), [model.family, model.id, partition], 'object identity');
-  if (!model.partitions.some((p) => p[0] === partition)) {
+  const compatibility = model.compatibility.get(partition);
+  if (compatibility === undefined) {
     throw new Error('Unknown object partition.');
   }
+  equal(identity.slice(0, 3), [model.family, compatibility, partition], 'object identity');
 }
 // Protocol: docs/dev/native-base-protocol.md#recovery-groups
 /** Only model partitions are retained. Caller co-reads trees and supplies one coordinate's owners. */

@@ -77,7 +77,7 @@ export const contextSchema = z.tuple([
 export type Context = z.infer<typeof contextSchema>;
 
 /** Kinds of complete units: a Maven coordinate directory or a Gradle immutable workspace. */
-// Derived from the unit-surface table; see test/cache/streaming/codec/unit-kinds.test.ts.
+// Derived from the unit-surface table; see test/cache/layout-versions.test.ts.
 export const unitKindSchema = z.enum(UNIT_KIND_NAMES);
 export type UnitKind = z.infer<typeof unitKindSchema>;
 

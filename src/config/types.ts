@@ -55,8 +55,12 @@ export const JOB_MODES = [
  */
 export type JobMode = (typeof JOB_MODES)[number];
 
-/** Internal base-cache identity schema. Bump whenever compatibility semantics change. */
-export const CACHE_SCHEMA_VERSION = 10;
+/**
+ * Internal base-cache identity schema per build tool. Bump a tool's version whenever its global
+ * compatibility semantics change; a layout change of one cache surface bumps only that
+ * surface's `layoutVersion` (`src/cache/unit-surfaces.ts`).
+ */
+export const CACHE_SCHEMA_VERSIONS = { gradle: 10, maven: 10 } as const;
 
 /** Default for `cache-max-directory-entries`; bounds entries read from one managed directory. */
 export const DEFAULT_MAX_DIRECTORY_ENTRIES = 100_000;
@@ -299,11 +303,11 @@ export interface NormalizedActionConfig {
    */
   readonly cachePartitions: readonly ConfiguredCachePartitionInput[];
   /**
-   * Internal cache schema version.
+   * Internal cache schema version per build tool.
    *
    * Currently fixed by the implementation, not by user input.
    */
-  readonly cacheSchemaVersion: number;
+  readonly cacheSchemaVersions: Readonly<Record<'gradle' | 'maven', number>>;
   /** Maximum direct entries per enumerated managed directory. */
   readonly cacheMaxDirectoryEntries: number;
   /** Whether post-build cleanup behavior is enabled. Defaults to `true`. */

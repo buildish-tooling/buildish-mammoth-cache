@@ -22,7 +22,6 @@ import {
   runStreamingPrepare,
   STREAMING_INVOCATION_STATE,
 } from '../../../src/phases/streaming/prepare';
-import { encodeRecord } from '../../../src/cache/streaming/codec/encoding';
 import { readWorkerArchive } from '../../../src/cache/streaming/worker/worker-codec';
 import type { ResolvedModel } from '../../../src/cache/streaming/codec/model';
 import { byteSource, FixtureMembership } from './protocol-fixtures';
@@ -36,10 +35,10 @@ import {
 } from '../../../src/cache/streaming/lifecycle/invocation';
 import { LifecycleHandoff } from '../../../src/cache/streaming/lifecycle/lifecycle-handoff';
 import {
+  createMetadataGeneration,
   decodeMetadataGeneration,
-  metadataPartitionDecision,
+  encodeMetadataGeneration,
 } from '../../../src/cache/streaming/metadata/metadata-base-records';
-import { recordKey } from '../../../src/cache/streaming/codec/native-records';
 import { createTestRuntimeHost } from '../../support/github-test-runtime';
 import { fixtureCi } from '../../support/ci-fixture';
 import { readGradleActionInputs } from '../../../src/build-tool/gradle/config';
@@ -201,12 +200,18 @@ export async function setGenerationSweepAt(
   model: ResolvedModel,
   timestamp: number,
 ) {
-  const generation = await restoreGeneration(f, key, model);
-  generation[12] = timestamp;
-  generation[10] = metadataPartitionDecision(generation);
-  generation[11] = recordKey(model.family, generation[5], generation[6], generation[10]);
+  const restored = await restoreGeneration(f, key, model);
+  const generation = createMetadataGeneration(
+    model,
+    restored[5],
+    restored[6],
+    restored[7],
+    restored[8],
+    restored[9],
+    timestamp,
+  );
   const saved = path.join(f.root, 'record.json');
-  await writeFile(saved, encodeRecord(generation));
+  await writeFile(saved, encodeMetadataGeneration(generation, model));
   await f.sdk.backend.saveCache([saved], generation[11], { archiveRoot: f.root });
   return generation;
 }

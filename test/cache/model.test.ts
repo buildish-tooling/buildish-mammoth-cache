@@ -83,7 +83,8 @@ describe('partition policy', () => {
         8,
       ),
     );
-    expect(new Set(models.map((model) => model.family)).size).toBe(4);
+    expect(new Set(models.map((model) => model.family)).size).toBe(1);
+    expect(new Set(models.map((model) => model.compatibility.get('extra'))).size).toBe(4);
   });
 });
 
@@ -386,7 +387,11 @@ it('inherits seed eligibility, honors false overrides and isolates custom select
   expect(disabled.owner('caches/modules-2/files-2.1/a.jar')[6]).toBe(0);
   expect(enabled.owner('extra/a')[6]).toBe(0);
   expect(enabled.owner('custom/a')[6]).toBe(1);
-  expect(enabled.family).not.toBe(disabled.family);
+  expect(enabled.family).toBe(disabled.family);
+  expect(enabled.compatibility.get('dependency-artifacts')).not.toBe(
+    disabled.compatibility.get('dependency-artifacts'),
+  );
+  expect(enabled.compatibility.get('extra')).toBe(disabled.compatibility.get('extra'));
   expect(
     resolveCacheModel(
       {

@@ -378,11 +378,7 @@ export function checkHandoffGeneration(
   }
   if (generation) {
     equal(generation[11], header[8]![0], 'exact frozen generation key');
-    equal(
-      generation.slice(3, 5),
-      [store.codec.options.model.family, store.codec.options.model.id],
-      'handoff generation family/model',
-    );
+    equal(generation[3], store.codec.options.model.family, 'handoff generation family');
   }
   if (generation) {
     for (const group of generation[9]) {
@@ -390,36 +386,41 @@ export function checkHandoffGeneration(
       if (cold.length && cold.length !== group.length) {
         throw new Error('Partial recovery-group availability.');
       }
+      // Cold groups come from a missing object or a group without compatible entries.
       if (
         cold.length &&
-        !generation[8].some((entry) => entry[0] === 'object' && group.includes(entry[1]))
+        !generation[8].some((entry) => entry[0] === 'object' && group.includes(entry[1])) &&
+        generation[8].some((entry) => group.includes(entry[1]))
       ) {
         throw new Error('Cold recovery group has no restorable object.');
       }
     }
   }
-  for (const [i, row] of entries.entries()) {
+  for (const row of entries) {
+    const selected = generation?.[8].find((entry) => entry[1] === row[1]);
     if (!generation) {
       if (row[2] !== 'miss' || row[3] !== null) {
         throw new Error('Miss acquired reusable pin.');
       }
     } else if (row[3]?.[0] === 'restored-object') {
-      const selected = generation[8][i];
       if (
         policy[4] !== 'none' ||
         row[2] !== 'available' ||
-        selected[0] !== 'object' ||
+        selected?.[0] !== 'object' ||
         (policy[3] !== 'read-only' && policy[2] !== 'distributed-worker')
       ) {
         throw new Error('Unexpected omitted base reuse summary.');
       }
       equal(row[3][1], selected[2], 'exact restored object');
     } else if (row[3]) {
+      if (!selected) {
+        throw new Error('Pinned partition without a generation entry.');
+      }
       decodePinnedPartitionMetadata(
         encodeRecord(row[3]),
         store.codec.options.model,
         store.codec.options.invocation,
-        generation[8][i],
+        selected,
       );
     } else if (row[2] !== 'cold') {
       throw new Error('Selected generation missing availability.');

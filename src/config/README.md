@@ -30,7 +30,7 @@ engine consume only the normalized shape; nothing downstream re-parses raw strin
    using domain validators from [`shared.ts`](shared.ts). Tool-specific normalization
    (wrapper selection, user home paths) lives in `build-tool/<tool>/config.ts`.
 4. [`types.ts`](types.ts) declares the raw and normalized shapes and the enumerations
-   (`JOB_MODES`, cleanup and GC modes, `CACHE_SCHEMA_VERSION`).
+   (`JOB_MODES`, cleanup and GC modes, `CACHE_SCHEMA_VERSIONS`).
 
 ## Invariants
 
@@ -45,5 +45,6 @@ engine consume only the normalized shape; nothing downstream re-parses raw strin
   both `action.yml` files and the generated table in `docs/user/configuration.md`
   (procedure in [maintenance](../../docs/dev/maintenance.md#public-action-contract)).
   Normalizer defaults must equal the contract's `runtimeDefault`.
-- **`CACHE_SCHEMA_VERSION`** is part of the cache family identity; bump it when cache
-  compatibility changes so old caches are no longer selected.
+- **`CACHE_SCHEMA_VERSIONS`** has one entry per build tool, part of that tool's cache family
+  identity; bump a tool's entry when its global cache compatibility changes so old caches are
+  no longer selected.

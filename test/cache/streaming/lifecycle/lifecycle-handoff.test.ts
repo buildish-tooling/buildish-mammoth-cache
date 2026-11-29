@@ -31,7 +31,10 @@ import {
   type HandoffEntry,
   type HandoffHeader,
 } from '../../../../src/cache/streaming/lifecycle/lifecycle-handoff';
-import { createMetadataGeneration } from '../../../../src/cache/streaming/metadata/metadata-base-records';
+import {
+  createMetadataGeneration,
+  encodeMetadataGeneration,
+} from '../../../../src/cache/streaming/metadata/metadata-base-records';
 import {
   metadataSummaryProfile,
   emptyPartitionMetadata,
@@ -161,7 +164,10 @@ it('binds declared-empty pins to exact v2 generation and invocation, rejecting m
       f.model.partitions.map((p) => ['empty', p[0]]),
       f.model.partitions.map((p) => [p[0]]),
     );
-  const reference = await f.store.write('generation', rowsBytes(encodeRecord(generation)));
+  const reference = await f.store.write(
+    'generation',
+    rowsBytes(encodeMetadataGeneration(generation, f.model)),
+  );
   f.header[8] = [generation[11], f.store.codec.schemas.ref('generation').parse(reference)];
   for (const entry of f.entries) {
     entry[2] = 'empty';

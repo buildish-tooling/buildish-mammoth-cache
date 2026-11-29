@@ -92,10 +92,10 @@ than 256 patterns, all are shortened by one segment at a time; the counts stay e
      directory goes into the same table;
    - excludes for bookkeeping in the adapter's partition presets
      (`src/build-tool/gradle/adapter.ts`);
-   - a schema bump (`CACHE_SCHEMA_VERSION` in `src/config/types.ts`), enforced by
-     `test/cache/streaming/codec/unit-kinds.test.ts`; see
-     [Maintenance](../maintenance/#cache-schema-and-profile-changes). Older Mammoth versions
-     reject unknown unit kinds, so existing caches start cold once.
+   - a `layoutVersion` bump of the surface, enforced by `test/cache/layout-versions.test.ts`;
+     see [Maintenance](../maintenance/#cache-schema-and-profile-changes). Older Mammoth
+     versions then skip only the partitions that reach the surface, which start cold once;
+     all other partitions keep restoring.
 
    Ordinary files and new excludes need no new kind. Then update
    [Gradle cache internals](../../architecture/gradle-cache-internals/) or
