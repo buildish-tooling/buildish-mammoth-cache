@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { mkdir, writeFile, readFile, rename } from 'node:fs/promises';
+import { chmod, mkdir, writeFile, readFile, rename } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import { installFixture } from '../install-fixture';
 import { resolveModel } from '../../../../src/cache/streaming/codec/model';
@@ -30,6 +30,8 @@ import { InstallAdmission } from '../../../../src/cache/streaming/install/instal
 import type { nativeWork } from '../../../../src/cache/streaming/native/native';
 import { recordEncodingWork, type Value } from '../../../../src/cache/streaming/codec/encoding';
 import { testRunPath } from '../../../support/test-run-root';
+// Windows directory modes reflect only the read-only attribute, which 0o500 sets.
+const OTHER_ROOT_MODE = process.platform === 'win32' ? 0o500 : 0o700;
 const h = 'a'.repeat(64);
 const fixtures: Awaited<ReturnType<typeof installFixture>>[] = [];
 const contexts: MetadataInstallContext[] = [];
@@ -437,6 +439,8 @@ it.each(['old-backup', 'new-installed'])(
       },
     });
     await f.files('', { 'state/old': 'old', 'state/sub/old': 'old-sub' });
+    // A different root mode keeps the whole-root snapshot replacement under test.
+    await chmod(f.store.root.resolve('state'), OTHER_ROOT_MODE);
     const c = await discover(f),
       plan = await freezeMetadataInstallPlan(f.store, c, f.budget);
     armed = true;
