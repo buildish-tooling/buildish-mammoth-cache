@@ -25,6 +25,7 @@ import {
   encodeRecords,
   H,
   rawSha,
+  RECORD_BYTES,
   type Value,
 } from '../../../../src/cache/streaming/codec/encoding';
 import {
@@ -182,3 +183,52 @@ it.each(['.MAMMOTH/state', 'a/.mammoth/x', '.mammoth./x', 'a/.Mammoth /x'])(
     expect(pathSchema.safeParse(name).success).toBe(false);
   },
 );
+it('encodes like a plain JSON reference walk, with escapes, surrogates and nesting', () => {
+  // Reference: the former token-by-token encoder, reduced to its output rules.
+  const reference = (value: Value): string =>
+    Array.isArray(value)
+      ? '[' + value.map(reference).join(',') + ']'
+      : typeof value === 'string'
+        ? '"' +
+          value.replace(
+            // eslint-disable-next-line no-control-regex -- canonical JSON escapes all control scalars.
+            /[\u0000-\u001f"\\]/g,
+            (c) =>
+              c === '"'
+                ? '\\"'
+                : c === '\\'
+                  ? '\\\\'
+                  : '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'),
+          ) +
+          '"'
+        : String(value);
+  const alphabet = ['a', '/', '"', '\\', '\n', '\u0001', '\u001f', 'é', '€', '😀', ' '];
+  let seed = 7;
+  const random = (n: number) => (seed = (seed * 1103515245 + 12345) % 2 ** 31) % n;
+  const make = (depth: number): Value => {
+    const kind = random(depth > 3 ? 3 : 4);
+    if (kind === 0) {
+      return Array.from({ length: random(6) }, () => alphabet[random(alphabet.length)]).join('');
+    }
+    if (kind === 1) {
+      return random(2) ? random(1e9) : null;
+    }
+    if (kind === 2) {
+      return random(2) ? Number.MAX_SAFE_INTEGER : 0;
+    }
+    return Array.from({ length: random(5) }, () => make(depth + 1));
+  };
+  for (let i = 0; i < 2000; i++) {
+    const value = make(0),
+      expected = reference(value);
+    expect(canonical(value).toString()).toBe(expected);
+    expect(encodeRecord(value).toString()).toBe(expected + '\n');
+    expect(decodeRecord(encodeRecord(value))).toEqual(value);
+  }
+  expect(() => canonical('\ud800')).toThrow('surrogate');
+  expect(() => canonical([1.5])).toThrow('Invalid canonical value');
+  expect(() => encodeRecord(['é'.repeat(RECORD_BYTES / 2)])).toThrow('bound');
+  expect(() => encodeRecord(['a'.repeat(RECORD_BYTES / 2), 'a'.repeat(RECORD_BYTES / 2)])).toThrow(
+    'Record exceeds byte bound',
+  );
+});
