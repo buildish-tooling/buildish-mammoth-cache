@@ -30,7 +30,7 @@
 
 import type { BigIntStats, Dirent } from 'node:fs';
 import { isCacheMetadataPath } from '../../metadata-paths';
-import { lstatSync, opendirSync, type Dir } from 'node:fs';
+import { lstatSync, readdirSync } from 'node:fs';
 import { unlink } from 'node:fs/promises';
 import { setImmediate as yieldToLoop } from 'node:timers/promises';
 import { join } from 'node:path';
@@ -142,16 +142,13 @@ interface Child {
 
 const YIELD_STATS = 1024;
 
-/** One directory listing, read synchronously in bounded batches and closed afterwards. */
-function* listSync(physical: string): Generator<Dirent> {
-  const dir: Dir = opendirSync(physical, { bufferSize: 256 });
-  try {
-    for (let entry = dir.readSync(); entry; entry = dir.readSync()) {
-      yield entry;
-    }
-  } finally {
-    dir.closeSync();
-  }
+/**
+ * One directory listing, read whole. Callers check the breadth limit right after; an
+ * oversized directory is held briefly before it is rejected (cache-protocol resource
+ * accounting). Opening a streaming `Dir` per directory costs more than the listing.
+ */
+function listSync(physical: string): Dirent[] {
+  return readdirSync(physical, { withFileTypes: true });
 }
 
 // Protocol: docs/dev/cache-protocol.md#paths-and-order and #resource-accounting.

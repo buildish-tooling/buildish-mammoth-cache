@@ -120,6 +120,15 @@ vi.mock('node:fs', async (original) => {
       }
       return actual.opendirSync(...a);
     },
+    readdirSync: ((...a: Parameters<typeof actual.readdirSync>) => {
+      if (watched(a[0])) {
+        counts.listings++;
+      }
+      if (counts.forbidden && String(a[0]).startsWith(counts.forbidden)) {
+        throw new Error('Unexpected opaque descendant listing');
+      }
+      return actual.readdirSync(...a);
+    }) as typeof actual.readdirSync,
   };
 });
 const cleanup: (() => unknown)[] = [];
