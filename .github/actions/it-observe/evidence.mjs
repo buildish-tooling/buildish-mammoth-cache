@@ -195,9 +195,9 @@ export function verifyChanged(initial, published, reader, partition) {
   assert(old.size === initial.entries.length && next.size === old.size);
   const changed = old.get(partition),
     replacement = next.get(partition);
-  // Stored entries are `[kind, partition, compatibility, objectRef?]`.
+  // Stored entries are `["object", partition, objectRef]` or `["empty", partition, compatibility]`.
   assert(changed?.[0] === 'object' && replacement?.[0] === 'object');
-  assert.notDeepEqual(changed[3], replacement[3], 'Changed partition object was reused');
+  assert.notDeepEqual(changed[2], replacement[2], 'Changed partition object was reused');
   let reused = 0;
   for (const [id, entry] of old) {
     if (id === partition) continue;
