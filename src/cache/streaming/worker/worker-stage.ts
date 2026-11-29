@@ -192,16 +192,9 @@ export class WorkerStage {
       }
       return {
         close,
+        // Mammoth-owned staging (threat model §5b): no identity checks around the repair.
         finish: async (sha, size, mode, mtimeMs) => {
           signal.throwIfAborted();
-          this.store.root.work.stats++;
-          const before = await this.stat(name);
-          if (
-            !sameNative(written, before, true) ||
-            !sameNative(written, nativeIdentity(await handle.stat({ bigint: true })), true)
-          ) {
-            throw new Error('Staged body changed before metadata repair.');
-          }
           await handle.chmod(mode);
           const time = portableMtimeSeconds(mtimeMs);
           await handle.utimes(time, time);
@@ -210,9 +203,6 @@ export class WorkerStage {
           const native = nativeIdentity(await handle.stat({ bigint: true }));
           if (BigInt(native[8]) / 1000000n !== BigInt(mtimeMs)) {
             throw new Error('Staged portable timestamp cannot be represented.');
-          }
-          if (!sameNative(native, await this.stat(name), true)) {
-            throw new Error('Staged body changed during metadata repair.');
           }
           await close();
           await part.facts.append(
@@ -237,11 +227,7 @@ export class WorkerStage {
       const expected = binding.identity;
       signal.throwIfAborted();
       const part = this.partitions.get(partition)!,
-        name = path ? joinPath(part.nativeRoot, path) : part.nativeRoot,
-        before = await this.stat(name);
-      if (!sameObject(expected, before) || expected[6] !== before[6]) {
-        throw new Error('Worker stage directory changed.');
-      }
+        name = path ? joinPath(part.nativeRoot, path) : part.nativeRoot;
       await chmod(this.store.root.resolve(name), 0o755);
       await utimes(this.store.root.resolve(name), 0, 0);
       const final = await this.stat(name);

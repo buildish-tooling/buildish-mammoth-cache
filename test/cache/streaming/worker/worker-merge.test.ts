@@ -273,7 +273,8 @@ it('has linear aggregate selected writes, stats, spooling and checkpoints across
     await result.dispose();
     expect(f.budget.retained).toBe(0);
   }
-  expect(observed[1].stats).toBeLessThanOrEqual(observed[0].stats + 12 * 20);
+  // Two stats per staged file in Mammoth-owned staging: after the body and after the repair.
+  expect(observed[1].stats - observed[0].stats).toBe(12 * 2);
   expect(observed[1].spool).toBeLessThan(observed[0].spool * 5);
 });
 
