@@ -25,7 +25,7 @@ import { decodeRecord, encodeRecord, add, type Value } from '../codec/encoding';
 import { retireOwnedDirectory } from '../store/owned-retirement';
 import type { OwnedStore } from '../store/owned-store';
 import type { NativeIdentity } from '../native/native';
-import { filePathSchema, nativeIdentitySchema } from '../codec/schema';
+import { nativeIdentitySchema, parseFilePath } from '../codec/schema';
 import type { WorkingBudget } from '../codec/working-budget';
 
 // Protocol: docs/dev/cache-lifecycle-protocol.md#install-batches-and-recovery.
@@ -50,7 +50,7 @@ export class InstallParents {
   }
 
   async claim(logical: string): Promise<readonly [string, NativeIdentity] | null> {
-    filePathSchema.parse(logical);
+    parseFilePath(logical);
     const key = createHash('sha256').update(logical).digest('hex'),
       recordPath = this.prefix + 'ledger/' + key,
       source = this.prefix + 'objects/' + key;

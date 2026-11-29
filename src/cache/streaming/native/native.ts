@@ -38,7 +38,7 @@ import { constants, lstatSync, type BigIntStats } from 'node:fs';
 import { lstat, mkdir, open, realpath, rename, type FileHandle } from 'node:fs/promises';
 import nodePath from 'node:path';
 import type { z } from 'zod';
-import { relativePathSchema, type nativeIdentitySchema } from '../codec/schema';
+import { parseRelativePath, type nativeIdentitySchema } from '../codec/schema';
 import { add } from '../codec/encoding';
 
 // Protocol: docs/dev/cache-lifecycle-protocol.md#native-identity-and-evidence
@@ -190,7 +190,7 @@ function hasControl(value: string): boolean {
   return false;
 }
 function nativeRelative(relative: string): string {
-  relativePathSchema.parse(relative);
+  parseRelativePath(relative);
   if (
     process.platform === 'win32' &&
     relative

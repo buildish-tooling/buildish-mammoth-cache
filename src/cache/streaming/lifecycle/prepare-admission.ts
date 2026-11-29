@@ -23,7 +23,7 @@ import { lstat, opendir } from 'node:fs/promises';
 import type { AdmissionScope, ResolvedModel } from '../codec/model';
 import { nativeIdentity, sameNative, type NativeRoot } from '../native/native';
 import { type WalkOptions, walkWork } from '../native/native-walk';
-import { componentSchema, pathSchema } from '../codec/schema';
+import { parseComponent, parsePath } from '../codec/schema';
 import { directoryBreadthError } from '../codec/working-budget';
 import { joinPath } from '../codec/paths';
 
@@ -89,11 +89,11 @@ export async function assertEmptyManagedArea(
         if (++entries > max) {
           throw directoryBreadthError(relative, max, 'restore admission');
         }
-        componentSchema.parse(entry.name);
+        parseComponent(entry.name);
         const child = joinPath(relative, entry.name);
         const next = scope.child(child);
         if (next) {
-          await visit(pathSchema.parse(child), next, depth + 1);
+          await visit(parsePath(child), next, depth + 1);
         }
       }
       if (!sameNative(before, nativeIdentity(await stat(absolute)), true)) {

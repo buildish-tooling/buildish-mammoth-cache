@@ -30,7 +30,7 @@ import { checkPostRootBinding } from '../lifecycle/post-admission';
 import { nativeIdentity, sameNative, sameObject, type NativeIdentity } from '../native/native';
 import { sameDirectoryObject } from '../install/install-member';
 import type { OwnedStore } from './owned-store';
-import { relativePathSchema } from '../codec/schema';
+import { parseRelativePath } from '../codec/schema';
 import { WorkingBudget } from '../codec/working-budget';
 
 const YIELD_ENTRIES = 1024;
@@ -44,7 +44,7 @@ export async function retireOwnedDirectory(
   budget = new WorkingBudget(),
   event = 'disposable-member-retired',
 ) {
-  relativePathSchema.parse(relative);
+  parseRelativePath(relative);
   if (!relative.startsWith(store.prefix)) {
     throw new Error('Foreign disposable namespace.');
   }

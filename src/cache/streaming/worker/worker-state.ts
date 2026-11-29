@@ -41,6 +41,7 @@ import {
   scopeSchema,
   type Context,
   type Counts,
+  parsePath,
 } from '../codec/schema';
 import {
   compareMembership,
@@ -370,7 +371,7 @@ export class WorkerState {
   }
 
   headerName(path: string, directory = false): string {
-    pathSchema.parse(path);
+    parsePath(path);
     const c = this.current();
     if (c.purpose === 'usage') {
       throw new Error('Payload in usage channel.');
@@ -428,7 +429,7 @@ export class WorkerState {
       }
       path = path.slice(0, -1);
     }
-    pathSchema.parse(path);
+    parsePath(path);
     uintSchema.parse(header.size);
     uintSchema.parse(header.mtimeMs);
     const fact: Value[] = [

@@ -29,7 +29,7 @@ import { randomUUID } from 'node:crypto';
 import { chmod, lstat, mkdir, opendir, rename, rmdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { BigIntStats } from 'node:fs';
-import { pathSchema, nativeIdentitySchema } from '../codec/schema';
+import { pathSchema, nativeIdentitySchema, parsePath } from '../codec/schema';
 import { z } from 'zod';
 import { ownedPathSchema } from '../store/local-schema';
 import {
@@ -349,7 +349,7 @@ export async function activateOverlay(
   expected: NativeIdentity,
   driver: OverlayMountDriver,
 ): Promise<Overlay | undefined> {
-  pathSchema.parse(relative);
+  parsePath(relative);
   const live = await store.root.stat(relative);
   const target = store.root.resolve(relative);
   if (
