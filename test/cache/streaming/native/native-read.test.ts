@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { writeFile, rm, rename, type FileHandle } from 'node:fs/promises';
+import { mkdir, writeFile, rm, rename, type FileHandle } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { setImmediate } from 'node:timers/promises';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -217,4 +217,22 @@ it('closes the handle if final acceptance rejects', async () => {
     ),
   ).rejects.toThrow('acceptance rejected');
   await closed(f.handles[0]);
+});
+it('stats owned staging paths with one lstat and rejects other paths', async () => {
+  const directory = await testTempDir('native-owned-');
+  cleanup.push(() => rm(directory, { recursive: true, force: true }));
+  // The external control directory is a sibling of the managed home.
+  await mkdir(directory + '/home');
+  const root = await NativeRoot.bind(directory + '/home');
+  await expect(root.statOwned('.mammoth/v1/invocation/a')).rejects.toThrow('staging path');
+  await root.createMetadataDirectory();
+  await mkdir(root.resolve('.mammoth/v1/invocation/deep/er'), { recursive: true });
+  await writeFile(root.resolve('.mammoth/v1/invocation/deep/er/file'), 'x');
+  for (const path of ['data/file', '.mammoth/v1', '.mammoth/v1/invocation', '.mammoth/other/x/y']) {
+    await expect(root.statOwned(path)).rejects.toThrow('staging path');
+  }
+  const stats = root.work.stats;
+  expect((await root.statOwned('.mammoth/v1/invocation/deep/er/file'))?.[2]).toBe('file');
+  expect(await root.statOwned('.mammoth/v1/invocation/missing')).toBeNull();
+  expect(root.work.stats - stats).toBe(2);
 });

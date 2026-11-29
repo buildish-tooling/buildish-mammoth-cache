@@ -278,7 +278,7 @@ export class MetadataSnapshot {
                 await mkdir(store.root.resolve(output), { mode: 0o700 });
                 store.root.work.directoryCreations++;
               }
-              const created = (await store.root.stat(output))!;
+              const created = (await store.root.statOwned(output))!;
               await accept(['dir-open', path, created]);
               for await (const edge of source.children(node)) {
                 if (edge[1] === 'file') {
@@ -293,7 +293,7 @@ export class MetadataSnapshot {
               await phase.leave(input, expected);
               await chmod(store.root.resolve(output), expected[6] & 0o777);
               store.root.work.modeChanges++;
-              await accept(['dir-close', path, (await store.root.stat(output))!]);
+              await accept(['dir-close', path, (await store.root.statOwned(output))!]);
             }
           } finally {
             lease.release();
