@@ -207,6 +207,17 @@ function nativeRelative(relative: string): string {
   }
   return relative;
 }
+/**
+ * `nodePath.join(base, ...parts)` for a normalized absolute `base` and segments that passed
+ * `nativeRelative` (no empty, `.` or `..` segments, no separators), without its normalization.
+ */
+export function joinUnder(base: string, parts: readonly string[]): string {
+  if (!parts.length || (parts.length === 1 && parts[0] === '')) {
+    return base;
+  }
+  const sep = nodePath.sep;
+  return (base.endsWith(sep) ? base : base + sep) + parts.join(sep);
+}
 /** A bound managed root; see the file header. */
 export class NativeRoot {
   private metadataIdentity: NativeIdentity | null = null;
@@ -320,7 +331,7 @@ export class NativeRoot {
     nativeRelative(relative);
     const parts = relative.split('/');
     if (parts[0] === CACHE_METADATA_DIRECTORY) {
-      return nodePath.join(this.metadataDirectory, ...parts.slice(1));
+      return joinUnder(this.metadataDirectory, parts.slice(1));
     }
     const projection = this.projection;
     if (projection && !projection.useMerged?.(relative)) {
@@ -328,13 +339,16 @@ export class NativeRoot {
         return projection.physical;
       }
       if (projection.logical === '') {
-        return nodePath.join(projection.physical, relative);
+        return joinUnder(projection.physical, parts);
       }
       if (relative.startsWith(projection.logical + '/')) {
-        return nodePath.join(projection.physical, relative.slice(projection.logical.length + 1));
+        return joinUnder(
+          projection.physical,
+          relative.slice(projection.logical.length + 1).split('/'),
+        );
       }
     }
-    return nodePath.join(this.path, ...parts);
+    return joinUnder(this.path, parts);
   }
 
   expectedDevice(relative: string): string {
