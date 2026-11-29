@@ -172,11 +172,13 @@ it.each(['maven', 'gradle'] as const)(
       'dependent-delta-status': 'applied',
       'dependent-delta-artifact-count': '2',
     });
+    // Downloads run concurrently; the merge order shows in the merged bodies below.
     expect(
       (await aggregator.trace())
         .filter(([name]) => name === 'artifact-download')
-        .map(([, id]) => id),
-    ).toEqual([2, 1]);
+        .map(([, id]) => id)
+        .sort(),
+    ).toEqual([1, 2]);
     for (const [file, body] of Object.entries({
       'data/a': 'A',
       'data/b': 'B',
