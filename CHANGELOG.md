@@ -18,6 +18,8 @@ limitations under the License.
 
 ## Unreleased
 
+## 0.8.0
+
 - Restore and start cold per partition instead of per cache. Each partition now has its own
   compatibility key: its configuration, the hard excludes, and a layout version of each Gradle
   or Maven cache area its includes can reach. A job restores the saved partitions whose key
@@ -26,7 +28,7 @@ limitations under the License.
   future Mammoth release that supports a new Kotlin DSL layout, then colds only the affected
   partitions; dependency caches keep restoring. Each build tool also has its own internal schema
   version. The cache family and generation record formats change (family v2,
-  `generation-v4`), within the unreleased schema 10.
+  `generation-v4`) together with the schema 10 move below, so caches start cold only once.
 
 - Report every omitted cache file instead of a sample of eight. The warning groups omitted files
   into path patterns with exact counts, and the post step adds an "Omitted cache files" section
