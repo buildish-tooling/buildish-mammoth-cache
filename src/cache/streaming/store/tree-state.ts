@@ -28,12 +28,12 @@ import type { ResolvedModel } from '../codec/model';
 import { baseName, compareName, parentPath } from '../codec/paths';
 import { directoryBreadthError, type WorkingBudget } from '../codec/working-budget';
 import {
-  componentSchema,
-  filePathSchema,
-  pathSchema,
   unitSchema,
   type Counts,
   type Unit,
+  parseComponent,
+  parseFilePath,
+  parsePath,
 } from '../codec/schema';
 
 interface Frame {
@@ -95,7 +95,7 @@ export class TreeState {
   }
 
   private child(name: string, directory: boolean): Frame {
-    componentSchema.parse(name);
+    parseComponent(name);
     // V8 slices can retain a whole long path for each short basename. Own the bytes.
     name = Buffer.from(name).toString('utf8');
     const parent = this.frames[this.frames.length - 1];
@@ -137,7 +137,7 @@ export class TreeState {
   }
 
   open(path: string): void {
-    pathSchema.parse(path);
+    parsePath(path);
     if (this.ended || this.frames.length === 100) {
       throw new Error('Invalid tree depth/root.');
     }
@@ -167,7 +167,7 @@ export class TreeState {
   }
 
   file(path: string): void {
-    filePathSchema.parse(path);
+    parseFilePath(path);
     if (parentPath(path) !== this.path) {
       throw new Error('File outside current directory.');
     }

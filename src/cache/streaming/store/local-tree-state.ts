@@ -41,6 +41,7 @@ import type { LocalSchemas } from './local-schema';
 import type { WorkingBudget } from '../codec/working-budget';
 import { joinPath } from '../codec/paths';
 
+const openDirectory = z.tuple([z.literal('dir-open'), pathSchema]);
 const closeDirectory = z.tuple([z.literal('dir-close'), pathSchema]);
 const closeObservationUnit = z.tuple([
   z.literal('unit-close'),
@@ -76,6 +77,7 @@ interface ActiveUnit {
 /** Evidence digests are per-open-directory and charged alongside managed name state. */
 export class LocalTreeState {
   private readonly tree: TreeState;
+  private readonly activityFile;
   private readonly frames: Projection[] = [];
   private active: ActiveUnit | null = null;
   private closeRoot: string | null = null;
@@ -93,6 +95,7 @@ export class LocalTreeState {
     private readonly produced = false,
   ) {
     this.tree = new TreeState(budget, maxEntries);
+    this.activityFile = z.tuple([z.enum(['upsert', 'used']), componentSchema, schemas.partition]);
   }
 
   private observation<T>(schema: { parse(value: unknown): T }, value: Value): T {
@@ -133,7 +136,7 @@ export class LocalTreeState {
       const row =
         this.purpose === 'observations'
           ? this.observation(this.schemas.rows.observationDirectory, value)
-          : z.tuple([z.literal('dir-open'), pathSchema]).parse(value);
+          : openDirectory.parse(value);
       if (this.active?.unit[2] === 'direct') {
         throw new Error('Directory inside direct local unit.');
       }
@@ -190,9 +193,7 @@ export class LocalTreeState {
         }
         this.active?.digest?.update(['file', path, partition, row[3]]);
       } else {
-        const row = z
-          .tuple([z.enum(['upsert', 'used']), componentSchema, this.schemas.partition])
-          .parse(value);
+        const row = this.activityFile.parse(value);
         name = row[1];
         partition = row[2];
         if (this.active && this.active.activity !== row[0]) {

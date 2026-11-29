@@ -46,17 +46,40 @@ export const nonceSchema = z.string().regex(/^[a-f0-9]{32}$/);
 export const partitionSchema = z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/);
 export const buildToolSchema = z.enum(['gradle', 'maven']);
 export const familySchema = z.string().regex(/^mammoth-s1-(?:gradle|maven)-[a-f0-9]{64}$/);
-export const componentSchema = nameSchema.refine(
-  (v) => v !== '.' && v !== '..' && !/[\\/\0]/.test(v) && !/^[a-zA-Z]:/.test(v),
-);
-export const relativePathSchema = textSchema.refine(
-  (v) =>
-    Buffer.byteLength(v) <= 16384 &&
-    (v === '' || v.split('/').every((p) => componentSchema.safeParse(p).success)),
-);
+const isText = (v: string) => {
+  try {
+    scalar(v);
+    return true;
+  } catch {
+    return false;
+  }
+};
+// Without the text check: a path that is valid text has only valid-text segments.
+const component = (v: string) =>
+  v.length > 0 && v !== '.' && v !== '..' && !/[\\/\0]/.test(v) && !/^[a-zA-Z]:/.test(v);
+/** Same acceptance as `componentSchema`, without zod's per-parse cost. */
+export const isComponent = (v: unknown): v is string =>
+  typeof v === 'string' && component(v) && isText(v);
+/** Same acceptance as `relativePathSchema`, without zod's per-parse cost. */
+export const isRelativePath = (v: unknown): v is string =>
+  typeof v === 'string' &&
+  isText(v) &&
+  (v === '' || (v.split('/').every(component) && Buffer.byteLength(v) <= 16384));
+export const componentSchema = z.string().refine(isComponent);
+export const relativePathSchema = z.string().refine(isRelativePath);
 /** Cache-root-relative path (`''` is the root) outside the reserved `.mammoth` metadata. */
 export const pathSchema = relativePathSchema.refine((v) => !isCacheMetadataPath(v));
 export const filePathSchema = pathSchema.refine((v) => v.length > 0);
+
+// Hot-loop parsers: valid input returns directly; invalid input throws the schema's error.
+export const parseComponent = (v: string): string =>
+  isComponent(v) ? v : componentSchema.parse(v);
+export const parseRelativePath = (v: string): string =>
+  isRelativePath(v) ? v : relativePathSchema.parse(v);
+export const parsePath = (v: string): string =>
+  isRelativePath(v) && !isCacheMetadataPath(v) ? v : pathSchema.parse(v);
+export const parseFilePath = (v: string): string =>
+  v.length > 0 && isRelativePath(v) && !isCacheMetadataPath(v) ? v : filePathSchema.parse(v);
 export const countsSchema = z.tuple([uintSchema, uintSchema, uintSchema, uintSchema, uintSchema]);
 export type Counts = z.infer<typeof countsSchema>;
 

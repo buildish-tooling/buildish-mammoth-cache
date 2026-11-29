@@ -43,7 +43,7 @@ import {
   type NativeIdentity,
   type NativeRoot,
 } from './native';
-import { componentSchema, filePathSchema, pathSchema, relativePathSchema } from '../codec/schema';
+import { parseComponent, parseFilePath, parsePath, parseRelativePath } from '../codec/schema';
 import { directoryBreadthError, type WorkingBudget } from '../codec/working-budget';
 import { compareName, joinPath, parentPath, baseName } from '../codec/paths';
 
@@ -164,8 +164,8 @@ export async function* walkNative(
   options: WalkOptions,
   work = walkWork(),
 ): AsyncGenerator<WalkEvent> {
-  relativePathSchema.parse(relative);
-  const logicalRoot = pathSchema.parse(options.logicalRoot ?? relative);
+  parseRelativePath(relative);
+  const logicalRoot = parsePath(options.logicalRoot ?? relative);
   const max = options.maxDirectoryEntries ?? 100000;
   if (!Number.isSafeInteger(max) || max < 1) {
     throw new Error('Invalid directory entry allowance.');
@@ -285,7 +285,7 @@ export async function* walkNative(
     if (pruned) {
       return;
     }
-    pathSchema.parse(path);
+    parsePath(path);
     let before = nativeIdentity(raw);
     if (expectedKind && before[2] !== expectedKind) {
       throw new Error('Native entry kind changed during traversal.');
@@ -298,7 +298,7 @@ export async function* walkNative(
     );
     try {
       if (before[2] === 'file') {
-        filePathSchema.parse(path);
+        parseFilePath(path);
         yield { tag: 'file', path, nativePath, identity: before, links: String(raw.nlink) };
         return;
       }
@@ -355,7 +355,7 @@ export async function* walkNative(
           if (++entries > max) {
             throw directoryBreadthError(path, max, 'native walk');
           }
-          componentSchema.parse(entryName);
+          parseComponent(entryName);
           const childPath = joinPath(path, entryName);
           // Count every physical child; inventories additionally keep protected IDs.
           let pruned = false;
@@ -372,7 +372,7 @@ export async function* walkNative(
             continue;
           }
           if (!pruned) {
-            pathSchema.parse(childPath);
+            parsePath(childPath);
           }
           if (names.has(entryName)) {
             throw new Error('Duplicate decoded native child name.');
