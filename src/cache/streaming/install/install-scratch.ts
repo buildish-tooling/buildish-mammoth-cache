@@ -52,7 +52,8 @@ export interface ScratchWork {
 export class InstallScratch {
   readonly work: ScratchWork = { reads: 0, readBytes: 0, writes: 0, writeBytes: 0 };
   private end = 0;
-  private decoded?: { offset: number; value: Value; bytes: number; charge: number };
+  // The last row read, kept as bytes: a reuse parses them again, so no read pays for a clone.
+  private decoded?: { offset: number; raw: Buffer; bytes: number; charge: number };
   private readonly writer: BufferedWriter;
   private closed = false;
   private parked = false;
@@ -476,7 +477,7 @@ export class InstallScratch {
     }
   }
 
-  private remember(offset: number, value: Value, bytes: number): void {
+  private remember(offset: number, raw: Uint8Array, bytes: number): void {
     if (this.decoded) {
       this.budget.release(this.decoded.charge);
     }
@@ -485,7 +486,7 @@ export class InstallScratch {
     // One small, private typed row only; cache absence never changes admission.
     if (bytes <= 2048 && this.budget.limit - this.budget.retained >= charge * 2) {
       this.budget.retain(charge);
-      this.decoded = { offset, value: structuredClone(value), bytes, charge };
+      this.decoded = { offset, raw: Buffer.from(raw.subarray(0, bytes)), bytes, charge };
     }
   }
 
@@ -505,7 +506,8 @@ export class InstallScratch {
       this.store.root.work.scratchRowReuses++;
       this.store.root.work.metadataRowsRead++;
       return {
-        value: structuredClone(this.decoded.value),
+        // These bytes decoded once already; parsing them again yields a private copy.
+        value: JSON.parse(this.decoded.raw.toString('utf8')) as Value,
         bytes: this.decoded.bytes,
         release: this.budget.holdRecord(this.decoded.bytes),
       };
@@ -521,7 +523,7 @@ export class InstallScratch {
       const bytes = lf + 1,
         value = decodeOwnRecord(resident.subarray(0, bytes));
       this.store.root.work.metadataRowsRead++;
-      this.remember(offset, value, bytes);
+      this.remember(offset, resident, bytes);
       return { value, release: this.budget.holdRecord(bytes), bytes };
     }
     this.lookups++;
@@ -546,7 +548,7 @@ export class InstallScratch {
     try {
       for await (const row of decodeRecords(this.bytes(offset, this.end, 256), decoder)) {
         this.store.root.work.metadataRowsRead++;
-        this.remember(offset, row.value, row.raw.length);
+        this.remember(offset, row.raw, row.raw.length);
         return {
           value: row.value,
           release: this.budget.holdRecord(row.raw.length),
