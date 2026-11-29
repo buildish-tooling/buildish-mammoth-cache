@@ -73,10 +73,18 @@ vi.mock('../../../../src/cache/glob', async (original) => {
   return {
     createCacheGlobMatcher(patterns: readonly string[]) {
       const match = actual.createCacheGlobMatcher(patterns);
-      return (path: string) => {
-        globWork.matches++;
-        return match(path);
-      };
+      return Object.assign(
+        (path: string, scope?: Parameters<typeof match>[1]) => {
+          globWork.matches++;
+          return match(path, scope);
+        },
+        {
+          segments: (segments: readonly string[], scope?: Parameters<typeof match>[1]) => {
+            globWork.matches++;
+            return match.segments(segments, scope);
+          },
+        },
+      );
     },
   };
 });

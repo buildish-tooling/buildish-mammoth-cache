@@ -237,10 +237,14 @@ function resolveModelWithProfiles(
     excludes: createCacheGlobMatcher(p[2]),
     purge: createCacheGlobMatcher(p[7] ?? []),
   }));
-  const findOwner = (path: string, candidates: typeof parts) => {
+  const findOwner = (path: string, candidates: typeof parts, split = path.split('/')) => {
     let owner: Partition | undefined;
     for (const item of candidates) {
-      if (item.includes(path) && !item.excludes(path) && !item.purge(path)) {
+      if (
+        item.includes.segments(split) &&
+        !item.excludes.segments(split) &&
+        !item.purge.segments(split)
+      ) {
         if (owner) {
           throw new Error('Ambiguous partition ownership.');
         }
@@ -306,10 +310,11 @@ function resolveModelWithProfiles(
       return claims.map((item) => item.p[0]);
     },
     owner(path) {
-      if (isCacheMetadataPath(path) || hard(path)) {
+      const split = path.split('/');
+      if (isCacheMetadataPath(path) || hard.segments(split)) {
         throw new Error('Reserved/excluded managed path.');
       }
-      const owner = findOwner(path, parts);
+      const owner = findOwner(path, parts, split);
       if (!owner) {
         throw new Error('Unowned managed path.');
       }

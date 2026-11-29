@@ -19,7 +19,16 @@
  * within one segment and `**` as a whole segment; no character classes or negation.
  */
 
-type GlobSegment = { readonly regex: RegExp } | 'globstar';
+// `literal`: a segment without `*` or `?`, whose escaped anchored regex matches only itself.
+type GlobSegment = { readonly regex: RegExp } | { readonly literal: string } | 'globstar';
+
+type GlobScope = 'exact' | 'descendants' | 'subtree';
+
+/** A compiled matcher; `segments` takes a path already split at `/`. */
+export interface CacheGlobMatcher {
+  (name: string, scope?: GlobScope): boolean;
+  segments(segments: readonly string[], scope?: GlobScope): boolean;
+}
 
 /**
  * Compiles cache-root-relative globs into one predicate over `/`-separated paths.
@@ -31,20 +40,27 @@ type GlobSegment = { readonly regex: RegExp } | 'globstar';
  * - `subtree`: `name` matches a pattern ending in `**`, so `name` and everything below it
  *   match.
  */
-export function createCacheGlobMatcher(patterns: readonly string[]) {
+export function createCacheGlobMatcher(patterns: readonly string[]): CacheGlobMatcher {
   const compiled: GlobSegment[][] = patterns.map((pattern) =>
     pattern
       .split('/')
-      .map((segment) => (segment === '**' ? 'globstar' : { regex: compileSegmentRegex(segment) })),
+      .map((segment) =>
+        segment === '**'
+          ? 'globstar'
+          : /[*?]/.test(segment)
+            ? { regex: compileSegmentRegex(segment) }
+            : { literal: segment },
+      ),
   );
-  return (name: string, scope: 'exact' | 'descendants' | 'subtree' = 'exact'): boolean => {
-    const segments = name.split('/');
-    return compiled.some(
+  const segments = (path: readonly string[], scope: GlobScope = 'exact'): boolean =>
+    compiled.some(
       (pattern) =>
         (scope !== 'subtree' || pattern.at(-1) === 'globstar') &&
-        matchesGlobSegments(segments, pattern, scope === 'descendants'),
+        matchesGlobSegments(path, pattern, scope === 'descendants'),
     );
-  };
+  return Object.assign((name: string, scope?: GlobScope) => segments(name.split('/'), scope), {
+    segments,
+  });
 }
 
 function matchesGlobSegments(
@@ -88,7 +104,9 @@ function matchesGlobSegments(
   }
 
   return (
-    patternSegment.regex.test(pathSegments[pathIndex]) &&
+    ('literal' in patternSegment
+      ? patternSegment.literal === pathSegments[pathIndex]
+      : patternSegment.regex.test(pathSegments[pathIndex])) &&
     matchesGlobSegments(pathSegments, patternSegments, descendants, pathIndex + 1, patternIndex + 1)
   );
 }

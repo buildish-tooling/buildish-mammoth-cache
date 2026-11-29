@@ -127,6 +127,8 @@ export class CaptureTree {
   private readonly worker: boolean;
   private workspace: { root: string; markers: [boolean, string][] } | null = null;
   private root: number | undefined;
+  // The walk inspects a file right before yielding it; `file()` reuses that owner.
+  private inspected: { path: string; partition: Partition } | null = null;
 
   constructor(private readonly input: CaptureTreeInput) {
     this.hard = createCacheGlobMatcher(input.model.tuple[3]);
@@ -172,6 +174,7 @@ export class CaptureTree {
       return;
     }
     const partition = this.owner(c.path);
+    this.inspected = partition && { path: c.path, partition };
     if (!partition || (model.tuple[2] === 'maven' && isMavenTransientFile(c.name))) {
       summaries?.excluded(c.type, partition?.[0], this.housekeeping(c));
       return 'prune';
@@ -226,7 +229,8 @@ export class CaptureTree {
 
   async file(e: FileEvent): Promise<void> {
     this.mark(e.path, false);
-    const p = this.owner(e.path)!;
+    const p = this.inspected?.path === e.path ? this.inspected.partition : this.owner(e.path)!;
+    this.inspected = null;
     const act = this.fileActivity(p, e, await this.input.activity.take('file', e.path));
     const decision = await this.fileDecision(p, e, act);
     this.attach(
