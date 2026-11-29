@@ -113,13 +113,10 @@ it('routes original artifact and metadata receipts into an owned coherent seed a
   expect(ready.dependencyLayer).not.toBeNull();
   const seed = ready.dependencyLayer!,
     path = gradleSeedPath(ready.store, seed);
-  expect(seed[7]).toBeNull();
+  expect(seed).toHaveLength(7);
   expect(
-    dependencyLayerSchema(ready.store.codec.options.invocation).safeParse([
-      ...seed.slice(0, 7),
-      '9.6.1',
-    ]).success,
-  ).toBe(true);
+    dependencyLayerSchema(ready.store.codec.options.invocation).safeParse([...seed, null]).success,
+  ).toBe(false);
   expect(await readFile(path + '/modules-2/files-2.1/g/a/1/hash/a.jar', 'utf8')).toBe(
     'INHERITED-ARTIFACT',
   );

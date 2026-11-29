@@ -162,7 +162,7 @@ Unsupported, excluded, incomplete or missing cohorts use ordinary restore before
 
 ```text
 ["gradle-layer",1,ownedSeedRoot,rootNative,exactGenerationKey,
- artifactPartitionId,metadataPartitionId,null]
+ artifactPartitionId,metadataPartitionId]
 ```
 
 The owned root is `.mammoth/v1/<invocation>/seed/<uuid>`; Gradle receives its

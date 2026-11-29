@@ -16,8 +16,7 @@
 
 /**
  * Gradle read-only dependency layer (seed) descriptor recorded in the handoff:
- * `['gradle-layer', 1, seedRoot, seedIdentity, key, artifactPartition, metadataPartition,
- * legacy '9.6.1' | null]`.
+ * `['gradle-layer', 1, seedRoot, seedIdentity, key, artifactPartition, metadataPartition]`.
  */
 
 import { z } from 'zod';
@@ -42,8 +41,6 @@ export function dependencyLayerSchema(invocation: string) {
     keySchema,
     z.string().min(1),
     z.string().min(1),
-    // Accept the legacy handoff value. New handoffs leave this slot unset.
-    z.literal('9.6.1').nullable(),
   ]);
 }
 

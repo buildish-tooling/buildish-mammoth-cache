@@ -280,7 +280,6 @@ export async function installGradleSeed(
       restored.key!,
       selected[1].input.partition,
       selected[0].input.partition,
-      null,
     ];
     await store.makeParents(root + '/caches/pending');
     for (let i = 0; i < selected.length; i++) {
