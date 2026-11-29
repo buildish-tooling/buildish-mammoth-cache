@@ -22,6 +22,7 @@
 import { z } from 'zod';
 import { scalar } from './encoding';
 import { isCacheMetadataPath } from '../../metadata-paths';
+import { UNIT_KIND_NAMES } from '../../unit-surfaces';
 
 // Protocol: docs/dev/cache-protocol.md#profiles-and-common-rules
 export const uintSchema = z
@@ -76,17 +77,8 @@ export const contextSchema = z.tuple([
 export type Context = z.infer<typeof contextSchema>;
 
 /** Kinds of complete units: a Maven coordinate directory or a Gradle immutable workspace. */
-export const unitKindSchema = z.enum([
-  'maven-directory',
-  'artifact-transform',
-  'groovy',
-  'kotlin-script',
-  'kotlin-accessor-jars',
-  'kotlin-accessor-directories',
-  'kotlin-plugin-spec-accessors',
-  'kotlin-version-catalog-accessors',
-  'kotlin-incremental-compilation',
-]);
+// Derived from the unit-surface table; see test/cache/streaming/codec/unit-kinds.test.ts.
+export const unitKindSchema = z.enum(UNIT_KIND_NAMES);
 export type UnitKind = z.infer<typeof unitKindSchema>;
 
 export const scopeSchema = z.enum(['direct', 'subtree']);

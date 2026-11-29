@@ -27,6 +27,7 @@ that restores, observes, merges and publishes cache content lives in
 | [`backend.ts`](backend.ts)                           | `BaseCacheBackend`: restore-newest-by-prefix and immutable save, provider-neutral.                                             |
 | [`metadata-paths.ts`](metadata-paths.ts)             | Reserved `.mammoth/v1/...` metadata paths, stored beside the cache root.                                                       |
 | [`immutable-workspaces.ts`](immutable-workspaces.ts) | Recognizes Gradle hash-named workspaces that move as complete units.                                                           |
+| [`unit-surfaces.ts`](unit-surfaces.ts)               | The table of unit kinds and Gradle workspace surfaces that the kind enum, recognition and markers derive from.                 |
 | [`maven-repository.ts`](maven-repository.ts)         | Maven resolver-state files that are never cached.                                                                              |
 
 ## Invariants
@@ -39,5 +40,5 @@ that restores, observes, merges and publishes cache content lives in
 - `BaseCacheBackend.restoreCache` returning `undefined` means "unavailable", not
   "absent"; `saveCache` is attempted once and a positive id must mean a finalized save.
 
-`immutable-workspaces.ts` and `maven-repository.ts` are tool-specific; they sit here
-because the streaming engine needs them without loading build-tool adapters.
+`immutable-workspaces.ts`, `unit-surfaces.ts` and `maven-repository.ts` are tool-specific; they
+sit here because the streaming engine needs them without loading build-tool adapters.

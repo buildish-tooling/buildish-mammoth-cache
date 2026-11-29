@@ -37,6 +37,7 @@ import { isCacheMetadataPath } from '../../metadata-paths';
 import { isOverlayWhiteout, withinOverlay, type OverlayCapture } from '../overlay/overlay';
 import { isMavenTransientFile } from '../../maven-repository';
 import { workspaceKind } from '../../immutable-workspaces';
+import { UNIT_MARKER_NAMES } from '../../unit-surfaces';
 import { UnitMarkers } from '../codec/unit-markers';
 import { compareMembership, isWorkspaceRoot, isWorkspaceScaffolding } from '../store/tree-state';
 import { settleNativeCleanup, type NativeOperationOptions } from '../native/native-operation';
@@ -71,20 +72,7 @@ const rank = (a: Activity) => (a === 'upsert' ? 2 : a === 'used' ? 1 : 0);
 const maxActivity = (a: Activity, b: Activity): Activity => (rank(a) >= rank(b) ? a : b);
 const compare = (a: string, b: string, ak = 'file', bk = 'file') =>
   compareMembership(['member', ak, a], ['member', bk, b]);
-const markerNames = new Set([
-  'metadata.bin',
-  'results.bin',
-  'classes.jar',
-  'sources.jar',
-  'metadata/metadata.bin',
-  'transformed',
-  'classes',
-  'instrumented',
-  'metadata',
-  'instrumented/classes',
-  'sources',
-  'outputs',
-]);
+const markerNames = UNIT_MARKER_NAMES;
 
 export interface ObservationCaptureOptions extends NativeOperationOptions {
   /** Operation-local index returned only to the base post owner, never serialized. */

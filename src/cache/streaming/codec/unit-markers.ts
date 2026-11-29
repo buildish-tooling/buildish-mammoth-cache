@@ -21,44 +21,18 @@
  */
 
 import type { Unit } from './schema';
+import { unitKindMarkers } from '../../unit-surfaces';
 // Protocol: docs/dev/cache-protocol.md#complete-unit-and-final-acceptance
 /** Constant marker names only; usable for metadata-only deletion eligibility. */
 export class UnitMarkers {
-  private readonly fileMarkers: string[];
-  private readonly directoryMarkers: string[];
+  private readonly fileMarkers: readonly string[];
+  private readonly directoryMarkers: readonly string[];
   private readonly seenFiles = new Set<string>();
   private readonly seenDirectories = new Set<string>();
   private jarKind = false;
 
   constructor(readonly unit: Unit) {
-    const [kind] = unit;
-    this.fileMarkers =
-      kind === 'maven-directory'
-        ? []
-        : kind === 'artifact-transform'
-          ? ['metadata.bin', 'results.bin']
-          : kind === 'groovy'
-            ? ['metadata.bin', 'metadata/metadata.bin']
-            : kind === 'kotlin-accessor-jars'
-              ? ['metadata.bin', 'classes.jar', 'sources.jar']
-              : kind === 'kotlin-incremental-compilation'
-                ? []
-                : ['metadata.bin'];
-    this.directoryMarkers =
-      kind === 'artifact-transform'
-        ? ['transformed']
-        : kind === 'groovy'
-          ? ['classes', 'instrumented', 'metadata']
-          : kind === 'kotlin-script'
-            ? ['classes', 'instrumented/classes']
-            : kind === 'kotlin-plugin-spec-accessors' ||
-                kind === 'kotlin-version-catalog-accessors' ||
-                kind === 'kotlin-accessor-directories'
-              ? ['classes', 'sources']
-              : kind === 'kotlin-incremental-compilation'
-                ? // `ic-state/` is absent until a script's second compile.
-                  ['outputs', 'sources']
-                : [];
+    ({ files: this.fileMarkers, directories: this.directoryMarkers } = unitKindMarkers(unit[0]));
   }
 
   private relative(path: string): string {

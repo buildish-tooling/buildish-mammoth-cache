@@ -53,7 +53,7 @@ coordinated upgrade. Old backend families start cold.
 Changes to ordered partition ownership, purge rules, publication settings
 or writer assignment already affect the model digest. A new complete-unit kind does
 not: older readers reject it, and user `excludes` overrides keep the model unchanged.
-Add a unit kind only together with a schema bump (`test/cache/streaming/codec/unit-kinds.test.ts`
+Unit kinds are defined in `src/cache/unit-surfaces.ts`. Add a unit kind only together with a schema bump (`test/cache/streaming/codec/unit-kinds.test.ts`
 enforces this). [Build-tool cache review](../build-tool-cache-review/) describes how to
 classify a new layout. See the canonical
 [model/key contract](../native-base-protocol/#model-family-and-key-identities).

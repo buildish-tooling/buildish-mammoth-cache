@@ -86,10 +86,10 @@ than 256 patterns, all are shortened by one segment at a time; the counts stay e
    directory only when it saves more than that. Document an opt-out exclude when entries are
    large.
 6. **Implement.** For a new complete-unit kind:
-   - root pattern and kind in `src/cache/immutable-workspaces.ts`;
-   - the kind in `unitKindSchema` (`src/cache/streaming/codec/schema.ts`) and its markers in
-     `src/cache/streaming/codec/unit-markers.ts`, and any new marker name in
-     `src/cache/streaming/observation/observation-capture.ts`;
+   - a row in `GRADLE_UNIT_SURFACES` (`src/cache/unit-surfaces.ts`): the kind, its root
+     pattern and its required files and directories. The kind enum, root and kind recognition,
+     unit markers and capture marker names derive from it. A new surface or ordinary child
+     directory goes into the same table;
    - excludes for bookkeeping in the adapter's partition presets
      (`src/build-tool/gradle/adapter.ts`);
    - a schema bump (`CACHE_SCHEMA_VERSION` in `src/config/types.ts`), enforced by
