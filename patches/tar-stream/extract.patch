@@ -91,7 +91,7 @@
          const ignore = this._buffer.shiftFirst(this._missing)
 -        if (ignore !== null) this._missing -= ignore.byteLength
 +        if (ignore !== null) {
-+          if (this._mammothStrict && ignore.some(byte => byte !== 0)) {
++          if (this._mammothStrict && !mammoth.zero(ignore)) {
 +            this._continueWrite(new Error('Invalid Mammoth TAR: nonzero padding'))
 +            return false
 +          }

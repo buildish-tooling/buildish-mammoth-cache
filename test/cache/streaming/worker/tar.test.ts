@@ -22,6 +22,7 @@ import { extract, type Header } from '../../../../build/patched-tar-stream/index
 import { checksum, ends, paxArchive, paxRecord, tarHeader, tarMember } from '../tar-fixtures';
 const helper = createRequire(import.meta.url)('../../../../patches/tar-stream/mammoth.cjs') as {
   decodePax(b: Buffer): Record<string, string>;
+  number(raw: Buffer, offset: number, size: number, base256?: boolean): number;
 };
 async function parse(bytes: Buffer, strict = true, chunk = 512): Promise<Header[]> {
   const ex = extract({ mammothStrict: strict, highWaterMark: 512 });
@@ -209,4 +210,71 @@ describe('opt-in worker TAR profile', () => {
       ),
     ).toHaveLength(1);
   });
+});
+
+// The previous BigInt implementation of the strict numeric field parser.
+function referenceNumber(raw: Buffer, offset: number, size: number, base256 = false): number {
+  const bytes = raw.subarray(offset, offset + size);
+  let value = 0n;
+  if (bytes[0] === 128 && base256) {
+    for (const b of bytes.subarray(1)) {
+      value = value * 256n + BigInt(b);
+    }
+  } else {
+    let ended = false,
+      digits = false;
+    for (const b of bytes) {
+      if (b === 0 || b === 32) {
+        if (b === 0 || digits) {
+          ended = true;
+        }
+        continue;
+      }
+      if (ended || b < 48 || b > 55) {
+        throw new Error('Invalid Mammoth TAR: octal field');
+      }
+      digits = true;
+      value = value * 8n + BigInt(b - 48);
+    }
+  }
+  if (value > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new Error('Invalid Mammoth TAR: unsafe integer');
+  }
+  return Number(value);
+}
+const outcome = (parse: () => number) => {
+  try {
+    return parse();
+  } catch (error) {
+    return (error as Error).message;
+  }
+};
+it('parses numeric header fields exactly like the BigInt implementation', () => {
+  const alphabet = [0, 32, 48, 49, 50, 55, 56, 57, 120, 128, 255];
+  const fields: Buffer[] = [
+    Buffer.from('0000644\0'),
+    Buffer.from('77777777777\0'),
+    Buffer.from('777777777777'),
+    Buffer.from('   12 \0\0\0'),
+    Buffer.from('12 3\0\0\0\0'),
+    Buffer.from('\0\0\0\0\0\0\0\0'),
+    Buffer.from([128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2]),
+    Buffer.from([128, 0, 0, 0, 0, 0, 31, 255, 255, 255, 255, 255]),
+    Buffer.from([128, 0, 0, 0, 0, 0, 32, 0, 0, 0, 0, 0]),
+    Buffer.from([128, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]),
+  ];
+  let seed = 1;
+  const random = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) % alphabet.length;
+  for (let i = 0; i < 5000; i++) {
+    fields.push(Buffer.from(Array.from({ length: i % 2 ? 12 : 8 }, () => alphabet[random()])));
+  }
+  for (const field of fields) {
+    const raw = Buffer.concat([Buffer.alloc(3, 49), field, Buffer.alloc(3, 49)]);
+    for (const base256 of [false, true]) {
+      expect(
+        outcome(() => helper.number(raw, 3, field.length, base256)),
+        field.toString('hex'),
+      ).toBe(outcome(() => referenceNumber(raw, 3, field.length, base256)));
+    }
+  }
 });

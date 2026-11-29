@@ -22,25 +22,34 @@ function invalid(message) {
   throw new Error(`Invalid Mammoth TAR: ${message}`);
 }
 function number(raw, offset, size, base256 = false) {
-  const bytes = raw.subarray(offset, offset + size);
-  let value = 0n;
-  if (bytes[0] === 128 && base256) {
-    for (const b of bytes.subarray(1)) value = value * 256n + BigInt(b);
-  } else {
-    let ended = false,
-      digits = false;
-    for (const b of bytes) {
-      if (b === 0 || b === 32) {
-        if (b === 0 || digits) ended = true;
-        continue;
-      }
-      if (ended || b < 48 || b > 55) invalid('octal field');
-      digits = true;
-      value = value * 8n + BigInt(b - 48);
-    }
+  const end = Math.min(offset + size, raw.length);
+  if (raw[offset] === 128 && base256) {
+    let value = 0n;
+    for (let i = offset + 1; i < end; i++) value = value * 256n + BigInt(raw[i]);
+    if (value > BigInt(Number.MAX_SAFE_INTEGER)) invalid('unsafe integer');
+    return Number(value);
   }
-  if (value > BigInt(Number.MAX_SAFE_INTEGER)) invalid('unsafe integer');
-  return Number(value);
+  // Octal fields have at most 12 digits (below 2 ** 36), so Number arithmetic is exact.
+  let value = 0,
+    ended = false,
+    digits = false;
+  for (let i = offset; i < end; i++) {
+    const b = raw[i];
+    if (b === 0 || b === 32) {
+      if (b === 0 || digits) ended = true;
+      continue;
+    }
+    if (ended || b < 48 || b > 55) invalid('octal field');
+    digits = true;
+    value = value * 8 + (b - 48);
+  }
+  if (value > Number.MAX_SAFE_INTEGER) invalid('unsafe integer');
+  return value;
+}
+// A plain loop: a per-byte callback costs more than the check over many entries' padding.
+function zero(bytes) {
+  for (let i = 0; i < bytes.length; i++) if (bytes[i] !== 0) return false;
+  return true;
 }
 function text(raw, offset, size) {
   const bytes = raw.subarray(offset, offset + size),
@@ -159,4 +168,4 @@ function effective(header, rawName) {
   } else if (header.type !== 'file' || header.mode !== (420 | (header.mode & 73)))
     invalid('file header');
 }
-module.exports = { checkHeader, admit, decodePax, effective };
+module.exports = { checkHeader, admit, decodePax, effective, number, zero };
