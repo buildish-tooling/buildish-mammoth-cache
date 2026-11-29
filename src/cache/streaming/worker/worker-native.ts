@@ -15,7 +15,7 @@
  */
 
 /**
- * `WorkerNativeIndex`: final native acceptance of the staged tree (identities re-read and
+ * `WorkerNativeIndex`: final native acceptance of the staged tree (its recorded identities,
  * indexed) so the installer can consume it as a verified source.
  */
 
@@ -23,90 +23,49 @@ import type { OwnedStore } from '../store/owned-store';
 import { InstallScratch } from '../install/install-scratch';
 import { buildObservedInstallIndex, indexedNode, indexedEntries } from '../install/install-index';
 import { WorkerStage, type StagedPartition } from './worker-stage';
-import { walkNative } from '../native/native-walk';
-import { sameNative, sameRename, type NativeIdentity } from '../native/native';
 import { tuple, type Value } from '../codec/encoding';
 import { assertCompletedWorkerInputs, type WorkerMergeResult } from './worker-merge';
-import type { WorkingBudget } from '../codec/working-budget';
+import { directoryBreadthError, type WorkingBudget } from '../codec/working-budget';
 
+/**
+ * The published staging as index rows. Staging is Mammoth-owned (threat model §5b): it
+ * created every entry itself, checking type and device on creation, so its recorded facts
+ * are the tree and it is not walked again. Only the root moved, by the publication rename.
+ * The index builder relies on bounded directory pages, so breadth is still enforced here.
+ */
 async function* workerNativeRows(
-  store: OwnedStore,
   part: StagedPartition,
-  budget: WorkingBudget,
   signal: AbortSignal,
   maxDirectoryEntries: number,
-  renamed: boolean,
 ): AsyncGenerator<Value> {
-  const files = part.facts.rows(signal)[Symbol.asyncIterator](),
-    directories = part.directories.rows(signal)[Symbol.asyncIterator]();
-  const retire = async () => {
-    const settled = await Promise.allSettled([
-        files.return?.(undefined),
-        directories.return?.(undefined),
-      ]),
-      errors = settled.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
-    if (errors.length) {
-      throw new AggregateError(
-        errors.map((r) => r.reason),
-        'Worker evidence reader cleanup failed.',
-      );
+  const root = part.rootNative;
+  if (!root) {
+    throw new Error('Unpublished worker partition.');
+  }
+  const open: { path: string; count: number }[] = [];
+  const child = () => {
+    const parent = open[open.length - 1];
+    if (parent && ++parent.count > maxDirectoryEntries) {
+      throw directoryBreadthError(parent.path, maxDirectoryEntries, 'worker staging');
     }
   };
-  try {
-    for await (const e of walkNative(store.root, part.nativeRoot, {
-      budget,
-      signal,
-      maxDirectoryEntries,
-      logicalRoot: '',
-      metadata: 'reject',
-    })) {
-      if (e.tag === 'protected-child') {
-        throw new Error('Protected child in selected worker staging.');
-      }
-      if (e.identity[3] !== store.root.binding[3] || (e.tag === 'file' && e.links !== '1')) {
-        throw new Error('Aliased/cross-filesystem selected staging.');
-      }
-      if (e.tag === 'directory-open') {
-        yield ['directory', e.path, e.identity];
-      } else if (e.tag === 'directory-close') {
-        const next = await directories.next();
-        if (next.done) {
-          throw new Error('Extra native worker directory.');
-        }
-        const fact = tuple(next.value);
-        if (
-          fact[1] !== e.path ||
-          !(renamed && e.path === ''
-            ? sameRename(fact[2] as NativeIdentity, e.identity)
-            : sameNative(fact[2] as NativeIdentity, e.identity, true))
-        ) {
-          throw new Error('Selected worker directory changed.');
-        }
-        yield ['dir-close', e.path, e.identity];
-      } else {
-        if (e.tag !== 'file') {
-          throw new Error('Unexpected selected snapshot event.');
-        }
-        const next = await files.next();
-        if (next.done) {
-          throw new Error('Extra native worker file.');
-        }
-        const fact = tuple(next.value);
-        if (
-          fact[1] !== e.path ||
-          fact[2] !== part.partition ||
-          !sameNative(fact[3] as NativeIdentity, e.identity, true)
-        ) {
-          throw new Error('Selected worker file changed.');
-        }
-        yield ['file', e.path, e.identity];
-      }
+  for await (const value of part.facts.rows(signal)) {
+    const row = tuple(value),
+      path = String(row[1]);
+    if (row[0] === 'file') {
+      child();
+      // Delta SHA has completed its verification/conflict consumer; the
+      // installer/activity hierarchy carries only final native facts.
+      yield ['file', path, row[3]];
+    } else if (row[0] === 'directory') {
+      child();
+      open.push({ path, count: 0 });
+      yield path === '' ? ['directory', '', root] : value;
+    } else if (row[0] === 'dir-close' && open.pop()?.path === path) {
+      yield path === '' ? ['dir-close', '', root] : value;
+    } else {
+      throw new Error('Unexpected staged worker fact.');
     }
-    if (!(await files.next()).done || !(await directories.next()).done) {
-      throw new Error('Missing selected worker native member.');
-    }
-  } finally {
-    await retire();
   }
 }
 
@@ -189,19 +148,8 @@ export class WorkerNativeIndex {
           part.partition,
           signal,
           async (accept) => {
-            for await (const value of workerNativeRows(
-              store,
-              part,
-              budget,
-              signal,
-              maxDirectoryEntries,
-              true,
-            )) {
-              const row = tuple(value);
-              // Delta SHA has completed its verification/conflict consumer; the
-              // installer/activity hierarchy carries only final native facts.
-              const metadata = row[0] === 'file' ? row.slice(0, 3) : value;
-              await accept({ value: metadata, start: ordinal, end: ++ordinal, record: ordinal });
+            for await (const value of workerNativeRows(part, signal, maxDirectoryEntries)) {
+              await accept({ value, start: ordinal, end: ++ordinal, record: ordinal });
             }
           },
         );

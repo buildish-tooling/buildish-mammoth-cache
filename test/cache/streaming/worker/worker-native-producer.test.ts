@@ -30,7 +30,11 @@ import { WorkerNativeIndex } from '../../../../src/cache/streaming/worker/worker
 import { MetadataInstallContext } from '../../../../src/cache/streaming/metadata/metadata-install-context';
 import { WorkerSpool } from '../../../../src/cache/streaming/worker/worker-spool';
 import * as nativeWalk from '../../../../src/cache/streaming/native/native-walk';
-import { WorkingBudget } from '../../../../src/cache/streaming/codec/working-budget';
+import {
+  DirectoryBreadthError,
+  WorkingBudget,
+} from '../../../../src/cache/streaming/codec/working-budget';
+import { readdir } from 'node:fs/promises';
 const results: WorkerMergeResult[] = [],
   indexes: WorkerNativeIndex[] = [],
   contexts: MetadataInstallContext[] = [];
@@ -70,16 +74,17 @@ async function published(
   indexes.push(index);
   return { result, parts, index };
 }
-it('reuses the one final native join after modes/times without readback or body hashes', async () => {
+it('indexes the final staging from its facts without walks, readback or body hashes', async () => {
   const f = await completeFixture();
   await initializeCompleteFixture(f, ['A']);
   const result = await merged(f);
   const walks = vi.spyOn(nativeWalk, 'walkNative'),
     before = { ...f.store.root.work };
   const accepted = await acceptWorkerMerge(f.store, result, f.budget);
-  expect(f.store.root.work.nativeWalks - before.nativeWalks).toBe(1);
-  expect(f.store.root.work.nativeListings - before.nativeListings).toBe(3); // root, data, shared
-  expect(walks).toHaveBeenCalledTimes(1);
+  // Mammoth-owned staging (threat model §5b): the index comes from the staging facts.
+  expect(f.store.root.work.nativeWalks - before.nativeWalks).toBe(0);
+  expect(f.store.root.work.nativeListings - before.nativeListings).toBe(0);
+  expect(walks).not.toHaveBeenCalled();
   expect(f.store.root.work.bodyHashCalls - before.bodyHashCalls).toBe(0);
   const receipt = accepted.incoming[0];
   receipt.assertBound(f.store);
@@ -169,4 +174,79 @@ it('revokes worker authorization when stage disposal begins even if owned spool 
   expect(() =>
     MetadataInstallContext.fromWorkerNative(f.store, index, result, { budget: f.budget }),
   ).toThrow('projection');
+});
+it('indexes exactly the published staging tree and its native identities', async () => {
+  const f = await completeFixture();
+  const archive = await completeArchive(f, 'A', {
+    'data/a': 'a',
+    'data/b/c': 'c',
+    'data/b/d/e': 'e',
+    'data/b/f': 'f',
+    'data/empty': null,
+    'data/g': 'g',
+  });
+  const result = await mergeWorkerArchives(f.store, [archive], {
+    budget: f.budget,
+    ordinaryOrder: ['A'],
+    ordinaryPolicy: 'strict',
+  });
+  results.push(result);
+  const parts = await result.stage.publish('install', signal()),
+    index = await WorkerNativeIndex.capture(f.store, parts, f.budget, signal());
+  indexes.push(index);
+  const { sameNative } = await import('../../../../src/cache/streaming/native/native');
+  const seen: string[] = [];
+  async function check(offset: number, path: string): Promise<void> {
+    const lease = await index.node(offset),
+      node = lease.node;
+    try {
+      expect(node[2]).toBe(path);
+      const native = (await f.store.root.stat(index.nativeRoot('data') + (path && '/' + path)))!;
+      expect(sameNative(node[3] as never, native, true)).toBe(true);
+      seen.push(node[1] + ':' + path);
+      if (node[1] !== 'directory') {
+        return;
+      }
+      const names: string[] = [];
+      for await (const edge of index.children(node)) {
+        names.push(String(edge[0]));
+        await check(edge[2] as number, path ? path + '/' + edge[0] : String(edge[0]));
+      }
+      const listed = await readdir(
+        f.store.root.resolve(index.nativeRoot('data') + (path && '/' + path)),
+      );
+      expect(names.sort()).toEqual(listed.sort());
+    } finally {
+      lease.release();
+    }
+  }
+  await check(index.root('data'), '');
+  expect(seen.sort()).toEqual(
+    [
+      'directory:',
+      'directory:data',
+      'file:data/a',
+      'directory:data/b',
+      'file:data/b/c',
+      'directory:data/b/d',
+      'file:data/b/d/e',
+      'file:data/b/f',
+      'directory:data/empty',
+      'file:data/g',
+    ].sort(),
+  );
+});
+it('keeps the directory breadth limit for the final staging index', async () => {
+  const f = await completeFixture();
+  const archive = await completeArchive(f, 'A', { 'data/a': 'a', 'data/b': 'b' });
+  const result = await mergeWorkerArchives(f.store, [archive], {
+    budget: f.budget,
+    ordinaryOrder: ['A'],
+    ordinaryPolicy: 'strict',
+  });
+  results.push(result);
+  const parts = await result.stage.publish('install', signal());
+  await expect(WorkerNativeIndex.capture(f.store, parts, f.budget, signal(), 1)).rejects.toThrow(
+    DirectoryBreadthError,
+  );
 });

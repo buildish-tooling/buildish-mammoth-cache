@@ -59,8 +59,12 @@ interface Frame {
 export interface StagedPartition {
   readonly partition: string;
   readonly nativeRoot: string;
+  /**
+   * Everything staged under the root, in creation order: `directory` when created, `file`
+   * with its final identity and content facts, `dir-close` with the directory's final identity.
+   */
   readonly facts: WorkerSpool;
-  readonly directories: WorkerSpool;
+  /** The root's final identity: as sealed, then as observed after its publication rename. */
   readonly rootNative?: NativeIdentity;
 }
 
@@ -136,15 +140,7 @@ export class WorkerStage {
     if (!part) {
       const facts = await WorkerSpool.create(this.store, this.budget);
       this.spools.add(facts);
-      let directories: WorkerSpool;
-      try {
-        directories = await WorkerSpool.create(this.store, this.budget);
-        this.spools.add(directories);
-      } catch (error) {
-        await facts.dispose();
-        throw error;
-      }
-      part = { partition, nativeRoot: this.path + '/' + partition, facts, directories };
+      part = { partition, nativeRoot: this.path + '/' + partition, facts };
       this.partitions.set(partition, part);
     }
     for (const f of this.frames) {
@@ -159,6 +155,7 @@ export class WorkerStage {
           identity,
           release: this.budget.holdRecord(encodeRecord(['directory', f.path, identity]).length),
         });
+        await part.facts.append(['directory', f.path, identity], signal);
         this.work.directories++;
       }
     }
@@ -249,7 +246,7 @@ export class WorkerStage {
       if (!sameObject(expected, final)) {
         throw new Error('Worker directory replaced during metadata repair.');
       }
-      await part.directories.append(['directory', path, final], signal);
+      await part.facts.append(['dir-close', path, final], signal);
       if (path === '') {
         if (this.roots.has(partition)) {
           throw new Error('Repeated staged partition root.');
@@ -273,7 +270,6 @@ export class WorkerStage {
     }
     for (const p of this.partitions.values()) {
       p.facts.seal(signal);
-      p.directories.seal(signal);
     }
     for (const [id, part] of this.partitions) {
       const root = this.roots.get(id);
@@ -308,8 +304,11 @@ export class WorkerStage {
       }
       await this.store.makeParents(target);
       this.moves.set(partition, { source: part.nativeRoot, target, expected });
-      await this.store.root.renameAbsent(part.nativeRoot, target, expected);
-      this.partitions.set(partition, Object.freeze({ ...part, nativeRoot: target }));
+      const renamed = await this.store.root.renameAbsent(part.nativeRoot, target, expected);
+      this.partitions.set(
+        partition,
+        Object.freeze({ ...part, nativeRoot: target, rootNative: renamed }),
+      );
     }
     signal.throwIfAborted();
     return Object.freeze([...this.partitions.values()]);
