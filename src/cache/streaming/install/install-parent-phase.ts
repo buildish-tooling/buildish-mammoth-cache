@@ -94,7 +94,7 @@ export class InstallParentPhase {
     }
     try {
       const file = this.key(path),
-        stat = await this.store.root.stat(file);
+        stat = await this.store.root.statOwned(file);
       if (!stat) {
         return null;
       }

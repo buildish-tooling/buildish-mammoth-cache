@@ -20,15 +20,20 @@
  * `NativeRoot` binds a canonical root directory by native identity and resolves
  * root-relative paths. Paths under `.mammoth/` resolve to the external control directory
  * beside the root (`cacheMetadataDirectory`), which must be owner-only, on the same device
- * and never replaced. Every stat walks and checks the parents, opens use `O_NOFOLLOW`, and
- * reads re-check identity before and after, so a symlink swap or concurrent replacement
- * fails instead of redirecting I/O.
+ * and never replaced. In the live root, every stat walks and checks the parents, opens use
+ * `O_NOFOLLOW`, and reads re-check identity before and after, so a symlink swap or concurrent
+ * replacement fails instead of redirecting I/O. Paths in the invocation's Mammoth-owned staging
+ * use `statOwned()`: one `lstat` without an ancestor walk (threat model §5b).
  *
  * `NativeIdentity`: `['native', 1, type, device, fileId, size, mode, atimeNs, mtimeNs,
  * ctimeNs, birthtimeNs | null]` (birth time only on Windows).
  */
 
-import { CACHE_METADATA_DIRECTORY, cacheMetadataDirectory } from '../../metadata-paths';
+import {
+  CACHE_METADATA_DIRECTORY,
+  CACHE_METADATA_VERSION_DIRECTORY,
+  cacheMetadataDirectory,
+} from '../../metadata-paths';
 import { constants, type BigIntStats } from 'node:fs';
 import { lstat, mkdir, open, realpath, rename, type FileHandle } from 'node:fs/promises';
 import nodePath from 'node:path';
@@ -409,6 +414,33 @@ export class NativeRoot {
       this.work.stats++;
       const identity = nativeIdentity(await lstat(this.resolve(relative), { bigint: true }));
       this.checkMetadataPath(relative, identity);
+      return identity;
+    } catch (error) {
+      if (missing(error)) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * One `lstat` of a path below an invocation directory, or `null` if it does not exist.
+   * Threat model §5b: Mammoth-owned staging needs no ancestor walk.
+   */
+  async statOwned(relative: string): Promise<NativeIdentity | null> {
+    nativeRelative(relative);
+    const parts = relative.split('/');
+    if (
+      parts.length < 4 ||
+      parts.slice(0, 2).join('/') !== CACHE_METADATA_VERSION_DIRECTORY ||
+      !this.metadataIdentity
+    ) {
+      throw new Error('Not a Mammoth-owned staging path.');
+    }
+    try {
+      this.work.stats++;
+      const identity = nativeIdentity(await lstat(this.resolve(relative), { bigint: true }));
+      this.checkMetadataDevice(identity);
       return identity;
     } catch (error) {
       if (missing(error)) {

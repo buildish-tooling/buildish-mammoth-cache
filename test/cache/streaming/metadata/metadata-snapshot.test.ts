@@ -217,3 +217,34 @@ it('retains a replaced snapshot container when failed-copy ownership becomes amb
     await f.source.dispose();
   }
 });
+it('copies shared-parent units with constant filesystem work per unit and no staging ancestor walk', async () => {
+  const counts: { stats: number; opens: number }[] = [];
+  for (const width of [8, 32]) {
+    const f = await fixture();
+    const files: Record<string, string> = {};
+    for (let unit = 0; unit < width; unit++) {
+      for (let n = 0; n < 3; n++) {
+        files[`state/shared/u${String(unit).padStart(3, '0')}/d/${n}`] = 'body';
+      }
+    }
+    await f.files('', files);
+    const source = await MetadataPublicationSource.capture(f.store, '', { budget: f.budget });
+    const before = { ...f.store.root.work };
+    const snapshot = await MetadataSnapshot.copy(
+      source,
+      'state',
+      ['local', f.store.codec.options.invocation],
+      { budget: f.budget },
+    );
+    counts.push({
+      stats: f.store.root.work.stats - before.stats,
+      opens: f.store.root.work.opens - before.opens,
+    });
+    await snapshot.dispose();
+    await source.dispose();
+    await f.source.dispose();
+  }
+  // Per unit: two directories and three files, independent of the staging depth.
+  expect(counts[1].stats - counts[0].stats).toBe(24 * 23);
+  expect(counts[1].opens - counts[0].opens).toBe(24 * 6);
+});
