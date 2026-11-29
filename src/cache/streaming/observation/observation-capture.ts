@@ -22,7 +22,6 @@
  * [frozen observation and GC schemas](../../../../docs/dev/cache-lifecycle-protocol.md#frozen-observation-and-gc-schemas).
  */
 
-import { ownsLocalSnapshot, type Partition } from '../codec/model';
 import type { PostAttempt } from '../lifecycle/lifecycle-attempt';
 import { PartitionSummaries } from './partition-summaries';
 import type { OwnedStore, Reference } from '../store/owned-store';
@@ -30,51 +29,16 @@ import type { OwnedStore, Reference } from '../store/owned-store';
 import { InstallScratch } from '../install/install-scratch';
 import { Digest, equal, tuple, type Value } from '../codec/encoding';
 import { ObservationIndex } from './observation-index';
-import { walkNative, walkWork, type NativeChild, type WalkWork } from '../native/native-walk';
+import { walkNative, walkWork, type WalkWork } from '../native/native-walk';
 import { sameNative, type NativeIdentity } from '../native/native';
-import { createCacheGlobMatcher } from '../../glob';
-import { isCacheMetadataPath } from '../../metadata-paths';
 import { isOverlayWhiteout, withinOverlay, type OverlayCapture } from '../overlay/overlay';
-import { isMavenTransientFile } from '../../maven-repository';
-import { workspaceKind } from '../../immutable-workspaces';
-import { UNIT_MARKER_NAMES } from '../../unit-surfaces';
-import { UnitMarkers } from '../codec/unit-markers';
-import { compareMembership, isWorkspaceRoot, isWorkspaceScaffolding } from '../store/tree-state';
+import { compareMembership } from '../store/tree-state';
 import { settleNativeCleanup, type NativeOperationOptions } from '../native/native-operation';
-import type { Unit } from '../codec/schema';
 import { baseName, parentPath } from '../codec/paths';
+import { CaptureTree, type Activity, type Decision, type Node, type Edge } from './capture-tree';
 
-type Activity = 'none' | 'used' | 'upsert';
-
-type Decision = 'retain' | 'delete';
-
-// Temporary hierarchical metadata, no body bytes or durable authority.
-type Node = [
-  'directory' | 'file',
-  string,
-  NativeIdentity,
-  string | null,
-  Activity,
-  Decision,
-  number,
-  number,
-  string | null,
-  number,
-  number,
-  Activity,
-  Decision,
-  number,
-  // Directories: offset of the first directory edge (edges list other kinds first).
-  number?,
-];
-
-type Edge = ['edge', string, NativeChild['type'], string, string, number | null];
-
-const rank = (a: Activity) => (a === 'upsert' ? 2 : a === 'used' ? 1 : 0);
-const maxActivity = (a: Activity, b: Activity): Activity => (rank(a) >= rank(b) ? a : b);
 const compare = (a: string, b: string, ak = 'file', bk = 'file') =>
   compareMembership(['member', ak, a], ['member', bk, b]);
-const markerNames = UNIT_MARKER_NAMES;
 
 export interface ObservationCaptureOptions extends NativeOperationOptions {
   /** Operation-local index returned only to the base post owner, never serialized. */
@@ -209,142 +173,31 @@ async function capture(
   const gcCutoffMs = sweep?.[1] ?? bindings[8][6];
   const activity = new ActivityCursor(activityFacts(store, importedActivity, options)),
     tree = await InstallScratch.create(store, options.budget),
-    frames: Frame[] = [],
     work = walkWork(),
-    hard = createCacheGlobMatcher(model.tuple[3]),
-    cutoff = BigInt(bindings[8][7]!) * 1000000n,
-    gcCutoff = gcCutoffMs === null ? null : BigInt(gcCutoffMs) * 1000000n;
-  type Entry = {
-    name: string;
-    type: NativeChild['type'];
-    device: string;
-    id: string;
-    offset: number | null;
-  };
-  type Frame = {
-    path: string;
-    native: NativeIdentity;
-    entries: Entry[];
-    charge: number;
-    unitActivity: Activity;
-    activityTimes: readonly [string, string];
-    activity: Activity;
-    allDelete: boolean;
-    files: number;
-    directActivity: Activity;
-    directDelete: boolean;
-    directFiles: number;
-    directMask: bigint;
-    directSingleWriter: boolean;
-  };
-  let capturedIndex: ObservationIndex | undefined;
-  let root: number | undefined, failure: unknown, completed: FrozenObservation | undefined;
-  const owner = (path: string) => {
-    try {
-      return model.owner(path);
-    } catch (e) {
-      if (e instanceof Error && /Unowned|Reserved\/excluded/.test(e.message)) {
-        return null;
-      }
-      throw e;
-    }
-  };
-  let workspace: { root: string; markers: [boolean, string][] } | null = null;
-  const summaries = options.summaries;
-  // Only label known cleanup marker locations, and only after an existing omission decision.
-  const housekeeping = (c: NativeChild) =>
-    c.type === 'file' &&
-    c.name === 'gc.properties' &&
-    model.tuple[2] === 'gradle' &&
-    /^caches\/(?:modules-[^/]+\/(?:.*\/)?|transforms-[^/]+\/|[^/]+\/(?:kotlin-dsl|groovy-dsl|transforms)\/)gc\.properties$/u.test(
-      c.path,
-    );
-  const mark = (path: string, directory: boolean) => {
-    if (!workspace) {
-      return;
-    }
-    const relative = path.slice(workspace.root.length + 1);
-    if (markerNames.has(relative)) {
-      workspace.markers.push([directory, path]);
-    }
-  };
-  const child = (c: NativeChild): 'prune' | void => {
-    const frame = frames[frames.length - 1];
-    if (!frame || frame.path !== c.parent) {
-      throw new Error('Observation child has no active parent.');
-    }
-    const charge = 160 + 4 * (Buffer.byteLength(c.name) + c.device.length + c.fileId.length);
-    options.budget.retain(charge);
-    frame.charge += charge;
-    frame.entries.push({
-      name: c.name,
-      type: c.type,
-      device: c.device,
-      id: c.fileId,
-      offset: null,
-    });
-    if (c.pruned || hard(c.path) || hard(c.path + '/.workspace-directory-probe')) {
-      summaries?.excluded(c.type, undefined, housekeeping(c));
-      if (c.type === 'directory') {
-        summaries?.prunedDirectory(c.path);
-        if (configured && !isCacheMetadataPath(c.path)) {
-          purge.opaqueScopes++;
-          options.onOpaqueScope?.(c.path);
-        }
-      }
-      return 'prune';
-    }
-    if (c.type === 'directory') {
-      return;
-    }
-    const partition = owner(c.path);
-    if (!partition || (model.tuple[2] === 'maven' && isMavenTransientFile(c.name))) {
-      summaries?.excluded(c.type, partition?.[0], housekeeping(c));
-      return 'prune';
-    }
-    if (c.type !== 'file') {
-      throw new Error('Unsupported managed observation child.');
-    }
-    // Local discovery may omit unknown layouts; imported contribution validators stay strict.
-    // The existing physical child projection still protects these files from whole-tree moves.
-    if (isWorkspaceScaffolding(model, c.path)) {
-      if (housekeeping(c)) {
-        summaries?.excluded('file', partition[0], true);
-      } else {
-        summaries?.unsupportedLayout(partition[0], c.path);
-      }
-      return 'prune';
-    }
-  };
-  const attach = (
-    offset: number,
-    act: Activity,
-    decision: Decision,
-    files: number,
-    directOwner?: Partition,
-  ) => {
-    const parent = frames[frames.length - 1];
-    if (!parent) {
-      if (root !== undefined) {
-        throw new Error('Multiple observation roots.');
-      }
-      root = offset;
-      return;
-    }
-    parent.entries[parent.entries.length - 1].offset = offset;
-    parent.activity = maxActivity(parent.activity, act);
-    parent.files += files;
-    parent.allDelete &&= decision === 'delete';
-    if (directOwner) {
-      parent.directActivity = maxActivity(parent.directActivity, act);
-      parent.directFiles++;
-      parent.directDelete &&= decision === 'delete';
-      const pi = model.partitions.findIndex((p) => p[0] === directOwner[0]);
-      parent.directMask |= 1n << BigInt(pi);
-      parent.directSingleWriter ||= model.partitions[pi][3] === 'single-writer';
-    }
-  };
+    summaries = options.summaries;
   const overlay = options.overlayCapture ? options.attempt.handoff.header[13] : undefined;
+  const captured = new CaptureTree({
+    model,
+    local: codec.options,
+    budget: options.budget,
+    tree,
+    summaries,
+    cutoff: BigInt(bindings[8][7]!) * 1000000n,
+    gcCutoff: gcCutoffMs === null ? null : BigInt(gcCutoffMs) * 1000000n,
+    sweep: !!sweep,
+    activity,
+    inherited,
+    overlayFile: overlay ? (path) => withinOverlay(overlay[10], path) : undefined,
+    omitEmptyDirectory: options.overlayCapture?.omitEmptyDirectory,
+    onOpaqueScope: configured
+      ? (path) => {
+          purge.opaqueScopes++;
+          options.onOpaqueScope?.(path);
+        }
+      : undefined,
+  });
+  let capturedIndex: ObservationIndex | undefined;
+  let failure: unknown, completed: FrozenObservation | undefined;
   const walk = walkNative(
     store.root,
     '',
@@ -364,7 +217,7 @@ async function capture(
               checkpoint: (phase) => store.fail('observation-purge-' + phase),
             }
           : undefined,
-      inspectChild: child,
+      inspectChild: captured.inspect,
       extraDirectories: options.overlayCapture?.extraDirectories,
       listDirectory: options.overlayCapture?.listDirectory,
       ignoreEntry: overlay
@@ -391,195 +244,17 @@ async function capture(
         throw new Error('Aliased/cross-device observation source.');
       }
       if (e.tag === 'directory-open') {
-        mark(e.path, true);
-        let unitActivity: Activity = 'none';
-        if (
-          isWorkspaceRoot(model, e.path) ||
-          (model.tuple[2] === 'maven' &&
-            (e.path === 'repository' || e.path.startsWith('repository/')))
-        ) {
-          unitActivity = await activity.take('unit', e.path);
-        }
-        if (isWorkspaceRoot(model, e.path)) {
-          if (workspace) {
-            throw new Error('Nested observation workspace.');
-          }
-          workspace = { root: e.path, markers: [] };
-        }
-        const charge = 128; // Per-directory reduction state.
-        options.budget.retain(charge);
-        frames.push({
-          path: e.path,
-          native: e.identity,
-          entries: [],
-          charge,
-          unitActivity,
-          activityTimes: e.activityTimes ?? [e.identity[8], e.identity[9]],
-          activity: unitActivity,
-          allDelete: true,
-          files: 0,
-          directActivity: unitActivity,
-          directDelete: true,
-          directFiles: 0,
-          directMask: 0n,
-          directSingleWriter: false,
-        });
+        await captured.open(e);
       } else if (e.tag === 'file') {
-        mark(e.path, false);
-        const p = owner(e.path)!;
-        const imported = await activity.take('file', e.path),
-          localSnapshot = ownsLocalSnapshot(p, codec.options);
-        const act: Activity =
-          localSnapshot ||
-          (overlay && withinOverlay(overlay[10], e.path)) ||
-          imported === 'upsert' ||
-          BigInt(e.identity[8]) >= cutoff ||
-          BigInt(e.identity[9]) >= cutoff
-            ? 'upsert'
-            : imported === 'used' || BigInt(e.identity[7]) >= cutoff
-              ? 'used'
-              : 'none';
-        const decision: Decision =
-          p[3] === 'aggregate' &&
-          (sweep || !(model.dependencyCacheLayer && !worker && p[6] === 1)) &&
-          act === 'none' &&
-          gcCutoff !== null &&
-          BigInt(e.identity[8]) < gcCutoff &&
-          (!inherited || (await inherited.matches(e.path, e.identity)))
-            ? 'delete'
-            : 'retain';
-        attach(
-          await tree.append([
-            'file',
-            e.path,
-            e.identity,
-            p[0],
-            act,
-            decision,
-            0,
-            0,
-            null,
-            1,
-            1,
-            act,
-            decision,
-            1,
-          ]),
-          act,
-          decision,
-          1,
-          p,
-        );
-        summaries?.capturedFile(p[0], e.identity[5]);
+        await captured.file(e);
       } else {
-        const frame = frames.pop()!;
-        try {
-          if (!frame.files && options.overlayCapture?.omitEmptyDirectory?.(e.path)) {
-            continue;
-          }
-          const { files, directFiles, directMask } = frame,
-            act =
-              BigInt(frame.activityTimes[0]) >= cutoff || BigInt(frame.activityTimes[1]) >= cutoff
-                ? 'upsert'
-                : frame.activity,
-            decision = files > 0 && frame.allDelete ? 'delete' : 'retain';
-          let directDelete = frame.directDelete;
-          if (
-            frame.directSingleWriter &&
-            (directMask & (directMask - 1n)) !== 0n &&
-            model.tuple[2] === 'maven' &&
-            e.path.startsWith('repository/')
-          ) {
-            throw new Error('Maven direct unit splits a snapshot owner.');
-          }
-          let kind: string | null = null,
-            complete = 1;
-          if (workspace?.root === e.path) {
-            kind = workspaceKind(
-              e.path,
-              workspace.markers.filter(([dir]) => !dir).map(([, p]) => p),
-            );
-            const markers = new UnitMarkers([kind, e.path, 'subtree'] as Unit);
-            for (const [dir, p] of workspace.markers) {
-              if (dir) {
-                markers.directory(p);
-              } else {
-                markers.file(p);
-              }
-            }
-            try {
-              markers.finish();
-            } catch {
-              complete = 0;
-            }
-            workspace = null;
-          } else if (
-            model.tuple[2] === 'maven' &&
-            (e.path === 'repository' || e.path.startsWith('repository/')) &&
-            (directFiles || frame.unitActivity !== 'none')
-          ) {
-            kind = 'maven-directory';
-          }
-          if (
-            kind === 'maven-directory' &&
-            frame.entries.some(
-              (x) =>
-                x.offset === null &&
-                x.type !== 'directory' &&
-                !isCacheMetadataPath(e.path + '/' + x.name) &&
-                !isMavenTransientFile(x.name),
-            )
-          ) {
-            directDelete = false;
-          }
-          const start = tree.position;
-          let split: number | undefined;
-          for (const entry of frame.entries) {
-            const at = await tree.append([
-              'edge',
-              entry.name,
-              entry.type,
-              entry.device,
-              entry.id,
-              entry.offset,
-            ]);
-            if (split === undefined && entry.type === 'directory') {
-              split = at;
-            }
-          }
-          // Preserve walked scaffolding too: worker replay must co-read the same tree
-          // and detect late children there, without treating an unowned directory as payload.
-          const end = tree.position;
-          const offset = await tree.append([
-            'directory',
-            e.path,
-            e.identity,
-            null,
-            act,
-            decision,
-            start,
-            end,
-            kind,
-            files,
-            complete,
-            frame.directActivity,
-            directFiles > 0 && directDelete ? 'delete' : 'retain',
-            directFiles,
-            split ?? end,
-          ]);
-          attach(offset, act, decision, files);
-        } finally {
-          options.budget.release(frame.charge);
-        }
+        await captured.close(e);
       }
     }
     await activity.finish();
     await inherited?.finish();
-    if (root === undefined) {
-      throw new Error('Missing observation root.');
-    }
     const cursor = { offset: -1, row: [] as readonly unknown[] },
-      rendered = renderObservations(tree, root, signal, cursor);
+      rendered = renderObservations(tree, captured.rootOffset, signal, cursor);
     if (options.retainIndex) {
       capturedIndex = await ObservationIndex.write(store, rendered, options, {
         scratch: tree,
@@ -610,9 +285,7 @@ async function capture(
     failure = e;
     throw e;
   } finally {
-    for (const frame of frames) {
-      options.budget.release(frame.charge);
-    }
+    captured.release();
     await settleNativeCleanup(
       [
         () => walk.return(undefined),
