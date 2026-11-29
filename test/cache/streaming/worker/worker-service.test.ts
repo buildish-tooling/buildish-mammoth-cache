@@ -28,6 +28,7 @@ import {
   uploadWorkerArtifact,
   discoverWorkerArtifacts,
   acquireWorkerArtifacts,
+  WORKER_DOWNLOAD_CONCURRENCY,
 } from '../../../../src/cache/streaming/worker/worker-service';
 import { workerArtifactName } from '../../../../src/cache/streaming/worker/worker-artifact-identity';
 import { DownloadedWorkerArchive } from '../../../../src/cache/streaming/worker/worker-download';
@@ -419,6 +420,123 @@ it('waits for an uncancellable backend download to settle before cancellation cl
   release();
   await expect(pending).rejects.toThrow('cancelled SDK');
   expect(await readdir(p.store.root.resolve(p.store.prefix + 'worker'))).toEqual([]);
+});
+
+/** `count` selections of the same package under distinct artifact ids, each download gated. */
+async function gatedDownloads(count: number) {
+  const f = await fixture(),
+    receipt = await uploadWorkerArtifact(f.b.api, f.archive),
+    p = await parent(f),
+    stored = f.b.objects.get(receipt.artifact.id)!,
+    download = f.b.download.getMockImplementation()!,
+    gates = new Map<number, () => void>(),
+    started: number[] = [];
+  const selections = Array.from({ length: count }, (_, i) => {
+    const artifact = { ...stored.artifact, id: 100 + i };
+    f.b.objects.set(artifact.id, { artifact, bytes: stored.bytes });
+    return { artifact, context: f.store.codec.options.context, authorizedSnapshots: [] };
+  });
+  let inFlight = 0,
+    maxInFlight = 0,
+    onStart = () => {};
+  f.b.download.mockImplementation(async (...args) => {
+    started.push(args[0]);
+    maxInFlight = Math.max(maxInFlight, ++inFlight);
+    await new Promise<void>((r) => {
+      gates.set(args[0], r);
+      onStart();
+    });
+    try {
+      return await download(...args);
+    } finally {
+      inFlight--;
+    }
+  });
+  const waitForStarts = (n: number) =>
+    new Promise<void>((resolve) => {
+      onStart = () => {
+        if (gates.size >= n) {
+          resolve();
+        }
+      };
+      onStart();
+    });
+  return {
+    f,
+    p,
+    selections,
+    gates,
+    started,
+    waitForStarts,
+    maxInFlight: () => maxInFlight,
+    inFlight: () => inFlight,
+  };
+}
+
+it('downloads up to the concurrency limit at once and keeps selection order', async () => {
+  const g = await gatedDownloads(WORKER_DOWNLOAD_CONCURRENCY + 2),
+    pending = acquireWorkerArtifacts(g.p.store, g.f.b.api, g.selections);
+  await g.waitForStarts(WORKER_DOWNLOAD_CONCURRENCY);
+  // Each download does its own setup first, so SDK calls may start in any order.
+  expect([...g.started].sort()).toEqual(
+    g.selections.slice(0, WORKER_DOWNLOAD_CONCURRENCY).map((s) => s.artifact.id),
+  );
+  // Finish in reverse order; the result still follows the selections.
+  for (const id of [...g.started].reverse()) {
+    g.gates.get(id)!();
+  }
+  await g.waitForStarts(g.selections.length);
+  for (const id of g.started.slice(WORKER_DOWNLOAD_CONCURRENCY).reverse()) {
+    g.gates.get(id)!();
+  }
+  const acquired = await pending;
+  downloads.push(...acquired);
+  expect(g.maxInFlight()).toBe(WORKER_DOWNLOAD_CONCURRENCY);
+  expect(g.f.b.download).toHaveBeenCalledTimes(g.selections.length);
+  expect(acquired.map((d) => d.artifact.id)).toEqual(g.selections.map((s) => s.artifact.id));
+  expect(new Set(acquired.map((d) => d.reference[2])).size).toBe(g.selections.length);
+});
+
+it('settles in-flight downloads, starts no more and cleans up after one download fails', async () => {
+  const g = await gatedDownloads(WORKER_DOWNLOAD_CONCURRENCY + 2),
+    download = g.f.b.download.getMockImplementation()!;
+  g.f.b.download.mockImplementation(async (...args) => {
+    const result = await download(...args);
+    if (args[0] === g.selections[1].artifact.id) {
+      throw new Error('worker download failed');
+    }
+    return result;
+  });
+  const pending = acquireWorkerArtifacts(g.p.store, g.f.b.api, g.selections);
+  let settled = false;
+  void pending.then(
+    () => {
+      settled = true;
+    },
+    () => {
+      settled = true;
+    },
+  );
+  await g.waitForStarts(WORKER_DOWNLOAD_CONCURRENCY);
+  const workerDir = g.p.store.root.resolve(g.p.store.prefix + 'worker');
+  g.gates.get(g.selections[1].artifact.id)!();
+  // The failed download retires its own container; the others are still in flight.
+  await vi.waitFor(async () =>
+    expect(await readdir(workerDir)).toHaveLength(WORKER_DOWNLOAD_CONCURRENCY - 1),
+  );
+  await new Promise((r) => setTimeout(r, 10));
+  // A download that succeeds after the failure starts nothing new.
+  g.gates.get(g.selections[0].artifact.id)!();
+  await vi.waitFor(() => expect(g.inFlight()).toBe(WORKER_DOWNLOAD_CONCURRENCY - 2));
+  await new Promise((r) => setTimeout(r, 10));
+  expect(settled).toBe(false);
+  for (const s of g.selections.slice(2, WORKER_DOWNLOAD_CONCURRENCY)) {
+    g.gates.get(s.artifact.id)!();
+  }
+  await expect(pending).rejects.toThrow('worker download failed');
+  expect(g.f.b.download).toHaveBeenCalledTimes(WORKER_DOWNLOAD_CONCURRENCY);
+  expect(g.inFlight()).toBe(0);
+  expect(await readdir(workerDir)).toEqual([]);
 });
 
 it('binds the exact genuine survivor once before outgoing identity reads', async () => {

@@ -276,7 +276,8 @@ it('composes two real worker archives in configured order, installing complete s
   }
   expect(logs.some((s) => s.includes('outgoing worker SDK save'))).toBe(false);
   expect(service.list).toHaveBeenCalledTimes(1);
-  expect(service.download.mock.calls.map(([id]) => id)).toEqual([2, 1]);
+  // Downloads run concurrently, so only the set of SDK calls is fixed.
+  expect(service.download.mock.calls.map(([id]) => id).sort()).toEqual([1, 2]);
   const opened = await OpenedInvocation.open(ready.anchor, f.budget),
     handoff = await LifecycleHandoff.read(ready.store, opened.state[6]!, { budget: f.budget });
   try {
@@ -360,7 +361,8 @@ it('keeps a snapshot-only writer outside the deduplicated ordinary order', async
   try {
     expect(opened.bindings[8][10]).toEqual(['B']);
     expect(ready.workerCount).toBe(2);
-    expect(service.download.mock.calls.map(([id]) => id)).toEqual([2, 1]);
+    // Downloads run concurrently, so only the set of SDK calls is fixed.
+    expect(service.download.mock.calls.map(([id]) => id).sort()).toEqual([1, 2]);
     expect(await ready.store.root.stat('data/only-A')).toBeNull();
     expect(await readFile(ready.store.root.resolve('data/only-B'), 'utf8')).toBe('B');
     expect(await readFile(ready.store.root.resolve('state/from-A'), 'utf8')).toBe(

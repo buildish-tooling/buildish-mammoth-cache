@@ -164,7 +164,13 @@ export async function discoverWorkerArtifacts(
   }
   return Object.freeze(result);
 }
-/** Acquire immutable native handles; caller retains them while producer-set refs or retries need their Qs. */
+/** Worker downloads are latency bound; a few in flight hide that without contending for bandwidth. */
+export const WORKER_DOWNLOAD_CONCURRENCY = 4;
+
+/**
+ * Acquire immutable native handles in selection order; caller retains them while producer-set
+ * refs or retries need their Qs. On failure, every started download settles before cleanup.
+ */
 export async function acquireWorkerArtifacts(
   store: OwnedStore,
   backend: WorkflowArtifactBackend,
@@ -175,7 +181,6 @@ export async function acquireWorkerArtifacts(
     readonly signal?: AbortSignal;
   } = {},
 ): Promise<readonly DownloadedWorkerArchive[]> {
-  const downloads: DownloadedWorkerArchive[] = [];
   if (selections.length > 16) {
     throw new Error('Worker acquisition admission exceeded.');
   }
@@ -197,23 +202,48 @@ export async function acquireWorkerArtifacts(
     ...options,
     scope: options.scope ? Object.freeze({ ...options.scope }) : undefined,
   });
-  try {
-    for (const selection of selections) {
-      downloads.push(await DownloadedWorkerArchive.download(store, backend, selection, options));
-    }
-    return Object.freeze(downloads);
-  } catch (error) {
-    const settled = await Promise.allSettled(downloads.map((d) => d.dispose())),
-      failed = settled.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
-    if (failed.length) {
-      throw new AggregateError(
-        [error, ...failed.map((r) => r.reason)],
-        'Worker acquisition cleanup failed.',
-        { cause: error },
-      );
-    }
-    throw error;
+  const downloads: (DownloadedWorkerArchive | undefined)[] = new Array(selections.length),
+    errors: unknown[] = [];
+  let next = 0;
+  // Concurrent downloads would otherwise race to create their shared parent.
+  if (selections.length > 1) {
+    await store.makeParents(store.prefix + 'worker/placeholder');
   }
+  async function drain(): Promise<void> {
+    // The SDK has no cancellation hook, so no new download starts after the first failure.
+    while (next < selections.length && errors.length === 0) {
+      const index = next++;
+      try {
+        downloads[index] = await DownloadedWorkerArchive.download(
+          store,
+          backend,
+          selections[index],
+          options,
+        );
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(WORKER_DOWNLOAD_CONCURRENCY, selections.length) }, drain),
+  );
+  if (errors.length === 0) {
+    return Object.freeze(downloads as DownloadedWorkerArchive[]);
+  }
+  const error = errors[0],
+    settled = await Promise.allSettled(
+      downloads.filter((d) => d !== undefined).map((d) => d.dispose()),
+    ),
+    failed = settled.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+  if (failed.length) {
+    throw new AggregateError(
+      [error, ...failed.map((r) => r.reason)],
+      'Worker acquisition cleanup failed.',
+      { cause: error },
+    );
+  }
+  throw error;
 }
 export interface WorkerUploadReceipt {
   readonly artifact: Readonly<WorkflowArtifactDescriptor>;

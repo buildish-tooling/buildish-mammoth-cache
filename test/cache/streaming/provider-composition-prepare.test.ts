@@ -270,7 +270,8 @@ it('canonicalizes repeated configured producers before freezing and requests the
     handoff.close();
   }
   expect(service.list).toHaveBeenCalledTimes(1);
-  expect(service.download.mock.calls.map(([id]) => id)).toEqual([2, 1]);
+  // Downloads run concurrently; the selection order is asserted through the bindings above.
+  expect(service.download.mock.calls.map(([id]) => id).sort()).toEqual([1, 2]);
   expect(await readFile(f.home + '/data/only-A', 'utf8')).toBe('A');
   expect(await readFile(f.home + '/data/only-B', 'utf8')).toBe('B');
 }, 20_000);
