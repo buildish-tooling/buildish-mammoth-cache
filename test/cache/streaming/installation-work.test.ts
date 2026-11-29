@@ -276,7 +276,8 @@ it('counts complete 4/16-partition shared-parent worker → metadata base → re
     frontierSpy.mockRestore();
     bindSpy.mockRestore();
   }
-  expect(ledger[1].total.nativeWalks - ledger[0].total.nativeWalks).toBe(24); // Final selected worker discovery and later immutable restore each visit P roots once.
+  // The later immutable restore visits P roots once; the final worker index reads staging facts.
+  expect(ledger[1].total.nativeWalks - ledger[0].total.nativeWalks).toBe(12);
   expect(ledger[1].total.scratchReadBytes).toBeLessThan(ledger[0].total.scratchReadBytes * 6);
   await writeFile(
     testRunPath('lifecycle-ls4-complete-counts.json'),

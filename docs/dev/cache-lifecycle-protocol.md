@@ -434,7 +434,8 @@ millisecond that keeps the mode is therefore missed, as for aggregate partitions
 
 Complete every input archive, mandatory body (including losers), conflicts, late
 seal and clean EOF. Publish final install parts, then accept their native metadata
-ONCE into a shared index. Only then fold activity from index child pages, validate
+ONCE into a shared index, from the identities staging recorded (only the renamed roots
+are observed again). Only then fold activity from index child pages, validate
 inherited snapshots and transfer install authority. Activity union has zero native
 directory listings. Its index reads and group-merge metadata pass are distinct
 charged consumers, not uncounted traversal.

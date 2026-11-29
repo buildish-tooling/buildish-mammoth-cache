@@ -48,7 +48,7 @@ async function facts(result: Awaited<ReturnType<typeof rawMerge>>, partition = '
     .facts.rows(signal())) {
     rows.push(r);
   }
-  return rows.map((r) => tuple(r));
+  return rows.map((r) => tuple(r)).filter((r) => r[0] === 'file');
 }
 const root = 'caches/transforms-4/' + 'a'.repeat(32);
 const transform = (tail: Record<string, string | null>) => ({

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { mkdir, writeFile, readFile, rmdir, chmod, utimes } from 'node:fs/promises';
+import { mkdir, writeFile, readFile, chmod, utimes } from 'node:fs/promises';
 import { parentPath } from '../../../../src/cache/streaming/codec/paths';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
@@ -30,6 +30,7 @@ import {
 } from '../../../../src/cache/streaming/worker/worker-incoming';
 import { tuple, type Value } from '../../../../src/cache/streaming/codec/encoding';
 import { WorkerStage } from '../../../../src/cache/streaming/worker/worker-stage';
+import { WorkerNativeIndex } from '../../../../src/cache/streaming/worker/worker-native';
 import { LocalCodec } from '../../../../src/cache/streaming/store/local-schema';
 import { OwnedStore } from '../../../../src/cache/streaming/store/owned-store';
 import { resolveModel } from '../../../../src/cache/streaming/codec/model';
@@ -418,42 +419,39 @@ it('retains independent snapshot copies across authoritative installation includ
   await Promise.all(installed.map((s) => s.retire()));
   expect(f.budget.retained).toBe(0);
 });
-it.each(['file', 'directory'])(
-  'rejects changed selected %s identity and rolls back unpublished install roots',
-  async (kind) => {
-    const f = await completeFixture();
-    await initializeCompleteFixture(f, ['A']);
-    const a = await completeArchive(f, 'A', { 'data/x': 'x', 'data/empty': null }),
-      result = await merge(f.store, [a], {
-        budget: f.budget,
-        ordinaryOrder: ['A'],
-        ordinaryPolicy: 'strict',
-      }),
-      part = result.partitions[0];
-    if (kind === 'file') {
-      await writeFile(f.store.root.resolve(part.nativeRoot + '/data/x'), 'tampered');
-    } else {
-      await rmdir(f.store.root.resolve(part.nativeRoot + '/data/empty'));
-      await mkdir(f.store.root.resolve(part.nativeRoot + '/data/empty'));
-    }
-    const logs: string[] = [];
+it('rolls back published install roots when native index construction fails', async () => {
+  const f = await completeFixture();
+  await initializeCompleteFixture(f, ['A']);
+  const a = await completeArchive(f, 'A', { 'data/x': 'x', 'data/empty': null }),
+    result = await merge(f.store, [a], {
+      budget: f.budget,
+      ordinaryOrder: ['A'],
+      ordinaryPolicy: 'strict',
+    });
+  const spy = vi
+    .spyOn(WorkerNativeIndex, 'capture')
+    .mockRejectedValueOnce(new Error('index construction failed'));
+  const logs: string[] = [];
+  try {
     await expect(
       acceptWorkerMerge(f.store, result, f.budget, signal(), {
         now: () => 0,
         info: (message) => logs.push(message),
       }),
-    ).rejects.toThrow(/Selected worker/);
-    expect(logs).toContain(
-      'Mammoth: Finished worker native validation and index construction after 00:00.000 (failed).',
-    );
-    expect(logs).toContain(
-      'Mammoth: Finished worker acceptance failure cleanup after 00:00.000 (success).',
-    );
-    expect(await f.store.root.stat('data/x')).toBe(null);
-    expect(await f.store.root.stat(f.store.prefix + 'install/data')).toBe(null);
-    expect(f.budget.retained).toBe(0);
-  },
-);
+    ).rejects.toThrow('index construction failed');
+  } finally {
+    spy.mockRestore();
+  }
+  expect(logs).toContain(
+    'Mammoth: Finished worker native validation and index construction after 00:00.000 (failed).',
+  );
+  expect(logs).toContain(
+    'Mammoth: Finished worker acceptance failure cleanup after 00:00.000 (success).',
+  );
+  expect(await f.store.root.stat('data/x')).toBe(null);
+  expect(await f.store.root.stat(f.store.prefix + 'install/data')).toBe(null);
+  expect(f.budget.retained).toBe(0);
+});
 it('preserves valid partial installation without creating replay authority', async () => {
   const f = await completeFixture();
   await initializeCompleteFixture(f, ['A']);

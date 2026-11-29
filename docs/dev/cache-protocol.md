@@ -740,9 +740,12 @@ This draft is documentation only, not evidence that these checks have passed.
 
 A completed worker merge still validates every required archive and contributed body,
 including losers, per-file hashes/metadata, unit comparisons, final seals and EOF before
-installation. Final selected mode/time materialization and native path/type/link/device
-checks precede install authority. The implementation may reuse a genuine process-local
-receipt from that final native discovery, provided it also binds the original completed
+installation. Final selected mode/time materialization and native path/type/device checks
+precede install authority. Staging creates every entry itself, exclusively and without
+following links, and checks type and device as it does; that staging is Mammoth-owned
+([threat model](../../threat-model/) §5b), so the final native index is built from the
+identities staging recorded, not from another walk. The implementation may reuse a genuine
+process-local receipt from that final native index, provided it also binds the original completed
 merge and exact original published install partition. A generic writer receipt or serialized
 flag never substitutes for worker input authorization. The detailed receipt lifetime and
 unchanged independent-snapshot boundary are specified in the

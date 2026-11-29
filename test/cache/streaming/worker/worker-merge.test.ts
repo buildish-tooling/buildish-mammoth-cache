@@ -29,7 +29,7 @@ import {
 import { WorkerFrontier } from '../../../../src/cache/streaming/worker/worker-frontier';
 import { mergeWorkerArchives } from '../../../../src/cache/streaming/worker/worker-merge';
 import { WorkerStage } from '../../../../src/cache/streaming/worker/worker-stage';
-import { WorkerSpool, DiskMembership } from '../../../../src/cache/streaming/worker/worker-spool';
+import { DiskMembership } from '../../../../src/cache/streaming/worker/worker-spool';
 import { tuple } from '../../../../src/cache/streaming/codec/encoding';
 import { localOptions } from '../local-fixtures';
 import { byteSource } from '../protocol-fixtures';
@@ -213,7 +213,12 @@ it('stages only provisional winners, hashes losers and repairs equivalent mode/t
   for await (const r of part.facts.rows(signal())) {
     rows.push(tuple(r));
   }
-  expect(rows[0].slice(4)).toEqual([expect.stringMatching(/^[a-f0-9]{64}$/), 3, 0o755, 2000]);
+  expect(rows.map((r) => r.slice(0, 2))).toEqual([
+    ['directory', ''],
+    ['file', 'f000'],
+    ['dir-close', ''],
+  ]);
+  expect(rows[1].slice(4)).toEqual([expect.stringMatching(/^[a-f0-9]{64}$/), 3, 0o755, 2000]);
   expect(await readFile(f.store.root.resolve(part.nativeRoot + '/f000'), 'utf8')).toBe('abc');
   expect(await f.store.root.stat('f000')).toBe(null);
   await result.dispose();
@@ -278,27 +283,6 @@ it('has linear aggregate selected writes, stats, spooling and checkpoints across
   expect(observed[1].spool).toBeLessThan(observed[0].spool * 5);
 });
 
-it('retires a partially acquired partition spool after the next acquisition fails', async () => {
-  const f = await fixture(),
-    stage = await WorkerStage.create(f.store, f.budget);
-  stage.enter('');
-  let calls = 0;
-  const create = WorkerSpool.create,
-    spy = vi.spyOn(WorkerSpool, 'create').mockImplementation(async (...args) => {
-      if (++calls === 2) {
-        throw new Error('second acquisition failed');
-      }
-      return create(...args);
-    });
-  try {
-    await expect(stage.ensure('data', signal())).rejects.toThrow('second acquisition');
-  } finally {
-    spy.mockRestore();
-    await stage.dispose();
-  }
-  expect(await readdir(f.store.root.resolve(f.store.prefix + 'planning'))).toEqual([]);
-  expect(f.budget.retained).toBe(0);
-});
 it('validates directory limits before acquiring a candidate and closes rejected input streams', async () => {
   const f = await fixture(),
     input = await archive(f, 'A'),
