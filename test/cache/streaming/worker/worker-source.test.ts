@@ -14,7 +14,18 @@
  * limitations under the License.
  */
 
-import { mkdir, writeFile, rm, readdir, rename, readFile, utimes } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import {
+  link,
+  mkdir,
+  writeFile,
+  rm,
+  readdir,
+  rename,
+  readFile,
+  symlink,
+  utimes,
+} from 'node:fs/promises';
 import path from 'node:path';
 import { Writable } from 'node:stream';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -51,6 +62,27 @@ async function guarded(...args: Parameters<typeof WorkerSources.create>) {
   } finally {
     await source.dispose();
   }
+}
+// Emitted directories and file bodies, so a package can be compared with the capture's.
+async function packaged(...args: Parameters<typeof WorkerSources.create>) {
+  const source = await WorkerSources.create(...args),
+    out: string[] = [];
+  try {
+    for await (const event of source.events(signal())) {
+      if (event.type === 'file') {
+        const chunks: Buffer[] = [];
+        for await (const chunk of event.bytes) {
+          chunks.push(Buffer.from(chunk));
+        }
+        out.push('file ' + event.path + '=' + Buffer.concat(chunks).toString('utf8'));
+      } else if (event.type === 'dir-open') {
+        out.push('dir ' + event.path);
+      }
+    }
+  } finally {
+    await source.dispose();
+  }
+  return out;
 }
 
 it('routes a real frozen tree once, reads selected bodies only during encoding, and guards sealing', async () => {
@@ -192,20 +224,22 @@ it('keeps owned empty descendants only in selected complete workspace channels',
   expect(f.budget.retained).toBe(0);
 });
 
-it('accepts exactly proved GC removals and rejects missing progress, extra members and retained replacements', async () => {
+it('packages proved GC removals as captured and rejects a replaced selected body', async () => {
   const f = await fixture(),
     view = await freeze(f, 'd/b');
   await expect(
     WorkerSources.create(f.store, { survivors: { ...view.survivors } } as typeof view, f.budget),
   ).rejects.toThrow('original GC survivor receipt');
-  const sources = await WorkerSources.create(f.store, view, f.budget);
-  await sources.dispose();
+  const captured = await packaged(f.store, view, f.budget);
+  expect(captured).toContain('file d/a=abc');
+  // The package follows the capture: a file added after it is not contributed.
   await writeFile(path.join(f.root, 'd/new'), 'extra');
-  await expect(guarded(f.store, view, f.budget)).rejects.toThrow();
+  expect(await packaged(f.store, view, f.budget)).toEqual(captured);
   await rm(path.join(f.root, 'd/new'));
+  // A selected body is checked on its handle, so a replaced file is rejected.
   await rename(path.join(f.root, 'd/a'), path.join(f.root, 'old'));
   await writeFile(path.join(f.root, 'd/a'), 'abc');
-  await expect(guarded(f.store, view, f.budget)).rejects.toThrow();
+  await expect(guarded(f.store, view, f.budget)).rejects.toThrow('Preimage changed on open');
   await f.finish();
   expect(f.budget.retained).toBe(0);
 });
@@ -241,6 +275,26 @@ it('seals independent disk membership forks, verifies replay integrity and clean
   const planning = f.store.root.resolve(f.store.prefix + 'planning');
   expect(await readdir(planning)).toEqual([]);
   expect(await readFile(path.join(f.root, 'd/a'), 'utf8')).toBe('abc');
+});
+
+it('checks each selected body on its handle after the capture', async () => {
+  const f = await fixture(),
+    view = await freeze(f, 'd/b'),
+    file = path.join(f.root, 'd/a');
+  await link(file, path.join(f.root, 'alias'));
+  await expect(guarded(f.store, view, f.budget)).rejects.toThrow('Aliased selected preimage');
+  await rm(path.join(f.root, 'alias'));
+  if (process.platform !== 'win32') {
+    await rename(file, path.join(f.root, 'old'));
+    await symlink('../old', file);
+    await expect(guarded(f.store, view, f.budget)).rejects.toThrow();
+    await rm(file);
+    // Opened without blocking, so a FIFO is rejected instead of waited on.
+    execFileSync('mkfifo', [file]);
+    await expect(guarded(f.store, view, f.budget)).rejects.toThrow('not a regular file');
+  }
+  await f.finish();
+  expect(f.budget.retained).toBe(0);
 });
 
 it('preserves an aborted writer cause while retiring a paused local membership replay', async () => {
@@ -340,7 +394,7 @@ it('keeps meaningful empty aggregate directories and complete workspace markers'
   await f.finish();
   expect(f.budget.retained).toBe(0);
 });
-it('accepts GC survivors but rejects a changed ancestor of a selected workspace', async () => {
+it('selects only the changed workspace among GC survivors and packages it as captured', async () => {
   const f = await observationFixture('gradle', { role: 'distributed-worker' });
   const removed = 'caches/transforms-4/' + 'a'.repeat(32);
   const selected = 'caches/transforms-4/' + 'b'.repeat(32);
@@ -378,8 +432,10 @@ it('accepts GC survivors but rejects a changed ancestor of a selected workspace'
     } finally {
       await sources.dispose();
     }
+    // Removing a GC survivor's workspace after the capture leaves the selected unit unchanged.
+    const captured = await packaged(f.store, view, f.budget);
     await rm(f.store.root.resolve(removed), { recursive: true });
-    await expect(guarded(f.store, view, f.budget)).rejects.toThrow();
+    expect(await packaged(f.store, view, f.budget)).toEqual(captured);
   } finally {
     await f.finish();
     await f.close();
@@ -449,12 +505,13 @@ it('does not admit copied or fabricated survivor methods as source authority', a
   await f.finish();
   expect(f.budget.retained).toBe(0);
 });
-it('rejects an ancestor touch unrelated to an immediate planned removal', async () => {
+it('packages as captured after an ancestor touch unrelated to an immediate planned removal', async () => {
   const f = await fixture(),
     view = await freeze(f, 'd/b');
-  const { utimes } = await import('node:fs/promises');
+  const captured = await packaged(f.store, view, f.budget);
+  // Directories are not checked again after the capture (threat model §5b).
   await utimes(f.root, new Date(100000), new Date(100000));
-  await expect(guarded(f.store, view, f.budget)).rejects.toThrow();
+  expect(await packaged(f.store, view, f.budget)).toEqual(captured);
   await f.finish();
   expect(f.budget.retained).toBe(0);
 });

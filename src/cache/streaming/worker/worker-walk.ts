@@ -308,14 +308,14 @@ export class WorkerSources {
   async assertStable(signal: AbortSignal): Promise<void> {
     signal.throwIfAborted();
     this.owner.assert();
-    // NativeReadPhase already checks every emitted directory and every forward-read
-    // body at its consuming boundary. The original phase does not support concurrent writers.
+    // The post capture walked the live root in this phase; each read body is checked on its
+    // handle (threat model §5b). The original phase does not support concurrent writers.
   }
 
   async *events(signal: AbortSignal): AsyncGenerator<WorkerEvent> {
     for (const spool of this.channels) {
       this.owner.assert();
-      const phase = new NativeReadPhase(this.store.root);
+      const phase = new NativeReadPhase(this.store.root, '', true);
       yield { type: 'channel-open' };
       for await (const value of spool.rows(signal)) {
         const row = tuple(value),

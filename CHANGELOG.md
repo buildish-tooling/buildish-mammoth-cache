@@ -18,6 +18,10 @@ limitations under the License.
 
 ## Unreleased
 
+- Package a worker's contribution without checking each directory again after the post capture
+  walked it. Each packaged file is still checked on its opened handle before and after its body
+  is read.
+
 ## 0.8.1
 
 - Download worker artifacts concurrently in the aggregator, up to four at a time, and merge them
