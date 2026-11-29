@@ -32,7 +32,6 @@ import type { ResolvedModel } from '../../../src/cache/streaming/codec/model';
 import { postStreamingBase } from '../../../src/cache/streaming/base-post';
 import { OpenedInvocation } from '../../../src/cache/streaming/lifecycle/invocation';
 import { MetadataSnapshot } from '../../../src/cache/streaming/metadata/metadata-snapshot';
-import { WorkerNativeIndex } from '../../../src/cache/streaming/worker/worker-native';
 import { NativeRoot } from '../../../src/cache/streaming/native/native';
 import * as observationCapture from '../../../src/cache/streaming/observation/observation-capture';
 import { RecoveryGroups } from '../../../src/cache/streaming/codec/native-records';
@@ -499,7 +498,8 @@ it('copies only absent optional fallback, never an unused baseline before a pres
     artifactBackend: async () => artifacts.api,
     assertCurrent: (): undefined => {},
   });
-  const copy = vi.spyOn(MetadataSnapshot, 'copy');
+  const copy = vi.spyOn(MetadataSnapshot, 'copy'),
+    adopt = vi.spyOn(MetadataSnapshot, 'adoptInstalled');
   const present = await prepare(sdk.api, '8'.repeat(32), {
     model,
     role: 'distributed-aggregator',
@@ -509,10 +509,11 @@ it('copies only absent optional fallback, never an unused baseline before a pres
   expect(
     copy.mock.calls.filter(([source]) => source instanceof MetadataPublicationSource),
   ).toHaveLength(0);
-  expect(copy.mock.calls.filter(([source]) => source instanceof WorkerNativeIndex)).toHaveLength(1);
+  expect(adopt).toHaveBeenCalledOnce();
   expect((await post(present, sdk.api)).outcome).toBe('published');
   await assertNoCatalogue(present, true);
   copy.mockClear();
+  adopt.mockClear();
   const missing = memoryArtifacts();
   const absent = await prepare(sdk.api, '9'.repeat(32), {
     model,
@@ -522,7 +523,7 @@ it('copies only absent optional fallback, never an unused baseline before a pres
   expect(
     copy.mock.calls.filter(([source]) => source instanceof MetadataPublicationSource),
   ).toHaveLength(1);
-  expect(copy.mock.calls.filter(([source]) => source instanceof WorkerNativeIndex)).toHaveLength(0);
+  expect(adopt).not.toHaveBeenCalled();
   await post(absent, sdk.api);
   await assertNoCatalogue(absent, true);
 });

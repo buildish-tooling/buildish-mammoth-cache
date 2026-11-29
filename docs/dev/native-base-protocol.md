@@ -245,15 +245,18 @@ is retained as the actual output fact, never assumed to equal a floating-point
 multiplication. A copied directory's final close identity replaces its creation
 identity only under the genuine producer and same-object continuity. No source
 inode is rebased into copy output. Snapshot copy feeds actual output facts directly
-into its index without a second native walk or unused body hash.
+into its index without a second native walk or unused body hash. A selected worker
+snapshot instead adopts its staged files by renaming the staged root; only files the
+install moved into the live tree are copied back.
 
 ## Source lifetimes
 
 Restore and final selected-worker indices are process-owned capabilities. A worker
 index alone grants no verified-worker authority: the transfer also checks genuine
 completed merge, every input body/loser/seal/EOF, exact original published install
-parts, store/root/partition/budget/bounds and active stage lifetime. Independently
-copied snapshots remain independent bytes and carry their own output identities.
+parts, store/root/partition/budget/bounds and active stage lifetime. Independent
+snapshots, copied or adopted from staging, share no inode with the live tree and carry
+their own output identities.
 
 An active GC survivor owner borrows the original complete capture index and a lazy
 changed-parent ledger. Selected-target and parent checks, successful native deletions

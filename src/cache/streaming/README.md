@@ -69,10 +69,9 @@ test.
   `sameDirectoryObject` and `InstallParentPhase` are generic scratch, index and
   directory-identity helpers that happen to live in `install/`. Likely fix: move them
   below `metadata/`, for example into `store/` or `native/`.
-- **Worker index used by `metadata/`.** `metadata/metadata-install-context.ts` and
-  `metadata/metadata-snapshot.ts` use `WorkerNativeIndex` from `worker/worker-native.ts`, and
-  `WorkerMergeResult` as a type. Likely fix: move the index type down with the install
-  index.
+- **Worker index used by `metadata/`.** `metadata/metadata-install-context.ts` uses
+  `WorkerNativeIndex` from `worker/worker-native.ts`, and `WorkerMergeResult` as a type.
+  Likely fix: move the index type down with the install index.
 - **`lifecycle/` referencing feature schemas.** `lifecycle/lifecycle-handoff.ts` embeds the overlay
   descriptor, pinned partition metadata and `MetadataGeneration`; `lifecycle/lifecycle-attempt.ts`
   and `lifecycle/dependency-gc-schedule.ts` read generations; `lifecycle/lifecycle-options.ts` and

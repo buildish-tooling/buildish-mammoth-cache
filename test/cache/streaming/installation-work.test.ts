@@ -185,7 +185,6 @@ it('counts complete 4/16-partition shared-parent worker → metadata base → re
     expect([...frontiers].reduce((n, f) => n + f.work.files, 0)).toBe(8 * partitions);
     expect(accepts).toEqual([
       {
-        snapshotCopyBytes: 0,
         activityDirectoryListings: 0,
         activityIndexDirectories: expect.any(Number),
       },

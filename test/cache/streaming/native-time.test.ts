@@ -19,8 +19,6 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { baseFixture, cleanupBaseFixtures } from './base-fixtures';
 import { resolveModel } from '../../../src/cache/streaming/codec/model';
 import { WorkerStage } from '../../../src/cache/streaming/worker/worker-stage';
-import { WorkerNativeIndex } from '../../../src/cache/streaming/worker/worker-native';
-import { MetadataSnapshot } from '../../../src/cache/streaming/metadata/metadata-snapshot';
 import * as native from '../../../src/cache/streaming/native/native';
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -55,10 +53,10 @@ async function pending(f: Awaited<ReturnType<typeof fixture>>, ms: number) {
 }
 const sha = createHash('sha256').update('x').digest('hex');
 it.each([0, 1000, 1700000000123, 1795305600001])(
-  'retains portable millisecond %i through worker staging and native snapshot copy',
+  'retains portable millisecond %i through worker staging',
   async (ms) => {
+    // Worker snapshots adopt these staged files; copied-back members: worker-incoming.test.ts.
     const f = await fixture();
-    let copy: MetadataSnapshot | undefined, index: WorkerNativeIndex | undefined;
     try {
       const file = await pending(f, ms);
       try {
@@ -73,21 +71,7 @@ it.each([0, 1000, 1700000000123, 1795305600001])(
       if (ms % 1000 === 0) {
         expect(BigInt(n![8])).toBe(BigInt(ms) * 1000000n);
       }
-      index = await WorkerNativeIndex.capture(f.store, [part], f.budget, f.signal);
-      copy = await MetadataSnapshot.copy(
-        index,
-        'data',
-        ['local', f.store.codec.options.invocation],
-        {
-          budget: f.budget,
-        },
-      );
-      const written = await f.store.root.stat(copy.nativeRoot + '/a');
-      expect(BigInt(written![8]) / 1000000n).toBe(BigInt(ms));
-      expect(copy.bytes).toBe(1);
     } finally {
-      await copy?.dispose();
-      await index?.dispose();
       await f.stage.dispose();
       expect(f.budget.retained).toBe(0);
     }
