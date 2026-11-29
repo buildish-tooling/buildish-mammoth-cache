@@ -26,3 +26,11 @@ export function verifyChanged(
   reader: GenerationEvidence,
   partition: string,
 ): void;
+
+export function completion(
+  home: string,
+  expected: string | readonly string[],
+  prepare: unknown,
+  inspectBase?: boolean,
+  identity?: unknown,
+): Promise<{ outcome: string; receipt?: { id: number; name: string }; key?: string }>;

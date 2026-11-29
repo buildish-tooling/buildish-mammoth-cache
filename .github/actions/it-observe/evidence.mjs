@@ -141,7 +141,7 @@ export async function completion(home, expected, prepare, inspectBase = false, i
         .map((line) => JSON.parse(line));
       assert.deepEqual(handoff.slice(0, 2), ['handoff', 5]);
       const seed = handoff[12];
-      assert.equal(seed?.length, 8);
+      assert.equal(seed?.length, 7);
       assert.deepEqual(seed.slice(0, 2), ['gradle-layer', 1]);
       assert.equal(seed[4], handoff[8]?.[0], 'Layer seed differs from selected generation');
       assert(seed[2].startsWith(owned + 'seed/'));

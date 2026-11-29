@@ -15,7 +15,10 @@
  */
 
 import { expect, it } from 'vitest';
-import { verifyChanged } from '../.github/actions/it-observe/evidence.mjs';
+import { completion, verifyChanged } from '../.github/actions/it-observe/evidence.mjs';
+import { runStreamingPrepare } from '../src/phases/streaming/prepare';
+import { runStreamingPost } from '../src/phases/streaming/post';
+import { warmLayerProvider } from './cache/streaming/provider-composition-fixtures';
 
 // Stored generation-v4 entries: objects carry their key in the reference, empties explicitly.
 const object = (partition: string, sha: string) => [
@@ -41,4 +44,16 @@ it('rejects a reused object for the changed partition', () => {
   expect(() => verifyChanged(initial, published, published, 'q-proof')).toThrow(
     'Changed partition object was reused',
   );
+});
+
+it('reads the hand-off of a real seeded Gradle worker', async () => {
+  const { worker, dependencies } = await warmLayerProvider();
+  const ready = await runStreamingPrepare(dependencies);
+  expect('store' in ready && ready.dependencyLayer).toBeTruthy();
+  expect(
+    (await runStreamingPost({ ...worker.post, lifecycle: dependencies.lifecycle })).outcome,
+  ).toBe('worker-uploaded');
+  await expect(completion(worker.home, 'worker-uploaded', false, true)).resolves.toMatchObject({
+    outcome: 'worker-uploaded',
+  });
 });
