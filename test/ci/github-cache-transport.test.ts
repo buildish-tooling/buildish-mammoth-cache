@@ -14,11 +14,12 @@
  * limitations under the License.
  */
 
-import { mkdir, mkdtemp, rm, writeFile, readFile, chmod, lstat } from 'node:fs/promises';
+import { mkdir, rm, writeFile, readFile, chmod, lstat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createGitHubBaseCacheBackend } from '../../src/ci/github/cache';
+import { testTempDir } from '../support/test-run-root';
 const roots: string[] = [];
 beforeEach(() => {
   vi.stubEnv('ACTIONS_CACHE_SERVICE_V2', '1');
@@ -30,7 +31,7 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 async function fixture() {
-  const root = await mkdtemp(path.resolve('build/platform-transport-'));
+  const root = await testTempDir('platform-transport-');
   roots.push(root);
   const source = path.join(root, 'windows-home/cache');
   const target = path.join(root, 'mac-home/cache');

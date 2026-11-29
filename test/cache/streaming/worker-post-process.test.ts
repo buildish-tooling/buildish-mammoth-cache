@@ -14,18 +14,18 @@
  * limitations under the License.
  */
 
-import { mkdtemp, rm, readFile } from 'node:fs/promises';
-import path from 'node:path';
+import { rm, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { build } from 'esbuild';
 import { beforeAll, afterAll, afterEach, expect, it } from 'vitest';
 import { installFixture } from './install-fixture';
 import { OpenedInvocation } from '../../../src/cache/streaming/lifecycle/invocation';
+import { testTempDir } from '../../support/test-run-root';
 let directory: string, bundle: string;
 const fixtures: Awaited<ReturnType<typeof installFixture>>[] = [];
 beforeAll(async () => {
-  directory = await mkdtemp(path.resolve('build/worker-post-process-'));
+  directory = await testTempDir('worker-post-process-');
   bundle = directory + '/fixture.mjs';
   await build({
     entryPoints: [fileURLToPath(new URL('./worker-post-process-fixture.ts', import.meta.url))],

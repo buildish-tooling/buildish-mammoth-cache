@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { mkdir, mkdtemp, writeFile, rm, symlink, utimes } from 'node:fs/promises';
+import { mkdir, writeFile, rm, symlink, utimes } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 import { NativeRoot, nativeIds } from '../../../../src/cache/streaming/native/native';
@@ -24,6 +24,7 @@ import {
   type WalkEvent,
 } from '../../../../src/cache/streaming/native/native-walk';
 import { WorkingBudget } from '../../../../src/cache/streaming/codec/working-budget';
+import { testTempDir } from '../../../support/test-run-root';
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -32,7 +33,7 @@ afterEach(async () => {
   }
 });
 async function fixture() {
-  const directory = await mkdtemp(path.resolve('build/native-walk-'));
+  const directory = await testTempDir('native-walk-');
   roots.push(directory);
   const home = path.join(directory, 'home');
   await mkdir(home);

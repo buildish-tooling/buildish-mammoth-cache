@@ -16,14 +16,15 @@
 
 import { cacheMetadataDirectory } from '../../src/cache/metadata-paths';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { mkdir, mkdtemp, readFile, rm, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { lineageId } from '../../src/cache/streaming/codec/model';
 import { lineagePrefix } from '../../src/cache/streaming/codec/native-records';
 import { entrypointBundles, entrypointJob } from '../support/streaming-entrypoint';
+import { testTempDir } from '../support/test-run-root';
 let root: string;
 beforeAll(async () => {
-  root = await mkdtemp(path.resolve('build/entry-scenarios-'));
+  root = await testTempDir('entry-scenarios-');
   await entrypointBundles(root);
 }, 30000);
 afterAll(async () => {

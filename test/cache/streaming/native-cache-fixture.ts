@@ -14,10 +14,11 @@
  * limitations under the License.
  */
 
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createGitHubBaseCacheBackend } from '../../../src/ci/github/cache';
+import { testTempDir } from '../../support/test-run-root';
 const roots: string[] = [];
 export async function cleanupBaseFixtures() {
   for (const root of roots.splice(0)) {
@@ -25,7 +26,7 @@ export async function cleanupBaseFixtures() {
   }
 }
 export async function nativeCacheBackend() {
-  const root = await mkdtemp(path.resolve('build/native-sdk-'));
+  const root = await testTempDir('native-sdk-');
   roots.push(root);
   const sdk = path.dirname(fileURLToPath(import.meta.resolve('@actions/cache'))),
     utils = await import(pathToFileURL(path.join(sdk, 'internal/cacheUtils.js')).href),

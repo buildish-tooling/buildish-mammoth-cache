@@ -26,6 +26,7 @@ import {
 import { publishMetadataBase } from '../../../../src/cache/streaming/metadata/metadata-publication';
 import type { BaseCacheBackend } from '../../../../src/cache/backend';
 import { recordEncodingWork } from '../../../../src/cache/streaming/codec/encoding';
+import { testRunPath } from '../../../support/test-run-root';
 const h = 'a'.repeat(64),
   request = { lineage: h, writer: h, decision: h };
 const fixtures: Awaited<ReturnType<typeof installFixture>>[] = [],
@@ -391,7 +392,10 @@ it('keeps relocation/return work fixed as descendants grow, charging capture, na
   expect(results[0].publicationAndSourceRelease.directoryCreations).toBe(
     results[1].publicationAndSourceRelease.directoryCreations,
   );
-  await writeFile('build/ls3-publication-counts.json', JSON.stringify(results, null, 2) + '\n');
+  await writeFile(
+    testRunPath('ls3-publication-counts.json'),
+    JSON.stringify(results, null, 2) + '\n',
+  );
 });
 it('selects independent snapshot metadata/roots while leaving the live snapshot untouched', async () => {
   const f = await fixture(),

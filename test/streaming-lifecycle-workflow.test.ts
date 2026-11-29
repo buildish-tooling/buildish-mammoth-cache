@@ -16,7 +16,7 @@
 
 import { cacheMetadataDirectory } from '../src/cache/metadata-paths';
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -24,6 +24,7 @@ import { metadataFixture } from './cache/streaming/base-publication-fixtures';
 import { gradleResolver } from './cache/streaming/quiescence-fixture';
 import { resolveModel } from '../src/cache/streaming/codec/model';
 import { postStreamingReadOnly } from '../src/cache/streaming/passive-lifecycle';
+import { testTempDir } from './support/test-run-root';
 
 type Step = {
   uses?: string;
@@ -218,8 +219,7 @@ it.each([
 });
 
 it('requires the intended producer identity and generation before running the fixture', async () => {
-  await mkdir('build', { recursive: true });
-  const root = await mkdtemp(path.resolve('build/it-evidence-'));
+  const root = await testTempDir('it-evidence-');
   try {
     const directory = path.join(root, 'mammoth-it-evidence');
     await mkdir(directory);
@@ -283,8 +283,7 @@ it('requires the intended producer identity and generation before running the fi
 });
 
 it('observes the invocation bound to this job and rejects unsuccessful automatic post', async () => {
-  await mkdir('build', { recursive: true });
-  const root = await mkdtemp(path.resolve('build/it-observer-'));
+  const root = await testTempDir('it-observer-');
   const home = path.join(root, 'home');
   await mkdir(home);
   const control = cacheMetadataDirectory(home);
@@ -432,7 +431,7 @@ it('qualifies warm writable Gradle layers on every native main-branch runner aft
 });
 
 it('rejects cold, wrong-generation and writable-copy substitutes for the hosted layer proof', async () => {
-  const root = await mkdtemp(path.resolve('build/it-layer-proof-'));
+  const root = await testTempDir('it-layer-proof-');
   try {
     const home = path.join(root, 'home');
     await mkdir(home);

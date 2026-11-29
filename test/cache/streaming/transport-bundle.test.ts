@@ -16,7 +16,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { isBuiltin } from 'node:module';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -24,6 +24,7 @@ import { build } from 'esbuild';
 import { expect, it } from 'vitest';
 import { upstreamPackagePath } from '../../../scripts/prepare-tar-stream.mjs';
 import { ends, tarMember } from './tar-fixtures';
+import { testTempDir } from '../../support/test-run-root';
 
 it('bundles the adapter and patched parser without a generated runtime path dependency', async () => {
   const result = await build({
@@ -45,8 +46,7 @@ it('bundles the adapter and patched parser without a generated runtime path depe
   const imports = Object.values(result.metafile!.outputs).flatMap((output) => output.imports);
   expect(imports.length).toBeGreaterThan(0);
   expect(imports.every((item) => item.external && isBuiltin(item.path))).toBe(true);
-  await mkdir('build', { recursive: true });
-  const root = await mkdtemp(path.resolve('build/transport-bundle-'));
+  const root = await testTempDir('transport-bundle-');
   try {
     await writeFile(path.join(root, 'transport.cjs'), result.outputFiles![0].contents);
     const archive = gzipSync(

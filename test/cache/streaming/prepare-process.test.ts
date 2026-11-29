@@ -14,18 +14,18 @@
  * limitations under the License.
  */
 
-import { mkdtemp, rm, readFile, writeFile } from 'node:fs/promises';
-import path from 'node:path';
+import { rm, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { build } from 'esbuild';
 import { beforeAll, afterAll, expect, it } from 'vitest';
 import { OpenedInvocation } from '../../../src/cache/streaming/lifecycle/invocation';
 import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
+import { testTempDir } from '../../support/test-run-root';
 let directory: string, bundle: string;
 const roots: string[] = [];
 beforeAll(async () => {
-  directory = await mkdtemp(path.resolve('build/prepare-process-'));
+  directory = await testTempDir('prepare-process-');
   bundle = directory + '/fixture.mjs';
   await build({
     entryPoints: [fileURLToPath(new URL('./prepare-process-fixture.ts', import.meta.url))],
@@ -46,7 +46,7 @@ afterAll(async () => {
   }
 });
 async function root() {
-  const value = await mkdtemp(path.resolve('build/prepare-root-'));
+  const value = await testTempDir('prepare-root-');
   roots.push(value);
   return value;
 }

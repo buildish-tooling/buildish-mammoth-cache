@@ -14,8 +14,7 @@
  * limitations under the License.
  */
 
-import { mkdtemp, rm, readFile, readdir } from 'node:fs/promises';
-import path from 'node:path';
+import { rm, readFile, readdir } from 'node:fs/promises';
 import { Writable } from 'node:stream';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import * as encoding from '../../../../src/cache/streaming/codec/encoding';
@@ -35,6 +34,7 @@ import { tuple } from '../../../../src/cache/streaming/codec/encoding';
 import { localOptions } from '../local-fixtures';
 import { byteSource } from '../protocol-fixtures';
 import { WorkingBudget } from '../../../../src/cache/streaming/codec/working-budget';
+import { testTempDir } from '../../../support/test-run-root';
 const roots: string[] = [];
 afterEach(async () => {
   for (const root of roots.splice(0)) {
@@ -43,7 +43,7 @@ afterEach(async () => {
 });
 const signal = () => new AbortController().signal;
 async function fixture() {
-  const root = await mkdtemp(path.resolve('build/worker-merge-'));
+  const root = await testTempDir('worker-merge-');
   roots.push(root);
   const model = resolveModel(
       [

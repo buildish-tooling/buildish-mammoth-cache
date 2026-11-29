@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { mkdtemp, mkdir, writeFile, symlink, rm } from 'node:fs/promises';
+import { mkdir, writeFile, symlink, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 import { installCurrentRows } from '../../../../src/cache/streaming/install/install-current';
@@ -23,6 +23,7 @@ import { walkWork } from '../../../../src/cache/streaming/native/native-walk';
 import { type Value } from '../../../../src/cache/streaming/codec/encoding';
 import { localFixtures } from '../local-fixtures';
 import { WorkingBudget } from '../../../../src/cache/streaming/codec/working-budget';
+import { testTempDir } from '../../../support/test-run-root';
 const roots: string[] = [];
 afterEach(async () => {
   for (const root of roots.splice(0)) {
@@ -30,7 +31,7 @@ afterEach(async () => {
   }
 });
 async function fixture() {
-  const directory = await mkdtemp(path.resolve('build/install-current-'));
+  const directory = await testTempDir('install-current-');
   roots.push(directory);
   const f = localFixtures(),
     store = await OwnedStore.bind(directory, f.codec),

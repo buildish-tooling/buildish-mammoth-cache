@@ -16,8 +16,19 @@
 
 import { defineConfig } from 'vitest/config';
 import { prepareTarStream } from './scripts/prepare-tar-stream.mjs';
+import { prepareTestRunRoot, testRunRootVariable } from './scripts/test-run-root.mjs';
 
 prepareTarStream();
+
+/**
+ * One `build/test-runs/<UTC timestamp>-<random>` directory per Vitest invocation holds every
+ * test's temporary files. The global setup removes it after a passing run and keeps it after a
+ * failing one (or with BUILDISH_MAMMOTH_CACHE_KEEP_TEST_RUN=1); runs older than two days are
+ * pruned when the next run starts.
+ */
+const testRunRoot = prepareTestRunRoot();
+const testRunEnv = { [testRunRootVariable]: testRunRoot };
+const globalSetup = ['test/support/test-run-global-setup.ts'];
 
 /**
  * Whether the integration test project should be included in this Vitest run.
@@ -52,6 +63,8 @@ export default defineConfig({
           include: ['test/**/*.test.ts'],
           exclude: ['test/integration/**/*.test.ts'],
           environment: 'node',
+          env: testRunEnv,
+          globalSetup,
           coverage: {
             provider: 'v8',
             include: ['src/**/*.ts'],
@@ -89,6 +102,8 @@ export default defineConfig({
                 name: 'integration',
                 include: ['test/integration/**/*.test.ts'],
                 environment: 'node',
+                env: testRunEnv,
+                globalSetup,
                 // Each integration test runs real Gradle or Maven builds and may need several
                 // minutes. 10 minutes is conservative enough to avoid false-positive timeouts
                 // on a cold Gradle/Maven cache while still catching genuine hangs.

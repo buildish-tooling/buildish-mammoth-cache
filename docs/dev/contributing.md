@@ -188,6 +188,22 @@ BUILDISH_MAMMOTH_CACHE_KEEP_LOCAL_IT=1 make integration-test-build-reporting
 
 The staged root path is printed at the end of each run.
 
+### Test temporary files
+
+Each Vitest invocation (`make test`, `make check`, the integration targets) writes all
+temporary files, cache roots and operation-count ledgers (`*-counts.json`) below one run
+root, `build/test-runs/<UTC YYYYMMDD-HHMMSS>-<random>/`. Tests create directories there with
+`testTempDir()` and fixed-name outputs with `testRunPath()` from `test/support/test-run-root.ts`.
+
+- A passing run removes its run root.
+- A failing run keeps it and prints its path, as does any run with
+  `BUILDISH_MAMMOTH_CACHE_KEEP_TEST_RUN=1`.
+- Run roots older than two days are pruned when the next run starts; `make clean` removes all.
+
+The run fails if cache metadata (`.mammoth.<sha256>`) appears directly in `build/`. That
+happens when a test creates a cache root there instead of with `testTempDir()`: the metadata
+directory is a sibling of the cache root.
+
 ---
 
 ## Code quality gate

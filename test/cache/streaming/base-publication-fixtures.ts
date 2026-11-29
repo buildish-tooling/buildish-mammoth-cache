@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { vi } from 'vitest';
 import type { BaseCacheBackend } from '../../../src/cache/backend';
@@ -38,11 +38,12 @@ import {
 import type { Context } from '../../../src/cache/streaming/codec/schema';
 import type { GenerationEntry } from '../../../src/cache/streaming/codec/native-records';
 import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
+import { testTempDir } from '../../support/test-run-root';
 export const h = 'a'.repeat(64),
   currentRef = 'refs/heads/main';
 /** V2-only test owner and extraction double; no old tree/digest/replay fixtures. */
 export async function metadataFixture(model?: ResolvedModel) {
-  const directory = await mkdtemp(path.resolve('build/metadata-restore-')),
+  const directory = await testTempDir('metadata-restore-'),
     root = directory + '/managed',
     remote = directory + '/remote';
   await mkdir(root);

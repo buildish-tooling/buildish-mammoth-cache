@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdir, writeFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { FileHandle } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -30,6 +30,7 @@ import { localFixtures, directory, native } from '../local-fixtures';
 import type { LocalRow } from '../../../../src/cache/streaming/store/local-stream';
 import { encodeRecord, type Value } from '../../../../src/cache/streaming/codec/encoding';
 import { WorkingBudget } from '../../../../src/cache/streaming/codec/working-budget';
+import { testTempDir } from '../../../support/test-run-root';
 const roots: string[] = [];
 afterEach(async () => {
   for (const root of roots.splice(0)) {
@@ -37,7 +38,7 @@ afterEach(async () => {
   }
 });
 async function fixture() {
-  const root = await mkdtemp(path.resolve('build/install-index-'));
+  const root = await testTempDir('install-index-');
   roots.push(root);
   const f = localFixtures(),
     store = await OwnedStore.bind(root, f.codec),

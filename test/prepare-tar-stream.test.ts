@@ -15,11 +15,12 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { copyFile, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { build } from 'esbuild';
 import { describe, expect, it } from 'vitest';
 import { patchedTarRoot, upstreamPackagePath } from '../scripts/prepare-tar-stream.mjs';
+import { testTempDir } from './support/test-run-root';
 
 it('attributes generated patched sources to their pinned upstream package', async () => {
   const result = await build({
@@ -43,8 +44,7 @@ describe('reproducible isolated patch preparation', () => {
   it.each(['LF', 'CRLF'])(
     'works without a git checkout using %s, repairs generated output and rejects changed upstream',
     async (ending) => {
-      await mkdir('build', { recursive: true });
-      const root = await mkdtemp(path.resolve('build/tar-preparation-'));
+      const root = await testTempDir('tar-preparation-');
       try {
         await mkdir(path.join(root, 'scripts'));
         await copyFile(

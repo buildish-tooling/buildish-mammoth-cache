@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdir, writeFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { cacheMetadataDirectory } from '../../../src/cache/metadata-paths';
 import { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
@@ -32,6 +32,7 @@ import { localFixtures, localOptions, nonce } from './local-fixtures';
 import type { Failpoint } from '../../../src/cache/streaming/native/native';
 import type { Context } from '../../../src/cache/streaming/codec/schema';
 import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
+import { testTempDir } from '../../support/test-run-root';
 export async function installFixture(
   tool: 'gradle' | 'maven' = 'gradle',
   configuration: {
@@ -51,7 +52,7 @@ export async function installFixture(
     fail?: Failpoint;
   } = {},
 ) {
-  const root = configuration.root ?? (await mkdtemp(path.resolve('build/native-install-'))),
+  const root = configuration.root ?? (await testTempDir('native-install-')),
     hard = ['.mammoth/**', '**/*.lock', ...(configuration.excluded ?? [])];
   const model =
     configuration.model ??

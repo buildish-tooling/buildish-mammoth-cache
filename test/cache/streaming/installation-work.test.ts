@@ -29,6 +29,7 @@ import * as workerIncoming from '../../../src/cache/streaming/worker/worker-inco
 import { postStreamingWorker } from '../../../src/cache/streaming/worker-post';
 import { postStreamingBase } from '../../../src/cache/streaming/base-post';
 import type { NativeWork } from '../../../src/cache/streaming/native/native';
+import { testRunPath } from '../../support/test-run-root';
 afterEach(async () => {
   vi.restoreAllMocks();
   await cleanupLifecycleFixtures();
@@ -279,7 +280,7 @@ it('counts complete 4/16-partition shared-parent worker → metadata base → re
   expect(ledger[1].total.nativeWalks - ledger[0].total.nativeWalks).toBe(24); // Final selected worker discovery and later immutable restore each visit P roots once.
   expect(ledger[1].total.scratchReadBytes).toBeLessThan(ledger[0].total.scratchReadBytes * 6);
   await writeFile(
-    'build/lifecycle-ls4-complete-counts.json',
+    testRunPath('lifecycle-ls4-complete-counts.json'),
     JSON.stringify(ledger, null, 2) + '\n',
   );
 }, 120000);

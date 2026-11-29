@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { mkdtemp, mkdir, writeFile, readFile, rename, rm, symlink, lstat } from 'node:fs/promises';
+import { mkdir, writeFile, readFile, rename, rm, symlink, lstat } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 import { cacheMetadataDirectory, isCacheMetadataPath } from '../../../../src/cache/metadata-paths';
@@ -30,6 +30,7 @@ import {
 import { rawSha, type Value } from '../../../../src/cache/streaming/codec/encoding';
 import { localFixtures } from '../local-fixtures';
 import { WorkingBudget } from '../../../../src/cache/streaming/codec/working-budget';
+import { testTempDir } from '../../../support/test-run-root';
 const roots: string[] = [];
 afterEach(async () => {
   for (const root of roots.splice(0)) {
@@ -37,7 +38,7 @@ afterEach(async () => {
   }
 });
 async function fixture(fail?: Failpoint) {
-  const directory = await mkdtemp(path.resolve('build/owned-store-'));
+  const directory = await testTempDir('owned-store-');
   const root = path.join(directory, 'home');
   roots.push(directory);
   await mkdir(root);

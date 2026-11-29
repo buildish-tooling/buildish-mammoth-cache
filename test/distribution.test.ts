@@ -23,6 +23,7 @@ import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { validateDistribution } from '../scripts/validate-distribution.mjs';
+import { testTempDir } from './support/test-run-root';
 
 const execFileAsync = promisify(execFile);
 const temporaryDirectories: string[] = [];
@@ -187,9 +188,7 @@ describe('isolated distribution smoke test', () => {
     'rejects project-local temporary directories (symlink: %s)',
     async (useSymlink) => {
       const root = await createDistribution();
-      const buildRoot = path.resolve('build');
-      await mkdir(buildRoot, { recursive: true });
-      const localTemp = await mkdtemp(path.join(buildRoot, 'distribution-temp-test-'));
+      const localTemp = await testTempDir('distribution-temp-test-');
       temporaryDirectories.push(localTemp);
       let selectedTemp = localTemp;
       if (useSymlink) {

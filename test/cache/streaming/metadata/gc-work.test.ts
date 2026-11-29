@@ -25,6 +25,7 @@ import {
 import { resolveModel } from '../../../../src/cache/streaming/codec/model';
 import { recordEncodingWork } from '../../../../src/cache/streaming/codec/encoding';
 import { MetadataPublicationSource } from '../../../../src/cache/streaming/metadata/metadata-publication-source';
+import { testRunPath } from '../../../support/test-run-root';
 
 // Count the actual APIs, including custom walks which do not increment nativeListings.
 vi.mock('node:fs/promises', async (importOriginal) => {
@@ -205,5 +206,8 @@ it('never re-admits unrelated retained trees after fixed shared-parent deletions
       results[0].afterDeletion.work.scratchReadCalls,
     );
   }
-  await writeFile('build/gc-scoped-work-counts.json', JSON.stringify(results, null, 2) + '\n');
+  await writeFile(
+    testRunPath('gc-scoped-work-counts.json'),
+    JSON.stringify(results, null, 2) + '\n',
+  );
 });

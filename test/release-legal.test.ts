@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -29,6 +29,7 @@ import {
   renderLicenseSection,
   renderNoticeSection,
 } from '../scripts/release-legal.mjs';
+import { testTempDir } from './support/test-run-root';
 
 describe('release-legal helpers', () => {
   it('normalizes git and github repository URLs', () => {
@@ -98,8 +99,7 @@ describe('release-legal helpers', () => {
   });
 
   it('keeps legal sections stable across version bumps while preserving legal changes', async () => {
-    await mkdir('build', { recursive: true });
-    const packageRoot = await mkdtemp(path.join('build', 'release-legal-test-'));
+    const packageRoot = await testTempDir('release-legal-test-');
     const metadata = {
       name: '@example/package',
       license: 'MIT',

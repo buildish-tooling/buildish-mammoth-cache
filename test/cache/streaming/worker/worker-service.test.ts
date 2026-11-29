@@ -14,17 +14,7 @@
  * limitations under the License.
  */
 
-import {
-  mkdtemp,
-  writeFile,
-  readFile,
-  mkdir,
-  rm,
-  readdir,
-  link,
-  utimes,
-  chmod,
-} from 'node:fs/promises';
+import { writeFile, readFile, mkdir, rm, readdir, link, utimes, chmod } from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -61,6 +51,7 @@ import {
   cleanupSourceFixtures,
 } from '../worker-source-fixtures';
 import { WorkingBudget } from '../../../../src/cache/streaming/codec/working-budget';
+import { testTempDir } from '../../../support/test-run-root';
 const roots: string[] = [],
   downloads: DownloadedWorkerArchive[] = [],
   merges: Awaited<ReturnType<typeof mergeWorkerArchives>>[] = [];
@@ -137,7 +128,7 @@ async function fixture() {
   return { ...f, view, b, archive };
 }
 async function parent(f: { store: OwnedStore }) {
-  const root = await mkdtemp(path.resolve('build/worker-service-parent-'));
+  const root = await testTempDir('worker-service-parent-');
   roots.push(root);
   const context = [...f.store.codec.options.context] as typeof f.store.codec.options.context;
   context[4] = 'parent';

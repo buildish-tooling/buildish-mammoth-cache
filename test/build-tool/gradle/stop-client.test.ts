@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-import { mkdir, mkdtemp, writeFile, readFile, rm, chmod } from 'node:fs/promises';
-import path from 'node:path';
+import { mkdir, writeFile, readFile, rm, chmod } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { stopGradleInstallation } from '../../../src/build-tool/gradle/stop-client';
+import { testTempDir } from '../../support/test-run-root';
 const cleanup: (() => unknown)[] = [];
 afterEach(async () => {
   vi.unstubAllEnvs();
@@ -28,7 +28,7 @@ afterEach(async () => {
   }
 });
 async function fixture(hang: boolean | 'tree' = false) {
-  const root = await mkdtemp(path.resolve('build/stop-client-'));
+  const root = await testTempDir('stop-client-');
   cleanup.push(() => rm(root, { recursive: true, force: true }));
   const home = root + '/Gradle home & percent%',
     script = root + '/client.cjs',

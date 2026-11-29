@@ -15,13 +15,14 @@
  */
 
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { entrypointBundles, entrypointJob } from '../support/streaming-entrypoint';
 import { inspectGradleDaemons } from '../../src/build-tool/gradle/process-inspection';
 import { cacheMetadataDirectory } from '../../src/cache/metadata-paths';
+import { testTempDir } from '../support/test-run-root';
 const gradle = process.env.MAMMOTH_TEST_ENTRYPOINT_GRADLE_HOME,
   maven = process.env.MAMMOTH_TEST_ENTRYPOINT_MAVEN_HOME,
   required = process.env.MAMMOTH_REQUIRE_ENTRYPOINT_NATIVE === '1',
@@ -34,12 +35,12 @@ beforeAll(async () => {
   if (!configured) {
     return;
   }
-  root = await mkdtemp(path.resolve('build/entrypoint-native-'));
+  root = await testTempDir('entrypoint-native-');
   // Only the remote SDK services are doubled. Native evidence and wrapper verification are real.
   await entrypointBundles(root, true);
 }, 30000);
 afterAll(async () => {
-  // Opt-in native evidence stays under build/ for inspection without another tool build.
+  // Opt-in native evidence stays in a kept run root (failure or KEEP_TEST_RUN) for inspection.
   if (root) {
     process.stdout.write('V7_NATIVE_EVIDENCE_ROOT ' + root + '\n');
   }

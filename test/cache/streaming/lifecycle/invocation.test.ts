@@ -15,7 +15,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
+import { rm, writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -37,10 +37,11 @@ import {
   executeFixtureGc,
 } from '../observation-fixtures';
 import { installFixture } from '../install-fixture';
+import { testTempDir } from '../../../support/test-run-root';
 const cleanup: (() => unknown)[] = [];
 let directory: string, bundle: string;
 beforeAll(async () => {
-  directory = await mkdtemp(path.resolve('build/invocation-process-'));
+  directory = await testTempDir('invocation-process-');
   bundle = path.join(directory, 'fixture.mjs');
   const result = await build({
     entryPoints: [fileURLToPath(new URL('./invocation-process-fixture.ts', import.meta.url))],

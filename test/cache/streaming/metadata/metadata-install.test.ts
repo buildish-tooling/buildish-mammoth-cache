@@ -29,6 +29,7 @@ import { executeInstall } from '../../../../src/cache/streaming/install/install-
 import { InstallAdmission } from '../../../../src/cache/streaming/install/install-admission';
 import type { nativeWork } from '../../../../src/cache/streaming/native/native';
 import { recordEncodingWork, type Value } from '../../../../src/cache/streaming/codec/encoding';
+import { testRunPath } from '../../../support/test-run-root';
 const h = 'a'.repeat(64);
 const fixtures: Awaited<ReturnType<typeof installFixture>>[] = [];
 const contexts: MetadataInstallContext[] = [];
@@ -390,7 +391,7 @@ it('counts complete four-partition/shared-coordinate discovery, install and clea
     expect(result[1].codec[key]).toBeLessThan(result[0].codec[key] * 5);
   }
   await writeFile(
-    'build/ls2b-current-metadata-install-counts.json',
+    testRunPath('ls2b-current-metadata-install-counts.json'),
     JSON.stringify(result, null, 2) + '\n',
   );
 }, 20000);

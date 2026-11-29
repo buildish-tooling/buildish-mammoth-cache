@@ -15,17 +15,17 @@
  */
 
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import path from 'node:path';
+import { readFile, rm } from 'node:fs/promises';
 import { entrypointBundles, entrypointJob } from '../support/streaming-entrypoint';
 import { STREAMING_INVOCATION_STATE } from '../../src/phases/streaming/state';
 import {
   JOB_SINGLE_RUN_OWNER_TOKEN_STATE,
   JOB_SINGLE_RUN_DUPLICATE_STATE,
 } from '../../src/guard/job-single-run';
+import { testTempDir } from '../support/test-run-root';
 let root: string;
 beforeAll(async () => {
-  root = await mkdtemp(path.resolve('build/entrypoints-'));
+  root = await testTempDir('entrypoints-');
   await entrypointBundles(root);
 }, 30000);
 afterAll(async () => {

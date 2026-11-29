@@ -15,7 +15,7 @@
  */
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { cp, mkdir, mkdtemp, readFile, readdir, rm, utimes, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import { linuxOverlayMount } from '../../src/cache/streaming/overlay/overlay-mount';
 import { postStreamingBase } from '../../src/cache/streaming/base-post';
@@ -27,6 +27,7 @@ import { streamingIntegrationJob } from '../support/streaming-integration';
 import { nativeCacheBackend, cleanupBaseFixtures } from '../cache/streaming/native-cache-fixture';
 import { memoryArtifacts } from '../cache/streaming/memory-artifact-fixture';
 import { WorkingBudget } from '../../src/cache/streaming/codec/working-budget';
+import { testTempDir } from '../support/test-run-root';
 
 const exec = promisify(execFile);
 let root: string, classpath: string;
@@ -36,8 +37,7 @@ const artifact = 'repository/test/example/1.0/example-1.0.jar';
 const marker = 'repository/test/example/1.0/_remote.repositories';
 
 beforeAll(async () => {
-  await mkdir('build', { recursive: true });
-  root = await mkdtemp(path.resolve('build/integration-maven-semantics-'));
+  root = await testTempDir('integration-maven-semantics-');
   cache = await nativeCacheBackend();
   const version = (
     await exec('mvn', ['--version'], { env: { ...process.env, MAVEN_ARGS: '', MAVEN_OPTS: '' } })

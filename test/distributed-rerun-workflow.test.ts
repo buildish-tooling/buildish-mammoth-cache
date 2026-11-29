@@ -15,10 +15,11 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, it } from 'vitest';
 import { parse } from 'yaml';
+import { testTempDir } from './support/test-run-root';
 
 it.each(['gradle', 'maven'])(
   '%s distributed fixtures keep one cache family across attempts',
@@ -226,7 +227,7 @@ it('inspects transported Groovy workspaces before any fixture build can repair t
 it.skipIf(process.platform === 'win32')(
   'accepts native Maven Central origin keys and rejects a different URL',
   async () => {
-    const root = await mkdtemp(path.resolve('build/maven-marker-fixture-'));
+    const root = await testTempDir('maven-marker-fixture-');
     const env = { ...process.env, MAVEN_USER_HOME: root };
     const run = (...args: string[]) =>
       spawnSync(process.execPath, ['.github/scripts/it-cache-fixture.mjs', ...args], {
@@ -264,7 +265,7 @@ it.skipIf(process.platform === 'win32')(
 );
 
 it('stages identical Gradle source bytes despite checkout line endings', async () => {
-  const root = await mkdtemp(path.resolve('build/fixture-line-endings-'));
+  const root = await testTempDir('fixture-line-endings-');
   try {
     const source = path.join(root, 'source');
     await mkdir(source);

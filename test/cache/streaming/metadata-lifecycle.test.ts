@@ -20,17 +20,7 @@
 // - snapshot/activity owner retirement, cancellation and failure retention;
 // - GC survivors, purge outcomes and activity classification.
 import path from 'node:path';
-import {
-  chmod,
-  cp,
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  rm,
-  utimes,
-  writeFile,
-} from 'node:fs/promises';
+import { chmod, cp, mkdir, readdir, readFile, rm, utimes, writeFile } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import { mavenLifecycle } from '../../../src/build-tool/maven/lifecycle';
 import { resolveModel } from '../../../src/cache/streaming/codec/model';
@@ -53,6 +43,7 @@ import { registrationDirectory } from '../../../src/build-tool/gradle/registrati
 import { gradleResolver } from './quiescence-fixture';
 import type { Context } from '../../../src/cache/streaming/codec/schema';
 import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
+import { testTempDir } from '../../support/test-run-root';
 const roots: string[] = [];
 const gradleLifecycle = gradleResolver({
   inspect: async () => ({ remaining: false, uncertain: false }),
@@ -64,7 +55,7 @@ afterEach(async () => {
   }
 });
 async function directory(label: string) {
-  const root = await mkdtemp(path.resolve('build/ls4-' + label + '-'));
+  const root = await testTempDir('ls4-' + label + '-');
   roots.push(root);
   return root;
 }

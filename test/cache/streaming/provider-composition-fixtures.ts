@@ -15,7 +15,7 @@
  */
 
 import { gradleResolver } from './quiescence-fixture';
-import { mkdtemp, rm, mkdir, writeFile, readFile, utimes } from 'node:fs/promises';
+import { rm, mkdir, writeFile, readFile, utimes } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, expect, vi } from 'vitest';
 import {
@@ -47,6 +47,7 @@ import { nativeCacheBackend, cleanupBaseFixtures } from './base-fixtures';
 import { memoryArtifacts } from './memory-artifact-fixture';
 import type { BuildToolAdapter } from '../../../src/build-tool/types';
 import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
+import { testTempDir } from '../../support/test-run-root';
 
 // Shared fixtures for the provider-composition-*.test.ts files. Importing this module
 // registers their cleanup hook.
@@ -66,7 +67,7 @@ export async function fixture(
   tool: 'maven' | 'gradle' = 'maven',
   inputs: Record<string, string> = {},
 ) {
-  const root = await mkdtemp(path.resolve('build/streaming-provider-'));
+  const root = await testTempDir('streaming-provider-');
   roots.push(root);
   const home = path.join(root, 'cache'),
     temp = path.join(root, 'temp');

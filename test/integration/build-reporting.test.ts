@@ -16,7 +16,7 @@
 
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { chmod, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { test } from 'vitest';
@@ -24,6 +24,7 @@ import { gradleExecutable } from '../support/gradle-executable';
 
 import { loadGradleBuildReport } from '../../src/build-tool/gradle/build-results';
 import { streamingIntegrationJob } from '../support/streaming-integration';
+import { testTempDir } from '../support/test-run-root';
 
 const RUN_ID = '92002';
 const RUN_ATTEMPT = '1';
@@ -45,10 +46,7 @@ async function main(): Promise<void> {
     'integration',
     'gradle-project',
   );
-  const buildRoot = path.join(repoRoot, 'build');
-  await mkdir(buildRoot, { recursive: true });
-
-  const stagedRoot = await mkdtemp(path.join(buildRoot, 'integration-build-reporting-'));
+  const stagedRoot = await testTempDir('integration-build-reporting-');
   let keepStagedRoot = process.env.BUILDISH_MAMMOTH_CACHE_KEEP_LOCAL_IT === '1';
   const summaryPath = path.join(stagedRoot, SUMMARY_FILE_NAME);
 

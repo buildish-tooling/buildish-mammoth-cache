@@ -14,13 +14,13 @@
  * limitations under the License.
  */
 
-import { mkdtemp, writeFile, rm, rename, type FileHandle } from 'node:fs/promises';
+import { writeFile, rm, rename, type FileHandle } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { setImmediate } from 'node:timers/promises';
-import path from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 import { NativeRoot } from '../../../../src/cache/streaming/native/native';
 import { abortableValues } from '../../../../src/cache/streaming/native/abort';
+import { testTempDir } from '../../../support/test-run-root';
 
 const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => {
@@ -30,7 +30,7 @@ afterEach(async () => {
   }
 });
 async function fixture() {
-  const directory = await mkdtemp(path.resolve('build/native-read-'));
+  const directory = await testTempDir('native-read-');
   cleanup.push(() => rm(directory, { recursive: true, force: true }));
   const root = await NativeRoot.bind(directory),
     body = Buffer.alloc(2 * 65536 + 13);

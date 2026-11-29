@@ -18,11 +18,12 @@ import { afterEach, test, expect } from 'vitest';
 import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdir, mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
+import { writeFile, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import * as glob from '@actions/glob';
 import { streamingIntegrationJob } from '../support/streaming-integration';
 import { nativeCacheBackend, cleanupBaseFixtures } from '../cache/streaming/native-cache-fixture';
+import { testTempDir } from '../support/test-run-root';
 
 afterEach(cleanupBaseFixtures);
 
@@ -31,8 +32,7 @@ const executable = process.env.BUILDISH_TEST_GRADLE_EXECUTABLE;
 test.skipIf(!executable)(
   'retained real Gradle metadata safely re-resolves an evicted artifact',
   async () => {
-    await mkdir('build', { recursive: true });
-    const root = await mkdtemp(path.resolve('build/gradle-metadata-eviction-'));
+    const root = await testTempDir('gradle-metadata-eviction-');
     const artifact = Buffer.from('known local dependency artifact bytes');
     let artifactRequests = 0;
     const server = createServer((request, response) => {

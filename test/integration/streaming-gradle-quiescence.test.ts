@@ -17,16 +17,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
-import {
-  mkdir,
-  mkdtemp,
-  writeFile,
-  readFile,
-  readdir,
-  rm,
-  realpath,
-  rename,
-} from 'node:fs/promises';
+import { mkdir, writeFile, readFile, readdir, rm, realpath, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, it } from 'vitest';
 import { composedFixture } from '../cache/streaming/composed-fixture';
@@ -44,6 +35,7 @@ import { inspectGradleDaemons } from '../../src/build-tool/gradle/process-inspec
 import { stopGradleInstallation } from '../../src/build-tool/gradle/stop-client';
 import { sameNative } from '../../src/cache/streaming/native/native';
 import { H, decodeRecord } from '../../src/cache/streaming/codec/encoding';
+import { testTempDir } from '../support/test-run-root';
 const exec = promisify(execFile);
 const configured = process.env.MAMMOTH_TEST_GRADLE_HOMES && process.env.MAMMOTH_TEST_JAVA_HOME;
 const required = process.env.MAMMOTH_REQUIRE_NATIVE_QUIESCENCE === '1';
@@ -64,7 +56,7 @@ it.skipIf(!configured)(
     const homes: string[] = JSON.parse(process.env.MAMMOTH_TEST_GRADLE_HOMES!),
       java = await realpath(process.env.MAMMOTH_TEST_JAVA_HOME!);
     expect(homes).toHaveLength(2);
-    const root = await mkdtemp(path.resolve('build/streaming-gradle-')),
+    const root = await testTempDir('streaming-gradle-'),
       guh = root + (process.platform === 'win32' ? '/cache é' : '/cache é\tcontrol'),
       project = root + '/project',
       helper = root + '/invoke.cjs';

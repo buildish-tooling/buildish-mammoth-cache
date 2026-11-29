@@ -26,6 +26,7 @@ import { InstallParentPhase } from '../../../../src/cache/streaming/install/inst
 import { GcProgram } from '../../../../src/cache/streaming/observation/gc-program';
 import { InstallScratch } from '../../../../src/cache/streaming/install/install-scratch';
 import { observationFixture } from '../observation-fixtures';
+import { testRunPath } from '../../../support/test-run-root';
 const fixtures: Awaited<ReturnType<typeof observationFixture>>[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -298,7 +299,7 @@ it('counts original capture, actual selected GC and cleanup across shared-parent
   for (const key of Object.keys(results[0].encoding)) {
     expect(results[1].encoding[key]).toBeLessThan(results[0].encoding[key] * 4.5);
   }
-  await writeFile('build/ls2-gc-counts.json', JSON.stringify(results, null, 2) + '\n');
+  await writeFile(testRunPath('ls2-gc-counts.json'), JSON.stringify(results, null, 2) + '\n');
 });
 
 it.each([4, 16])(

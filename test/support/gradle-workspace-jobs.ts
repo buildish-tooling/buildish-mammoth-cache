@@ -15,7 +15,7 @@
  */
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { access, cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { access, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import type { ResolvedModel } from '../../src/cache/streaming/codec/model';
@@ -23,6 +23,7 @@ import { nativeCacheBackend } from '../cache/streaming/native-cache-fixture';
 import { memoryArtifacts } from '../cache/streaming/memory-artifact-fixture';
 import { streamingIntegrationJob } from './streaming-integration';
 import { captureStreamingWorkspaceEvidence } from './gradle-workspace-evidence';
+import { testTempDir } from './test-run-root';
 
 export const transformProjects = [
   'transform-cacheable',
@@ -46,8 +47,7 @@ export async function mixedWorkspaceJobs() {
   for (const home of [java21, java25]) {
     await access(path.join(home, 'bin/javac'));
   }
-  await mkdir('build', { recursive: true });
-  const root = await mkdtemp(path.resolve('build/gradle-mixed-workspaces-'));
+  const root = await testTempDir('gradle-mixed-workspaces-');
   const backend = await nativeCacheBackend();
   const artifacts = memoryArtifacts();
   const invocations: string[] = [];

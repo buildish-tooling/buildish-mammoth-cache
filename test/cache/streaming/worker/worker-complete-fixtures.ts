@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { Writable } from 'node:stream';
 import { OwnedStore } from '../../../../src/cache/streaming/store/owned-store';
@@ -35,6 +35,7 @@ import type { WorkerMergeInput } from '../../../../src/cache/streaming/worker/wo
 import type { WorkerWriter } from '../../../../src/cache/streaming/worker/worker-codec';
 import { WorkingBudget } from '../../../../src/cache/streaming/codec/working-budget';
 import { compareName, parentPath, baseName } from '../../../../src/cache/streaming/codec/paths';
+import { testTempDir } from '../../../support/test-run-root';
 const roots: string[] = [];
 export async function cleanupCompleteFixtures() {
   for (const root of roots.splice(0)) {
@@ -46,7 +47,7 @@ export async function completeFixture(
   policy: 'default' | 'choose-worker-entry' | 'choose-worker-directory' = 'default',
   snapshots = false,
 ) {
-  const directory = await mkdtemp(path.resolve('build/worker-complete-'));
+  const directory = await testTempDir('worker-complete-');
   const root = path.join(directory, 'home');
   roots.push(directory);
   await mkdir(root);

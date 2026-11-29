@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
 import { LocalCodec } from '../../../src/cache/streaming/store/local-schema';
@@ -26,6 +26,7 @@ import {
 import { localOptions, nonce } from './local-fixtures';
 import { cleanupBaseFixtures as cleanupSdk } from './native-cache-fixture';
 import { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
+import { testTempDir } from '../../support/test-run-root';
 export { nativeCacheBackend } from './native-cache-fixture';
 const roots: string[] = [];
 export async function cleanupBaseFixtures() {
@@ -35,7 +36,7 @@ export async function cleanupBaseFixtures() {
   }
 }
 export async function baseFixture(model?: ResolvedModel) {
-  const directory = await mkdtemp(path.resolve('build/native-base-'));
+  const directory = await testTempDir('native-base-');
   const root = path.join(directory, 'home');
   roots.push(directory);
   await mkdir(root);
