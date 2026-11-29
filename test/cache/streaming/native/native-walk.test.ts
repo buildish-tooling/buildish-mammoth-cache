@@ -153,9 +153,10 @@ it('releases active frame charges on budget failure, cancellation and early retu
   ).rejects.toThrow('cancelled walk');
   expect(f.budget.retained).toBe(0);
 });
-it('rejects changed files and directory membership before traversal acceptance', async () => {
+it('rejects changed directory membership but does not re-check files', async () => {
   const f = await fixture();
   await writeFile(path.join(f.directory, 'file'), 'body');
+  // Threat model §5b: nothing else writes the roots during a step, so files get one lstat.
   await expect(
     (async () => {
       for await (const event of walkNative(f.root, '', { budget: f.budget })) {
@@ -164,7 +165,7 @@ it('rejects changed files and directory membership before traversal acceptance',
         }
       }
     })(),
-  ).rejects.toThrow('file changed');
+  ).resolves.toBeUndefined();
   await expect(
     (async () => {
       for await (const event of walkNative(f.root, '', { budget: f.budget })) {
@@ -256,7 +257,8 @@ it('does aggregate linear filesystem work across shared ancestors and retains on
     expect(files).toBe(width * 4);
     expect(work.listings).toBe(width + 2);
     expect(work.entries).toBe(1 + width * 5);
-    expect(work.stats).toBe(3 * (width + 2) + 2 * width * 4);
+    // One lstat per file, two per listed directory (open and close).
+    expect(work.stats).toBe(2 * (width + 2) + width * 4);
     expect(f.root.work.stats).toBe(work.stats + 4); // managed and sibling binding plus root guards
     expect(f.budget.retained).toBe(0);
     peaks.push(work.peakNames);
@@ -276,7 +278,7 @@ it('does not open pruned subtrees or charge them recursively', async () => {
   ).toEqual(['directory-open:', 'directory-close:']);
   expect(work.listings).toBe(1);
   expect(work.entries).toBe(1);
-  expect(work.stats).toBe(3);
+  expect(work.stats).toBe(2);
 });
 
 it('uses the reserved metadata policy for live roots and rejects metadata in staging', async () => {

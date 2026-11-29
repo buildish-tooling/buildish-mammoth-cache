@@ -17,10 +17,11 @@
 /**
  * Depth-first walk of a native tree that emits `directory-open`, `file` and
  * `directory-close` events. Each directory is listed completely and closed before descending,
- * files come before subdirectories, names are ordered by `compareName`, and every directory
- * is re-checked after its children so concurrent changes fail the walk. Listings are bounded
- * by `maxDirectoryEntries` and retained names are charged to the working budget. No global
- * file index is kept.
+ * files come before subdirectories and names are ordered by `compareName`. Files are
+ * observed with one `lstat`; listed directories are observed again after their children,
+ * which reports the atime of the walk's own listing and fails on membership changes. Files
+ * are not re-checked (threat model §5b). Listings are bounded by `maxDirectoryEntries` and
+ * retained names are charged to the working budget. No global file index is kept.
  *
  * Optional hooks prune subtrees, report protected children, treat trusted directories as
  * intact without listing them, substitute OverlayFS listings and, during capture, delete
@@ -86,8 +87,6 @@ export interface WalkOptions {
   readonly metadata?: 'exclude' | 'reject';
   /** Trusted base sources may retain an intact directory without visiting its children. */
   readonly intactDirectory?: (path: string) => 'intact' | 'workspace' | undefined;
-  /** Within trusted intact roots, only the summary uses these file observations. */
-  readonly summaryOnlyFile?: (path: string) => boolean;
   /** Prune only when the complete subtree is outside the requested projection. */
   readonly prune?: (path: string) => boolean;
   /** Synchronous protected-child inventory. Returning prune never follows that object. */
@@ -273,9 +272,6 @@ export async function* walkNative(
       if (before[2] === 'file') {
         filePathSchema.parse(path);
         yield { tag: 'file', path, nativePath, identity: before, links: String(raw.nlink) };
-        if (!options.summaryOnlyFile?.(path) && !sameNative(before, await stat(nativePath), true)) {
-          throw new Error('Native file changed during traversal.');
-        }
         return;
       }
       const activityTimes = options.purge ? ([before[8], before[9]] as const) : undefined;
@@ -300,7 +296,8 @@ export async function* walkNative(
             }
           }
         }
-        const after = await stat(nativePath);
+        // Unlisted directories keep their atime; a workspace listing refreshes it.
+        const after = intact === 'workspace' ? await stat(nativePath) : before;
         if (!sameNative(before, after, true)) {
           throw new Error('Native directory changed during traversal.');
         }
@@ -392,9 +389,6 @@ export async function* walkNative(
           const name = Buffer.from(entryName).toString('utf8');
           names.add(name);
           children.push({ name, directory: isDirectory, regular, pruned });
-        }
-        if (!sameNative(before, await stat(nativePath), true)) {
-          throw new Error('Native directory changed while listing.');
         }
         names.clear();
         children.sort(

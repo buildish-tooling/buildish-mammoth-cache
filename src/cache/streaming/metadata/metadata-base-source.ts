@@ -234,7 +234,6 @@ export class DiscoveredMetadataBase {
                 : 'intact';
             }
           : undefined,
-        summaryOnlyFile: trusted ? () => !!intact : undefined,
       })) {
         if (event.tag === 'protected-child') {
           throw new Error('Protected metadata base child.');
