@@ -30,6 +30,7 @@ import {
 } from '../../../src/build-tool/gradle/process-inspection';
 import { ExclusiveWindow } from '../../../src/cache/streaming/lifecycle/quiescence';
 import { quiescenceFixture, gradleResolver } from '../../cache/streaming/quiescence-fixture';
+import { testDebugLine } from '../../support/test-run-root';
 const cleanup: (() => Promise<void>)[] = [];
 vi.mock('node:child_process', async (original) => {
   const actual = await original<typeof ChildProcess>();
@@ -337,7 +338,7 @@ it.skipIf(process.platform === 'win32')(
     expect(spawn).toHaveBeenCalledTimes(4);
     expect(costs[0]).toEqual(costs[1]);
     expect(costs[2]).toEqual(costs[3]);
-    process.stdout.write('V6_DARWIN_COST ' + JSON.stringify(costs) + '\n');
+    testDebugLine('V6_DARWIN_COST ' + JSON.stringify(costs));
   },
   30000,
 );

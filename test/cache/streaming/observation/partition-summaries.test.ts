@@ -28,6 +28,7 @@ import { MetadataPublicationSource } from '../../../../src/cache/streaming/metad
 import { publishMetadataBase } from '../../../../src/cache/streaming/metadata/metadata-publication';
 import { observationFixture } from '../observation-fixtures';
 import { WorkingBudget } from '../../../../src/cache/streaming/codec/working-budget';
+import { testDebugLine } from '../../../support/test-run-root';
 const counts = vi.hoisted(() => ({ listings: 0, stats: 0 }));
 vi.mock('node:fs/promises', async (original) => {
   const actual = await original<typeof Fs>();
@@ -471,9 +472,7 @@ it.each([
     expect(results[0].native.indexBuilds).toBeGreaterThan(0);
     expect(results[0].streams + results[0].batches).toBeGreaterThan(0);
     expect(results).toEqual([results[0], results[0], results[0]]);
-    process.stdout.write(
-      'FINALIZATION_REPORT_COST ' + JSON.stringify({ units, width, ...results[0] }) + '\n',
-    );
+    testDebugLine('FINALIZATION_REPORT_COST ' + JSON.stringify({ units, width, ...results[0] }));
   },
   30000,
 );

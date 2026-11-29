@@ -22,6 +22,7 @@ import { executeInstall } from '../../../../src/cache/streaming/install/install-
 import * as current from '../../../../src/cache/streaming/install/install-current';
 import type { Value } from '../../../../src/cache/streaming/codec/encoding';
 import { prepareStreaming } from '../../../../src/cache/streaming/prepare';
+import { testDebugLine } from '../../../support/test-run-root';
 const fixtures: Awaited<ReturnType<typeof installFixture>>[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -170,7 +171,7 @@ it('uses the existing shared current inventory with linear work at widths4/16', 
   }
   expect(totals[1].stats).toBeLessThan(totals[0].stats * 5);
   expect(totals[1].renames).toBeLessThan(totals[0].renames * 5);
-  process.stdout.write('V5_RESTORE_PRUNE_COST ' + JSON.stringify(totals) + '\n');
+  testDebugLine('V5_RESTORE_PRUNE_COST ' + JSON.stringify(totals));
 });
 
 it('prunes stale managed children under an explicitly present empty incoming directory', async () => {

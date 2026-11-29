@@ -21,7 +21,7 @@ import path from 'node:path';
 import { lineageId } from '../../src/cache/streaming/codec/model';
 import { lineagePrefix } from '../../src/cache/streaming/codec/native-records';
 import { entrypointBundles, entrypointJob } from '../support/streaming-entrypoint';
-import { testTempDir } from '../support/test-run-root';
+import { testDebugLine, testTempDir } from '../support/test-run-root';
 let root: string;
 beforeAll(async () => {
   root = await testTempDir('entry-scenarios-');
@@ -311,7 +311,7 @@ it('counts real delegated metadata work across shared directories without multip
   }
   expect(costs[1].stats).toBeLessThan(costs[0].stats * 4);
   expect(costs[1].opens).toBeLessThan(costs[0].opens * 4);
-  process.stdout.write('V7_DELEGATE_COST ' + JSON.stringify(costs) + '\n');
+  testDebugLine('V7_DELEGATE_COST ' + JSON.stringify(costs));
 }, 30000);
 
 it.each(['maven', 'gradle'] as const)(

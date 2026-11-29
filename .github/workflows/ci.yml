@@ -256,14 +256,14 @@ jobs:
           test -x "$gradle_executable"
           echo "BUILDISH_TEST_GRADLE_EXECUTABLE=$gradle_executable" >> "$GITHUB_ENV"
 
-      # Restore after make build: npm ci removes node_modules, including Vite's cache.
+      # Vite's cache lives in build/vite-cache (vitest.config.ts), outside node_modules.
       - name: Restore Vitest integration timing history
         id: vitest-timings
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: node_modules/.vite/vitest/**/results.json
-          key: vitest-integration-v1-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: vitest-integration-v1-
+          path: build/vite-cache/vitest/**/results.json
+          key: vitest-integration-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: vitest-integration-v2-
 
       - name: Require installed tools and run local integration tests
         run: |
@@ -280,7 +280,7 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: node_modules/.vite/vitest/**/results.json
+          path: build/vite-cache/vitest/**/results.json
           key: ${{ steps.vitest-timings.outputs.cache-primary-key }}
 
   native-process-integration-tests:

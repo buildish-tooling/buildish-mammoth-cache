@@ -113,6 +113,11 @@ class ArchiveConsumerTest(unittest.TestCase):
                 if fail_smoke:
                     raise subprocess.CalledProcessError(17, command)
                 return subprocess.CompletedProcess(command, 0)
+            # Keep child output (packaging progress, expected failure traces)
+            # off the console; a CalledProcessError still carries it.
+            if not kwargs.get("capture_output"):
+                kwargs.setdefault("stdout", subprocess.PIPE)
+                kwargs.setdefault("stderr", subprocess.PIPE)
             return run(command, **kwargs)
 
         with patch.object(consumer.subprocess, "run", side_effect=intercept):

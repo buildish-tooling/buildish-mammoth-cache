@@ -16,7 +16,7 @@
 
 import { mkdtemp } from 'node:fs/promises';
 import path from 'node:path';
-import { testRunRootVariable } from '../../scripts/test-run-root.mjs';
+import { testDebugVariable, testRunRootVariable } from '../../scripts/test-run-root.mjs';
 
 /** This Vitest invocation's `build/test-runs/<run>` directory (see vitest.config.ts). */
 export function testRunRoot(): string {
@@ -38,4 +38,11 @@ export function testRunPath(name: string): string {
  */
 export function testTempDir(prefix: string): Promise<string> {
   return mkdtemp(path.join(testRunRoot(), prefix));
+}
+
+/** Writes diagnostic output (e.g. operation costs) only with BUILDISH_MAMMOTH_CACHE_TEST_DEBUG=1. */
+export function testDebugLine(line: string): void {
+  if (process.env[testDebugVariable] === '1') {
+    process.stdout.write(line + '\n');
+  }
 }

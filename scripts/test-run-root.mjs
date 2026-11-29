@@ -24,6 +24,8 @@ export const testRunsRoot = path.join(root, 'build', 'test-runs');
 /** Absolute run root, set by the Vitest config and inherited by workers and child processes. */
 export const testRunRootVariable = 'BUILDISH_MAMMOTH_CACHE_TEST_RUN_ROOT';
 export const keepTestRunVariable = 'BUILDISH_MAMMOTH_CACHE_KEEP_TEST_RUN';
+/** Opt-in for full test console output: per-file reporter, passing tests' logs, toolkit debug. */
+export const testDebugVariable = 'BUILDISH_MAMMOTH_CACHE_TEST_DEBUG';
 const maxAgeMilliseconds = 2 * 24 * 60 * 60 * 1000;
 const runName = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-[0-9a-f]{6}$/;
 

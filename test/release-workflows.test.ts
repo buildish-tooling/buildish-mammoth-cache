@@ -106,7 +106,7 @@ describe('release workflow policy', () => {
       writeFileSync(path.join(directory, 'source.txt'), 'new main head\n');
       git('commit', '-am', 'new main fixture');
       const fetchedMain = git('rev-parse', 'HEAD');
-      git('checkout', '--detach', workflowRevision);
+      git('checkout', '--quiet', '--detach', workflowRevision);
       const bin = path.join(directory, 'bin');
       mkdirSync(bin);
       mkdirSync(path.join(directory, 'buildish-release-tooling'));

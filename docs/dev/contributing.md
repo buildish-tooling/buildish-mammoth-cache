@@ -200,6 +200,18 @@ root, `build/test-runs/<UTC YYYYMMDD-HHMMSS>-<random>/`. Tests create directorie
   `BUILDISH_MAMMOTH_CACHE_KEEP_TEST_RUN=1`.
 - Run roots older than two days are pruned when the next run starts; `make clean` removes all.
 
+### Console output
+
+Make targets are quiet by default. Locally Vitest prints a dot per test, in CI (`CI` set) one
+line per test, and in both only failing tests' logs; the Python `unittest` suites do the same.
+`@actions` toolkit debug lines (`::debug::`, `[command]`) and operation-cost diagnostics are
+dropped. `make <target> VERBOSE=1` restores Make directory changes, npm notices and
+install/audit summaries, Vitest's default reporter, passing tests' logs and all debug output.
+For direct Vitest runs, set `BUILDISH_MAMMOTH_CACHE_TEST_DEBUG=1`; `RUNNER_DEBUG=1` (GitHub
+debug re-runs) also keeps the toolkit debug lines.
+
+### Cache metadata guard
+
 The run fails if cache metadata (`.mammoth.<sha256>`) appears directly in `build/`. That
 happens when a test creates a cache root there instead of with `testTempDir()`: the metadata
 directory is a sibling of the cache root.

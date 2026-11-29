@@ -17,6 +17,7 @@
 export const testRunsRoot: string;
 export const testRunRootVariable: string;
 export const keepTestRunVariable: string;
+export const testDebugVariable: string;
 export function testRunName(now?: Date): string;
 export function pruneTestRuns(now?: Date, directory?: string): void;
 export function prepareTestRunRoot(now?: Date): string;

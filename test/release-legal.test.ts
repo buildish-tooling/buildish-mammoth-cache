@@ -111,7 +111,8 @@ describe('release-legal helpers', () => {
         path.join(packageRoot, 'package.json'),
         JSON.stringify({ ...metadata, version }),
       );
-      return collectPackageInfo(packageRoot);
+      // collectPackageInfo() takes a project-relative package directory.
+      return collectPackageInfo(path.relative(process.cwd(), packageRoot));
     };
     const renderSections = (info: Awaited<ReturnType<typeof collectPackageInfo>>) => [
       renderLicenseSection({ ...info, packageNames: [info.packageName] }),

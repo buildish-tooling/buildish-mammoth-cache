@@ -22,6 +22,7 @@ import { captureFixtureObservations as captureObservations } from '../observatio
 import { executeFixtureGc as executeGc } from '../observation-fixtures';
 import { MetadataPublicationSource } from '../../../../src/cache/streaming/metadata/metadata-publication-source';
 import { publishMetadataBase } from '../../../../src/cache/streaming/metadata/metadata-publication';
+import { testDebugLine } from '../../../support/test-run-root';
 const counts = vi.hoisted(() => ({ root: '', stats: 0, listings: 0, unlinks: 0 }));
 vi.mock('node:fs/promises', async (original) => {
   const actual = await original<typeof Fs>();
@@ -156,7 +157,7 @@ it.each([4, 16])(
     expect(results[2].capture.stats - results[0].capture.stats).toBe(3 * n);
     expect(results[2].capture.listings).toBe(results[0].capture.listings);
     expect(results[2].capture.unlinks).toBe(n);
-    process.stdout.write('V4D_UNIT_COST ' + JSON.stringify(results) + '\n');
+    testDebugLine('V4D_UNIT_COST ' + JSON.stringify(results));
   },
   60000,
 );

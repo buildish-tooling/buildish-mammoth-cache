@@ -25,6 +25,7 @@ import { type ObservationCaptureOptions } from '../../../../src/cache/streaming/
 import { tuple, type Value } from '../../../../src/cache/streaming/codec/encoding';
 import { PartitionSummaries } from '../../../../src/cache/streaming/observation/partition-summaries';
 import { NativeReadPhase } from '../../../../src/cache/streaming/native/native-read-phase';
+import { testDebugLine } from '../../../support/test-run-root';
 
 const counts = vi.hoisted(() => ({
   root: '',
@@ -378,7 +379,7 @@ it('adds zero native operations for nonmatches and fixed candidate-only work as 
   }
   expect(new Set(added).size).toBe(1);
   expect(added[0]).toBe(3);
-  process.stdout.write('V4D_CAPTURE_COST ' + JSON.stringify(results) + '\n');
+  testDebugLine('V4D_CAPTURE_COST ' + JSON.stringify(results));
 }, 30000);
 
 it('refuses a cross-device candidate before unlink', async () => {

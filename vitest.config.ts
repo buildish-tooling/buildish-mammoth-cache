@@ -16,7 +16,11 @@
 
 import { defineConfig } from 'vitest/config';
 import { prepareTarStream } from './scripts/prepare-tar-stream.mjs';
-import { prepareTestRunRoot, testRunRootVariable } from './scripts/test-run-root.mjs';
+import {
+  prepareTestRunRoot,
+  testDebugVariable,
+  testRunRootVariable,
+} from './scripts/test-run-root.mjs';
 
 prepareTarStream();
 
@@ -29,6 +33,25 @@ prepareTarStream();
 const testRunRoot = prepareTestRunRoot();
 const testRunEnv = { [testRunRootVariable]: testRunRoot };
 const globalSetup = ['test/support/test-run-global-setup.ts'];
+
+/**
+ * Console output: locally a dot per test, in CI one line per test, and in both only failing
+ * tests' logs; @actions toolkit debug lines are dropped (test/support/quiet-toolkit-output.ts).
+ * BUILDISH_MAMMOTH_CACHE_TEST_DEBUG=1 (`make ... VERBOSE=1`) restores Vitest's default reporter
+ * and all output. A `--reporter` on the command line still overrides the reporters here.
+ */
+const testDebug = process.env[testDebugVariable] === '1';
+const ci = !!process.env['CI'] && process.env['CI'] !== 'false';
+const reporters = testDebug
+  ? ['default']
+  : [
+      ci ? 'verbose' : 'dot',
+      ...(process.env['GITHUB_ACTIONS'] === 'true' ? ['github-actions'] : []),
+    ];
+const quiet = {
+  silent: testDebug ? false : ('passed-only' as const),
+  setupFiles: ['test/support/quiet-toolkit-output.ts'],
+};
 
 /**
  * Whether the integration test project should be included in this Vitest run.
@@ -46,7 +69,11 @@ const globalSetup = ['test/support/test-run-global-setup.ts'];
 const runIntegrationTests = process.env['INTEGRATION_TESTS'] === '1';
 
 export default defineConfig({
+  // Outside node_modules so `make check` (clean-all, npm ci) keeps the test timing history
+  // Vitest uses to schedule slow and previously failed files first; CI caches it as well.
+  cacheDir: 'build/vite-cache',
   test: {
+    reporters,
     /**
      * Two Vitest projects: `unit` (always runs) and `integration` (opt-in via INTEGRATION_TESTS=1).
      *
@@ -65,6 +92,7 @@ export default defineConfig({
           environment: 'node',
           env: testRunEnv,
           globalSetup,
+          ...quiet,
           coverage: {
             provider: 'v8',
             include: ['src/**/*.ts'],
@@ -104,6 +132,7 @@ export default defineConfig({
                 environment: 'node',
                 env: testRunEnv,
                 globalSetup,
+                ...quiet,
                 // Each integration test runs real Gradle or Maven builds and may need several
                 // minutes. 10 minutes is conservative enough to avoid false-positive timeouts
                 // on a cold Gradle/Maven cache while still catching genuine hangs.

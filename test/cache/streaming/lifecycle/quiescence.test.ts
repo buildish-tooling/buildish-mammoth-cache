@@ -44,6 +44,7 @@ import {
   linuxStartTime,
   inspectGradleDaemons,
 } from '../../../../src/build-tool/gradle/process-inspection';
+import { testDebugLine } from '../../../support/test-run-root';
 const cleanup: (() => unknown)[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -341,7 +342,7 @@ it('keeps payload growth out of process/registration work and streams sixteen in
   }
   expect(costs[0]).toEqual(costs[1]);
   expect(costs[2]).toEqual(costs[3]);
-  process.stdout.write('V5_WINDOW_COST ' + JSON.stringify(costs) + '\n');
+  testDebugLine('V5_WINDOW_COST ' + JSON.stringify(costs));
 }, 30000);
 
 it('matches independent Unicode registration/failure canonical bytes and framed filename', async () => {

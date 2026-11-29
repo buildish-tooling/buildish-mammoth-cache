@@ -26,6 +26,26 @@ ARCHIVE_OUTPUT_DIR ?= build/release-archives
 ARCHIVE_CONSUMER_NODE ?= node
 HELP_TARGETS := $(MAKEFILE_LIST)
 
+# Quiet by default. `make <target> VERBOSE=1` shows Make directory changes, npm notices and
+# install/audit summaries, and full test output (Vitest's default reporter, passing tests' logs,
+# @actions toolkit debug lines).
+# Python unit tests print dots locally and one line per test in CI (`CI` set); `-b` shows a
+# test's stdout/stderr only when it fails.
+ifeq ($(VERBOSE),1)
+export BUILDISH_MAMMOTH_CACHE_TEST_DEBUG := 1
+PYTHON_UNITTEST_FLAGS ?= -v
+else
+MAKEFLAGS += --no-print-directory
+export npm_config_loglevel ?= warn
+export npm_config_fund ?= false
+export npm_config_audit ?= false
+ifneq ($(filter-out false,$(CI)),)
+PYTHON_UNITTEST_FLAGS ?= -v -b
+else
+PYTHON_UNITTEST_FLAGS ?= -b
+endif
+endif
+
 .PHONY: archive-consumer-check archive-consumer-test build check clean clean-all distribution-check help integration-test integration-test-build-reporting integration-test-maven-repository-semantics integration-test-native-processes lint-check lint-fix rat-check rebuild release-archives release-archives-test release-launcher-test release-legal-check release-legal-incompatible-license-check release-tooling-qualification release-workflow-test sanity-check smoke-test test versioned-docs-test zizmor-check
 
 help: ## Show available Make targets.
@@ -78,23 +98,23 @@ test: build ## Run unit tests after ensuring the project is built.
 	$(MAKE) versioned-docs-test release-archives-test archive-consumer-test release-launcher-test release-workflow-test
 
 versioned-docs-test: ## Test docs maintenance in disposable Git repositories (Python 3.11+, Bash, Git).
-	$(PYTHON) -B -m unittest discover -s test -p 'versioned_docs_test.py' -v
+	$(PYTHON) -B -m unittest discover -s test -p 'versioned_docs_test.py' $(PYTHON_UNITTEST_FLAGS)
 
 release-archives-test: ## Test unsigned archive packaging against disposable Git commits (uses the existing Node dependencies).
-	$(PYTHON) -B -m unittest discover -s test -p 'release_archives_test.py' -v
+	$(PYTHON) -B -m unittest discover -s test -p 'release_archives_test.py' $(PYTHON_UNITTEST_FLAGS)
 
 archive-consumer-test: ## Test archive consumer orchestration and cleanup without running or downloading Gradle.
-	$(PYTHON) -B -m unittest discover -s test -p 'archive_consumer_test.py' -v
+	$(PYTHON) -B -m unittest discover -s test -p 'archive_consumer_test.py' $(PYTHON_UNITTEST_FLAGS)
 
 release-launcher-test: ## Test the exact installed-package launcher using disposable metadata fixtures; does not install tooling.
-	$(PYTHON) -B -m unittest discover -s test -p 'release_launcher_test.py' -v
+	$(PYTHON) -B -m unittest discover -s test -p 'release_launcher_test.py' $(PYTHON_UNITTEST_FLAGS)
 
 release-workflow-test: ## Test release transport, approval and evidence boundaries without credentials/network.
-	$(PYTHON) -B -m unittest discover -s test -p 'release_workflow_test.py' -v
+	$(PYTHON) -B -m unittest discover -s test -p 'release_workflow_test.py' $(PYTHON_UNITTEST_FLAGS)
 
 release-tooling-qualification: build ## Qualify an already installed 0.1.4 wheel with real bundles and disposable Git/state fixtures; no signing/publication.
 	@test -n "$${BUILDISH_RELEASE_TOOLING_PYTHON:-}" || { echo 'Set BUILDISH_RELEASE_TOOLING_PYTHON to an approved installed interpreter (absolute path).'; exit 1; }
-	$(PYTHON) -B -m unittest discover -s test -p 'release_tooling_qualification_test.py' -v
+	$(PYTHON) -B -m unittest discover -s test -p 'release_tooling_qualification_test.py' $(PYTHON_UNITTEST_FLAGS)
 
 archive-consumer-check: build ## Package real built bundles in disposable S/M commits and smoke-test the unpacked ZIP (can download Gradle).
 	$(PYTHON) -B scripts/archive-consumer-check.py --node "$(ARCHIVE_CONSUMER_NODE)"
