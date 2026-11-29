@@ -20,8 +20,19 @@
  */
 
 import { cacheInvocationSnapshotPrefix } from '../../metadata-paths';
-import { mkdir, open, lstat, chmod, utimes } from 'node:fs/promises';
-import { constants } from 'node:fs';
+import {
+  chmodSync,
+  closeSync,
+  constants,
+  fchmodSync,
+  fstatSync,
+  futimesSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  utimesSync,
+  writeSync,
+} from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { add, encodeRecord } from '../codec/encoding';
 import {
@@ -104,9 +115,11 @@ export class WorkerStage {
     });
   }
 
-  private async stat(name: string): Promise<NativeIdentity> {
+  // Synchronous: each staged file and directory would otherwise pay a thread-pool round trip
+  // per call. Bodies arrive from the archive stream, so the event loop still runs in between.
+  private stat(name: string): NativeIdentity {
     this.store.root.work.stats++;
-    return nativeIdentity(await lstat(this.store.root.resolve(name), { bigint: true }));
+    return nativeIdentity(lstatSync(this.store.root.resolve(name), { bigint: true }));
   }
 
   hasPartition(partition: string): boolean {
@@ -137,8 +150,8 @@ export class WorkerStage {
     for (const f of this.frames) {
       if (!f.directories.has(partition)) {
         const name = f.path ? joinPath(part.nativeRoot, f.path) : part.nativeRoot;
-        await mkdir(this.store.root.resolve(name));
-        const identity = await this.stat(name);
+        mkdirSync(this.store.root.resolve(name));
+        const identity = this.stat(name);
         if (identity[3] !== this.store.root.binding[3]) {
           throw new Error('Cross-filesystem worker staging.');
         }
@@ -162,7 +175,7 @@ export class WorkerStage {
     const part = await this.ensure(file.partition, signal),
       name = joinPath(part.nativeRoot, file.path);
     this.store.root.work.opens++;
-    const handle = await open(
+    const fd = openSync(
       this.store.root.resolve(name),
       constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0),
       0o600,
@@ -170,19 +183,21 @@ export class WorkerStage {
     let closed = false;
     const close = async () => {
       if (!closed) {
-        await handle.close();
+        closeSync(fd);
         closed = true;
       }
     };
     try {
       for await (const b of file.body) {
         signal.throwIfAborted();
-        await handle.writeFile(b);
+        for (let offset = 0; offset < b.length;) {
+          offset += writeSync(fd, b, offset, b.length - offset);
+        }
         this.work.bodyBytes = add(this.work.bodyBytes, b.length);
         this.store.root.work.writeBytes = add(this.store.root.work.writeBytes, b.length);
       }
       this.store.root.work.stats++;
-      const written = nativeIdentity(await handle.stat({ bigint: true }));
+      const written = nativeIdentity(fstatSync(fd, { bigint: true }));
       if (
         written[2] !== 'file' ||
         written[3] !== this.store.root.binding[3] ||
@@ -195,12 +210,12 @@ export class WorkerStage {
         // Mammoth-owned staging (threat model §5b): no identity checks around the repair.
         finish: async (sha, size, mode, mtimeMs) => {
           signal.throwIfAborted();
-          await handle.chmod(mode);
+          fchmodSync(fd, mode);
           const time = portableMtimeSeconds(mtimeMs);
-          await handle.utimes(time, time);
+          futimesSync(fd, time, time);
           this.work.metadataRepairs++;
           this.store.root.work.stats++;
-          const native = nativeIdentity(await handle.stat({ bigint: true }));
+          const native = nativeIdentity(fstatSync(fd, { bigint: true }));
           if (BigInt(native[8]) / 1000000n !== BigInt(mtimeMs)) {
             throw new Error('Staged portable timestamp cannot be represented.');
           }
@@ -228,9 +243,9 @@ export class WorkerStage {
       signal.throwIfAborted();
       const part = this.partitions.get(partition)!,
         name = path ? joinPath(part.nativeRoot, path) : part.nativeRoot;
-      await chmod(this.store.root.resolve(name), 0o755);
-      await utimes(this.store.root.resolve(name), 0, 0);
-      const final = await this.stat(name);
+      chmodSync(this.store.root.resolve(name), 0o755);
+      utimesSync(this.store.root.resolve(name), 0, 0);
+      const final = this.stat(name);
       if (!sameObject(expected, final)) {
         throw new Error('Worker directory replaced during metadata repair.');
       }
@@ -288,7 +303,7 @@ export class WorkerStage {
       signal.throwIfAborted();
       const target = retained + partition,
         expected = this.roots.get(partition)!.identity;
-      if (!sameNative(expected, await this.stat(part.nativeRoot), true)) {
+      if (!sameNative(expected, this.stat(part.nativeRoot), true)) {
         throw new Error('Selected worker root changed before publication.');
       }
       await this.store.makeParents(target);
