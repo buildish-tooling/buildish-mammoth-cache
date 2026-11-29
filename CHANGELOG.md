@@ -18,6 +18,28 @@ limitations under the License.
 
 ## Unreleased
 
+## 0.8.1
+
+- Download worker artifacts concurrently in the aggregator, up to four at a time, and merge them
+  in selection order. After the first failed download no further download starts.
+
+- Do less of Mammoth's own filesystem work in the main and post steps. The native walk observes
+  each file once and lists and stats synchronously. Paths that the invocation created in
+  its own staging are not re-checked against concurrent changes, following the new filesystem
+  trust zones in the threat model. Worker merges stage files with synchronous calls, worker
+  acceptance indexes the staging from what it recorded instead of walking it again, and
+  disposable trees are retired with synchronous calls.
+
+- Install a single-writer snapshot entry by entry when its partition root is present with the
+  same mode: new, changed and stale entries are placed or deleted, and files with the same size,
+  mode and mtime millisecond are kept. Worker snapshots are adopted from the installed staging by
+  rename instead of being copied.
+
+- Use less CPU and memory for path validation, record encoding, TAR header parsing, partition
+  owner lookup and install scratch reads.
+
+- Add filesystem trust zones and fail-safe interruption to the threat model.
+
 ## 0.8.0
 
 - Restore and start cold per partition instead of per cache. Each partition now has its own
