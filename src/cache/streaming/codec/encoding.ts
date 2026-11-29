@@ -66,6 +66,15 @@ export function scalar(value: unknown, nonempty = false): string {
   return value;
 }
 function quote(value: string): string {
+  // Most strings need no escaping and contain no surrogate; one test covers both.
+  // eslint-disable-next-line no-control-regex -- canonical JSON escapes all control scalars.
+  if (typeof value === 'string' && !/[\u0000-\u001f"\\\ud800-\udfff]/.test(value)) {
+    // UTF-8 needs at most three bytes per UTF-16 unit, so short strings skip the exact count.
+    if (3 * value.length + 2 > RECORD_BYTES && 2 + Buffer.byteLength(value) > RECORD_BYTES) {
+      throw new Error('String exceeds record bound.');
+    }
+    return '"' + value + '"';
+  }
   scalar(value);
   let bytes = 2 + Buffer.byteLength(value);
   if (bytes > RECORD_BYTES) {
@@ -85,62 +94,68 @@ function quote(value: string): string {
   });
   return '"' + escaped + '"';
 }
-/** Iterative tuple walk also rejects objects, booleans and unsafe numbers. */
-function* fragments(value: Value): Generator<string> {
+/**
+ * Canonical JSON text of `value`; the iterative tuple walk also rejects objects, booleans,
+ * unsafe numbers and cycles. The string length is a lower bound of its UTF-8 length, so
+ * oversized records fail early; callers check the exact byte length once.
+ */
+function serialize(value: Value, maxBytes: number): string {
   const stack: { values: readonly Value[]; next: number }[] = [];
   const active = new Set<readonly Value[]>();
-  let current: Value = value;
+  let out = '',
+    current: Value = value;
   while (true) {
     if (Array.isArray(current)) {
-      yield '[';
       if (current.length) {
         if (active.has(current)) {
           throw new Error('Cyclic canonical array.');
         }
         active.add(current);
         stack.push({ values: current, next: 1 });
+        out += '[';
         current = current[0];
         continue;
       }
-      yield ']';
+      out += '[]';
     } else if (typeof current === 'string') {
-      yield quote(current);
+      out += quote(current);
     } else if (current === null) {
-      yield 'null';
+      out += 'null';
     } else if (
       typeof current === 'number' &&
       Number.isSafeInteger(current) &&
       !Object.is(current, -0)
     ) {
-      yield String(current);
+      out += String(current);
     } else {
       throw new Error('Invalid canonical value.');
     }
+    if (out.length > maxBytes) {
+      throw new Error('Record exceeds byte bound.');
+    }
     while (stack.length && stack[stack.length - 1].next === stack[stack.length - 1].values.length) {
       active.delete(stack.pop()!.values);
-      yield ']';
+      out += ']';
     }
     if (!stack.length) {
-      return;
+      return out;
     }
     const frame = stack[stack.length - 1];
-    yield ',';
+    out += ',';
     current = frame.values[frame.next++];
   }
+}
+function bounded(text: string, maxBytes: number): Buffer {
+  const result = Buffer.from(text);
+  if (result.length > maxBytes) {
+    throw new Error('Record exceeds byte bound.');
+  }
+  return result;
 }
 /** Canonical bytes of `value` (no trailing LF), bounded by `maxBytes`. */
 export function canonical(value: Value, maxBytes = RECORD_BYTES): Buffer {
   recordEncodingWork.canonicalCalls++;
-  const parts: string[] = [];
-  let bytes = 0;
-  for (const part of fragments(value)) {
-    bytes = add(bytes, Buffer.byteLength(part));
-    if (bytes > maxBytes) {
-      throw new Error('Record exceeds byte bound.');
-    }
-    parts.push(part);
-  }
-  const result = Buffer.from(parts.join(''));
+  const result = bounded(serialize(value, maxBytes), maxBytes);
   recordEncodingWork.canonicalBytes += result.length;
   return result;
 }
@@ -156,7 +171,9 @@ export const recordEncodingWork = {
 /** One NDJSON record: canonical bytes plus LF, at most {@link RECORD_BYTES}. */
 export function encodeRecord(value: Value): Buffer {
   recordEncodingWork.encodes++;
-  const result = Buffer.concat([canonical(value, RECORD_BYTES - 1), Buffer.from('\n')]);
+  recordEncodingWork.canonicalCalls++;
+  const result = bounded(serialize(value, RECORD_BYTES - 1) + '\n', RECORD_BYTES);
+  recordEncodingWork.canonicalBytes += result.length - 1;
   recordEncodingWork.encodedBytes += result.length;
   return result;
 }
@@ -172,6 +189,19 @@ export function decodeRecord(bytes: Uint8Array): Value {
     throw new Error('Noncanonical record encoding.');
   }
   return value;
+}
+/**
+ * Parses one LF-terminated record that this process encoded into its own scratch. Framing
+ * and bounds stay checked; the canonical re-encoding would only repeat the writer's work
+ * (threat model §5b).
+ */
+export function decodeOwnRecord(bytes: Uint8Array): Value {
+  recordEncodingWork.decodes++;
+  recordEncodingWork.decodedBytes += bytes.byteLength;
+  if (bytes.byteLength > RECORD_BYTES || !bytes.byteLength || bytes[bytes.byteLength - 1] !== 10) {
+    throw new Error('Invalid bounded record framing.');
+  }
+  return JSON.parse(utf8.decode(bytes)) as Value;
 }
 /** A decoded record with its raw bytes and byte offsets within the stream; `index` is 1-based. */
 export interface RecordFrame {
@@ -189,7 +219,11 @@ export class RecordDecoder {
   private offset = 0;
   private index = 0;
 
-  constructor(private readonly allocated?: () => void) {}
+  /** `owned` decodes records this process wrote, see {@link decodeOwnRecord}. */
+  constructor(
+    private readonly allocated?: () => void,
+    private readonly owned = false,
+  ) {}
 
   reset(): void {
     this.length = 0;
@@ -229,7 +263,8 @@ export class RecordDecoder {
         this.offset = add(this.offset, raw.length);
         this.index = add(this.index);
         this.length = 0;
-        yield { value: decodeRecord(raw), raw, start, end: this.offset, index: this.index };
+        const value = this.owned ? decodeOwnRecord(raw) : decodeRecord(raw);
+        yield { value, raw, start, end: this.offset, index: this.index };
       }
     }
   }
@@ -284,16 +319,10 @@ export class Digest {
 
   /** For already bounded model/producer configuration projections, never file lists. */
   projection(value: Value): this {
-    let size = 0;
-    for (const part of fragments(value)) {
-      size = add(size, Buffer.byteLength(part));
-    }
-    const n = Buffer.allocUnsafe(8);
-    n.writeBigUInt64BE(BigInt(size));
-    this.hash.update(n);
-    for (const part of fragments(value)) {
-      this.hash.update(part);
-    }
+    const text = serialize(value, Infinity),
+      n = Buffer.allocUnsafe(8);
+    n.writeBigUInt64BE(BigInt(Buffer.byteLength(text)));
+    this.hash.update(n).update(text);
     return this;
   }
 

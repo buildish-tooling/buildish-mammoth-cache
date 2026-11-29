@@ -26,7 +26,7 @@ import { open, unlink, rmdir, type FileHandle } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import {
   decodeRecords,
-  decodeRecord,
+  decodeOwnRecord,
   RecordDecoder,
   RECORD_BYTES,
   encodeRecord,
@@ -519,7 +519,7 @@ export class InstallScratch {
     const lf = resident?.indexOf(10) ?? -1;
     if (resident && lf >= 0) {
       const bytes = lf + 1,
-        value = decodeRecord(resident.subarray(0, bytes));
+        value = decodeOwnRecord(resident.subarray(0, bytes));
       this.store.root.work.metadataRowsRead++;
       this.remember(offset, value, bytes);
       return { value, release: this.budget.holdRecord(bytes), bytes };
@@ -537,8 +537,8 @@ export class InstallScratch {
       }
     };
     const decoder = concurrent
-      ? new RecordDecoder(allocate)
-      : (this.lookupDecoder ??= new RecordDecoder(allocate));
+      ? new RecordDecoder(allocate, true)
+      : (this.lookupDecoder ??= new RecordDecoder(allocate, true));
     if (!concurrent) {
       this.lookupBusy = true;
     }
@@ -593,7 +593,7 @@ export class InstallScratch {
       this.budget.retain(RECORD_BYTES);
       decoderBytes = RECORD_BYTES;
       this.store.root.work.scratchDecoderAllocations++;
-    });
+    }, true);
     const releaseBatch = () => {
       for (const release of releases) {
         release();
