@@ -312,7 +312,18 @@ it.each([
       ['upsert', 'a.jar', 'data'],
     );
   }
-  await expect(write(f, rows)).rejects.toThrow();
+  if (kind === 'wrong-owner') {
+    // Produced observation rows carry capture's owner; reading back recomputes it.
+    const written = await write(f, rows),
+      reference = [...(f.reference as Value[])];
+    reference[3] = written.seal.bytes;
+    reference[4] = written.seal.sha;
+    await expect(
+      readLocalStream(chunks(written.bytes), 'observations', f.opts, reference),
+    ).rejects.toThrow('owner');
+  } else {
+    await expect(write(f, rows)).rejects.toThrow();
+  }
   expect(f.opts.budget.retained).toBe(0);
 });
 
@@ -725,5 +736,23 @@ it.each([
   await expect(
     readLocalStream(chunks(bytes), purpose as LocalPurpose, f.opts, reference),
   ).rejects.toThrow();
+  expect(f.opts.budget.retained).toBe(0);
+});
+it('writes produced observation rows without a shape parse but rejects them on read', async () => {
+  const f = fixture('observations'),
+    rows = structuredClone(f.rows);
+  // The capture walk renders these rows; reading the stream back still parses every shape.
+  rows[4] = [...(rows[4] as Value[]), 'extra'];
+  const written = await write(f, rows),
+    reference = [...(f.reference as Value[])];
+  reference[3] = written.seal.bytes;
+  reference[4] = written.seal.sha;
+  await expect(
+    readLocalStream(chunks(written.bytes), 'observations', f.opts, reference),
+  ).rejects.toThrow();
+  // Ordering and child bindings are still enforced while writing.
+  const unordered = structuredClone(f.rows);
+  [unordered[0], unordered[1]] = [unordered[1], unordered[0]];
+  await expect(write(f, unordered)).rejects.toThrow();
   expect(f.opts.budget.retained).toBe(0);
 });
