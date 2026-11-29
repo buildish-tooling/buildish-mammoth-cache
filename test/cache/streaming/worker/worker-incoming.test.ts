@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { mkdir, writeFile, readFile, rmdir, chmod, readdir } from 'node:fs/promises';
+import { mkdir, writeFile, readFile, rmdir, chmod, utimes } from 'node:fs/promises';
+import { parentPath } from '../../../../src/cache/streaming/codec/paths';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   completeFixture,
@@ -304,9 +305,10 @@ it('keeps ordinary merge when snapshot-only usage conflicts with the sweep usage
   try {
     expect(accepted.sweep).toBeNull();
     expect(await activity(f, accepted.activity)).toContainEqual(['used', 'x', 'data']);
-    await installWorkerMerge(f.store, accepted, f.budget);
+    const installed = await installWorkerMerge(f.store, accepted, f.budget);
     expect(await readFile(f.store.root.resolve('data/upsert'), 'utf8')).toBe('ordinary');
-    expect(accepted.snapshots.map((snapshot) => snapshot.partition)).toEqual(['state']);
+    expect(installed.map((snapshot) => snapshot.partition)).toEqual(['state']);
+    await Promise.all(installed.map((snapshot) => snapshot.retire()));
   } finally {
     await accepted.dispose();
   }
@@ -396,19 +398,24 @@ it('retains independent snapshot copies across authoritative installation includ
       ],
     }),
     accepted = await acceptWorkerMerge(f.store, result, f.budget);
-  expect(accepted.snapshots).toHaveLength(2);
-  expect(accepted.work.snapshotCopyBytes).toBe(1);
-  const retained = accepted.snapshots.find((s) => s.partition === 'state')!;
+  expect(accepted.snapshots).toHaveLength(0);
+  const installed = await installWorkerMerge(f.store, accepted, f.budget);
+  expect(installed.map((s) => s.partition).sort()).toEqual(['other', 'state']);
+  const retained = installed.find((s) => s.partition === 'state')!;
   expect(retained.nativeRoot.startsWith(f.store.prefix + 'snapshots/')).toBe(true);
-  const before = (await f.store.root.stat(retained.nativeRoot + '/state/x'))!,
-    incoming = (await f.store.root.stat(f.store.prefix + 'install/state/state/x'))!;
-  expect(before[4]).not.toBe(incoming[4]);
-  await installWorkerMerge(f.store, accepted, f.budget);
   expect(await f.store.root.stat('other/stale')).toBe(null);
   expect(await readFile(f.store.root.resolve('state/x'), 'utf8')).toBe('x');
   expect(await readFile(f.store.root.resolve(retained.nativeRoot + '/state/x'), 'utf8')).toBe('x');
-  await retained.verify(signal());
+  // The installed file is copied back: the snapshot never shares an inode with the live tree.
+  const live = (await f.store.root.stat('state/x'))!,
+    kept = (await f.store.root.stat(retained.nativeRoot + '/state/x'))!;
+  expect(kept[4]).not.toBe(live[4]);
+  expect([kept[5], kept[6], kept[8]]).toEqual([live[5], live[6], live[8]]);
+  for (const snapshot of installed) {
+    await snapshot.verify(signal());
+  }
   await accepted.dispose();
+  await Promise.all(installed.map((s) => s.retire()));
   expect(f.budget.retained).toBe(0);
 });
 it.each(['file', 'directory'])(
@@ -662,13 +669,8 @@ it('returns no accepted result after post-adopt cleanup failure and preserves un
   expect(await readFile(f.store.root.resolve(f.store.prefix + 'install/data/data/x'), 'utf8')).toBe(
     'x',
   );
-  let retained = false;
-  for (const id of await readdir(f.store.root.resolve(f.store.prefix + 'snapshots'))) {
-    if (await f.store.root.stat(f.store.prefix + 'snapshots/' + id + '/state/state/y')) {
-      retained = true;
-    }
-  }
-  expect(retained).toBe(false); // unused independent copies remain owned and are retired before authority
+  // Selected snapshots are only built by the install, so none exist before authority.
+  expect(await f.store.root.stat(f.store.prefix + 'snapshots')).toBe(null);
   expect(f.budget.retained).toBe(0);
 });
 
@@ -706,4 +708,69 @@ it('borrows one original index directory for activity with no native listings as
     await accepted.dispose();
     expect(f.budget.retained).toBe(0);
   }
+});
+it('adopts a staged worker snapshot and copies back only installed files', async () => {
+  const counts: { stats: number; opens: number; renames: number }[] = [];
+  for (const width of [8, 32]) {
+    const f = await completeFixture('gradle', 'default', true);
+    await initializeCompleteFixture(f, ['A']);
+    const files: Record<string, string> = {};
+    for (let unit = 0; unit < width; unit++) {
+      for (let n = 0; n < 3; n++) {
+        files[`state/shared/u${String(unit).padStart(3, '0')}/d/${n}`] = 'body';
+      }
+    }
+    const a = await completeArchive(f, 'A', {}, [], { state: files }),
+      result = await merge(f.store, [a], {
+        budget: f.budget,
+        ordinaryOrder: ['A'],
+        ordinaryPolicy: 'strict',
+        snapshots: [{ partition: 'state', job: 'A', required: true }],
+      }),
+      accepted = await acceptWorkerMerge(f.store, result, f.budget);
+    // A present home equal to the archive except one file: install moves only that file.
+    const staged = (await f.store.root.stat(f.store.prefix + 'install/state'))!;
+    for (const [path, body] of Object.entries(files)) {
+      await mkdir(f.store.root.resolve(parentPath(path)), { recursive: true });
+      const file = f.store.root.resolve(path);
+      await writeFile(file, path.endsWith('u000/d/0') ? 'old' : body, { mode: 0o644 });
+      await utimes(file, 1, 1);
+    }
+    const directories = new Set<string>();
+    for (const path of Object.keys(files)) {
+      for (let dir = parentPath(path); dir; dir = parentPath(dir)) {
+        directories.add(dir);
+      }
+    }
+    for (const dir of directories) {
+      await chmod(f.store.root.resolve(dir), staged[6] & 0o777);
+    }
+    const kept = (await f.store.root.stat(f.store.prefix + 'install/state/state/shared/u001/d/0'))!,
+      before = { ...f.store.root.work },
+      installed = await installWorkerMerge(f.store, accepted, f.budget);
+    counts.push({
+      stats: f.store.root.work.stats - before.stats,
+      opens: f.store.root.work.opens - before.opens,
+      renames: f.store.root.work.renames - before.renames,
+    });
+    const [snapshot] = installed;
+    expect(await readFile(f.store.root.resolve('state/shared/u000/d/0'), 'utf8')).toBe('body');
+    expect(
+      await readFile(f.store.root.resolve(snapshot.nativeRoot + '/state/shared/u000/d/0'), 'utf8'),
+    ).toBe('body');
+    // Untouched staged files move with the root; the installed one is a copy.
+    const adopted = (await f.store.root.stat(snapshot.nativeRoot + '/state/shared/u001/d/0'))!,
+      copied = (await f.store.root.stat(snapshot.nativeRoot + '/state/shared/u000/d/0'))!,
+      live = (await f.store.root.stat('state/shared/u000/d/0'))!;
+    expect(adopted[4]).toBe(kept[4]);
+    expect(copied[4]).not.toBe(live[4]);
+    await snapshot.verify(signal());
+    await accepted.dispose();
+    await snapshot.retire();
+  }
+  // Per unit (two directories, three files): install's stats plus one owned lstat per entry
+  // and per directory close; opens and renames do not grow.
+  expect(counts[1].stats - counts[0].stats).toBe(24 * 14);
+  expect(counts[1].renames).toBe(counts[0].renames);
+  expect(counts[1].opens).toBe(counts[0].opens);
 });

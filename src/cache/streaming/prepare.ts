@@ -499,11 +499,15 @@ export async function prepareStreaming(
         fallback.set(snapshot.partition, snapshot);
       }
       if (accepted.incoming.length) {
-        await timed(options, 'worker install', () =>
+        const installed = await timed(options, 'worker install', () =>
           installWorkerMerge(store, accepted!, request.budget, signal, () =>
             assertLifecycleWindow(store, bindings, { signal, assertCurrent }),
           ),
         );
+        for (const snapshot of installed) {
+          snapshots.add(snapshot);
+          fallback.set(snapshot.partition, snapshot);
+        }
       }
     }
     await store.fail('prepare-workers-installed');

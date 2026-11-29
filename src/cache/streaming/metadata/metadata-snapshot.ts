@@ -21,12 +21,12 @@
 
 import { cacheInvocationSnapshotPrefix } from '../../metadata-paths';
 import { constants } from 'node:fs';
-import { mkdir, open, chmod } from 'node:fs/promises';
+import { mkdir, open, chmod, rename } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import type { OwnedStore } from '../store/owned-store';
 import type { NativeOperationOptions } from '../native/native-operation';
 import { settleNativeCleanup } from '../native/native-operation';
-// Layering: imports from higher layer(s) `install/`, `worker/`; see ../README.md#known-upward-imports.
+// Layering: imports from higher layer `install/`; see ../README.md#known-upward-imports.
 import { InstallScratch } from '../install/install-scratch';
 import {
   buildObservedInstallIndex,
@@ -36,7 +36,7 @@ import {
   partitionBit,
 } from '../install/install-index';
 import type { MetadataPublicationSource } from './metadata-publication-source';
-import { WorkerNativeIndex } from '../worker/worker-native';
+import type { IndexedMetadataInput } from './metadata-install-context';
 import { NativeReadPhase } from '../native/native-read-phase';
 import { walkNative } from '../native/native-walk';
 import {
@@ -145,7 +145,7 @@ export class MetadataSnapshot {
   }
 
   static copy(
-    source: MetadataPublicationSource | WorkerNativeIndex,
+    source: MetadataPublicationSource,
     partition: string,
     origin: SnapshotDescriptor[4],
     options: NativeOperationOptions,
@@ -169,29 +169,23 @@ export class MetadataSnapshot {
   }
 
   private static async copyFrom(
-    source: MetadataPublicationSource | WorkerNativeIndex,
+    source: MetadataPublicationSource,
     partition: string,
     origin: SnapshotDescriptor[4],
     options: NativeOperationOptions,
     publicationStaging: boolean,
   ): Promise<MetadataSnapshot> {
-    const worker = source instanceof WorkerNativeIndex;
-    if (worker) {
-      WorkerNativeIndex.assert(source);
-    } else {
-      source.assert();
-    }
+    source.assert();
     const store = source.store,
       max = options.maxDirectoryEntries ?? 100000;
-    const sourceBudget = worker ? source.budget : source.options.budget,
-      sourceMax = worker
-        ? source.maxDirectoryEntries
-        : (source.options.maxDirectoryEntries ?? 100000);
-    if (sourceBudget !== options.budget || sourceMax !== max) {
+    if (
+      source.options.budget !== options.budget ||
+      (source.options.maxDirectoryEntries ?? 100000) !== max
+    ) {
       throw new Error('Snapshot copy policy/budget mismatch.');
     }
-    const root = worker ? source.root(partition) : source.index,
-      nativeRoot = worker ? source.nativeRoot(partition) : source.nativeRoot;
+    const root = source.index,
+      nativeRoot = source.nativeRoot;
     const signal = options.signal ?? new AbortController().signal;
     const phase = new NativeReadPhase(store.root, nativeRoot),
       bit = partitionBit(store.codec.options.model, partition);
@@ -203,11 +197,7 @@ export class MetadataSnapshot {
       async (target, accept) => {
         async function visit(offset: number, physicalRoot = false): Promise<void> {
           signal.throwIfAborted();
-          if (worker) {
-            WorkerNativeIndex.assert(source, store);
-          } else {
-            source.assert();
-          }
+          source.assert();
           const lease = await source.node(offset);
           try {
             const node = lease.node;
@@ -278,7 +268,7 @@ export class MetadataSnapshot {
                 await mkdir(store.root.resolve(output), { mode: 0o700 });
                 store.root.work.directoryCreations++;
               }
-              const created = (await store.root.statOwned(output))!;
+              const created = store.root.statOwned(output)!;
               await accept(['dir-open', path, created]);
               for await (const edge of source.children(node)) {
                 if (edge[1] === 'file') {
@@ -293,7 +283,7 @@ export class MetadataSnapshot {
               await phase.leave(input, expected);
               await chmod(store.root.resolve(output), expected[6] & 0o777);
               store.root.work.modeChanges++;
-              await accept(['dir-close', path, (await store.root.statOwned(output))!]);
+              await accept(['dir-close', path, store.root.statOwned(output)!]);
             }
           } finally {
             lease.release();
@@ -301,7 +291,164 @@ export class MetadataSnapshot {
         }
         await visit(root, true);
       },
-      publicationStaging && !worker ? source : undefined,
+      publicationStaging ? source : undefined,
+    );
+  }
+
+  /**
+   * Snapshot of a single-writer partition after the worker install consumed its staging. The
+   * staged root becomes the snapshot by one rename; only entries install moved into the live
+   * tree are copied back, after checking they are the staged objects. Staging needs no
+   * further identity checks (threat model §5b).
+   */
+  static adoptInstalled(
+    input: IndexedMetadataInput,
+    origin: SnapshotDescriptor[4],
+    options: NativeOperationOptions,
+  ): Promise<MetadataSnapshot> {
+    const context = input.context,
+      store = context.store,
+      partition = input.partition,
+      staged = input.nativeRoot,
+      bit = partitionBit(store.codec.options.model, partition),
+      signal = options.signal ?? new AbortController().signal;
+    // The install closed the context's routing; its index scratch stays open until disposal.
+    if (input.upstream.kind !== 'verified-worker' || options.budget !== context.budget) {
+      throw new Error('Snapshot adoption requires a verified worker input.');
+    }
+    const owned = (path: string) => store.root.statOwned(path);
+    return MetadataSnapshot.produce(
+      store,
+      partition,
+      origin,
+      options,
+      async (target, accept) => {
+        const stagedRoot = owned(staged);
+        if (stagedRoot?.[2] === 'directory') {
+          await rename(store.root.resolve(staged), store.root.resolve(target));
+          store.root.work.renames++;
+        } else if (stagedRoot) {
+          throw new Error('Staged snapshot root is not a directory.');
+        }
+        // A missing staged root or directory was installed whole: `visit` recreates it and
+        // copies its files back from the live tree.
+        async function visit(offset: number, root = false): Promise<void> {
+          signal.throwIfAborted();
+          const lease = await indexedNode(context.scratch, offset);
+          try {
+            const node = lease.node;
+            if (!root && !(nodeMask(node) & bit)) {
+              return;
+            }
+            const path = node[2],
+              expected = node[3] as NativeIdentity,
+              output = path ? target + '/' + path : target;
+            if (node[1] === 'protected') {
+              throw new Error('Protected member in independent snapshot.');
+            }
+            const current = owned(output);
+            if (node[1] === 'file') {
+              if (store.codec.options.model.owner(path)[0] !== partition) {
+                throw new Error('Snapshot file ownership mismatch.');
+              }
+              if (current) {
+                if (!sameObject(current, expected)) {
+                  throw new Error('Staged snapshot member is not the staged object.');
+                }
+                await accept(['file', path, current]);
+              } else {
+                await accept(['file', path, await copyInstalled(path, output, expected)]);
+              }
+              return;
+            }
+            const created = !current;
+            if (created) {
+              await mkdir(store.root.resolve(output), { mode: 0o700 });
+              store.root.work.directoryCreations++;
+            } else if (current[2] !== 'directory' || !sameObject(current, expected)) {
+              throw new Error('Staged snapshot directory is not the staged object.');
+            }
+            await accept(['dir-open', path, created ? owned(output)! : current]);
+            for await (const edge of indexedEntries(context.scratch, node)) {
+              if (edge[1] === 'file') {
+                await visit(edge[2]);
+              }
+            }
+            for await (const edge of indexedEntries(context.scratch, node)) {
+              if (edge[1] === 'directory') {
+                await visit(edge[2]);
+              }
+            }
+            if (created) {
+              await chmod(store.root.resolve(output), expected[6] & 0o777);
+              store.root.work.modeChanges++;
+            }
+            await accept(['dir-close', path, owned(output)!]);
+          } finally {
+            lease.release();
+          }
+        }
+        // Install moved this object into the live tree; copy it back by its staged identity.
+        async function copyInstalled(
+          path: string,
+          output: string,
+          expected: NativeIdentity,
+        ): Promise<NativeIdentity> {
+          store.root.work.opens += 2;
+          const from = await open(
+            store.root.resolve(path),
+            constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0),
+          );
+          try {
+            // Checked on the opened handle, so the bytes read are the staged object.
+            store.root.work.stats++;
+            const live = await from.stat({ bigint: true });
+            if (live.nlink !== 1n || !sameObject(nativeIdentity(live), expected)) {
+              throw new Error('Installed snapshot member is not the staged object.');
+            }
+            const to = await open(
+              store.root.resolve(output),
+              constants.O_CREAT |
+                constants.O_EXCL |
+                constants.O_WRONLY |
+                (constants.O_NOFOLLOW ?? 0),
+              0o600,
+            );
+            try {
+              let bytes = 0;
+              for await (const chunk of from.createReadStream({
+                autoClose: false,
+                highWaterMark: 65536,
+              })) {
+                signal.throwIfAborted();
+                await to.writeFile(chunk as Buffer);
+                bytes += (chunk as Buffer).length;
+              }
+              store.root.work.readBytes = add(store.root.work.readBytes, bytes);
+              store.root.work.writeBytes = add(store.root.work.writeBytes, bytes);
+              if (BigInt(bytes) !== BigInt(expected[5])) {
+                throw new Error('Snapshot copy length mismatch.');
+              }
+              await to.chmod(expected[6] & 0o777);
+              store.root.work.modeChanges++;
+              await to.utimes(Number(expected[7]) / 1e9, Number(expected[8]) / 1e9);
+              store.root.work.stats++;
+              const native = nativeIdentity(await to.stat({ bigint: true }));
+              if (native[3] !== store.root.binding[3]) {
+                throw new Error('Invalid copied snapshot native output.');
+              }
+              return native;
+            } finally {
+              await to.close();
+            }
+          } finally {
+            await from.close();
+          }
+        }
+        await visit(input.index, true);
+      },
+      undefined,
+      false,
     );
   }
 
@@ -325,6 +472,7 @@ export class MetadataSnapshot {
     options: NativeOperationOptions,
     produce: (target: string, accept: (value: Value) => Promise<void>) => Promise<void>,
     overlaySource?: MetadataPublicationSource,
+    createTarget = true,
   ): Promise<MetadataSnapshot> {
     const part = store.codec.options.model.partitions.find((p) => p[0] === partition);
     if (!part || (!overlaySource && part[3] !== 'single-writer')) {
@@ -337,7 +485,8 @@ export class MetadataSnapshot {
     let owner: NativeIdentity | null = null,
       scratch: InstallScratch | undefined;
     try {
-      await store.makeParents(target + '/pending');
+      // Without createTarget, `produce` places the target itself.
+      await store.makeParents(createTarget ? target + '/pending' : target);
       owner = await store.root.stat(parent);
       scratch = await InstallScratch.create(store, options.budget);
       let ordinal = 0,

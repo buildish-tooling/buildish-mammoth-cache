@@ -425,15 +425,25 @@ millisecond that keeps the mode is therefore missed, as for aggregate partitions
 
 Complete every input archive, mandatory body (including losers), conflicts, late
 seal and clean EOF. Publish final install parts, then accept their native metadata
-ONCE into a shared index. Make required independent selected snapshot copies from
-that original topology with actual final output N. Only then fold activity from
-index child pages, validate inherited snapshots and transfer install authority.
-Activity union has zero native directory listings. Its index reads and group-merge
-metadata pass are distinct charged consumers, not uncounted traversal.
+ONCE into a shared index. Only then fold activity from index child pages, validate
+inherited snapshots and transfer install authority. Activity union has zero native
+directory listings. Its index reads and group-merge metadata pass are distinct
+charged consumers, not uncounted traversal.
+
+Selected worker snapshots are built after the install's last batch, while the
+frozen plan's index is still readable, and before the install context is disposed.
+The staged partition root is renamed into the snapshot container; staging is
+Mammoth-owned, so its remaining entries need no further identity checks. Each index
+entry is then resolved in the snapshot: a remaining staged entry must still be the
+indexed object; an entry install moved into the live tree is recreated, and its files
+are copied back from the live path only if that path is the indexed object with one
+link. The snapshot therefore shares no inode with the live tree, and its index takes
+actual output N. A failure while building retires the snapshots built so far and
+fails the install; the installed live tree stays, as for any later prepare failure.
 
 The worker-only transfer additionally requires genuine completed merge, exact
 original published part identities and active stage lifetime. A generic native
-producer/index, independent snapshot copy, caller flag or arbitrary writer receipt
+producer/index, independent snapshot, caller flag or arbitrary writer receipt
 cannot grant worker provenance. Closing/disposing attempts revoke authority before
 awaits, even when cleanup fails. Worker v2 keeps strict content SHA, effective-header channel/archive seals and EOF validation.
 

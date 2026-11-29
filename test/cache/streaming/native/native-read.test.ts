@@ -224,15 +224,15 @@ it('stats owned staging paths with one lstat and rejects other paths', async () 
   // The external control directory is a sibling of the managed home.
   await mkdir(directory + '/home');
   const root = await NativeRoot.bind(directory + '/home');
-  await expect(root.statOwned('.mammoth/v1/invocation/a')).rejects.toThrow('staging path');
+  expect(() => root.statOwned('.mammoth/v1/invocation/a')).toThrow('staging path');
   await root.createMetadataDirectory();
   await mkdir(root.resolve('.mammoth/v1/invocation/deep/er'), { recursive: true });
   await writeFile(root.resolve('.mammoth/v1/invocation/deep/er/file'), 'x');
   for (const path of ['data/file', '.mammoth/v1', '.mammoth/v1/invocation', '.mammoth/other/x/y']) {
-    await expect(root.statOwned(path)).rejects.toThrow('staging path');
+    expect(() => root.statOwned(path)).toThrow('staging path');
   }
   const stats = root.work.stats;
-  expect((await root.statOwned('.mammoth/v1/invocation/deep/er/file'))?.[2]).toBe('file');
-  expect(await root.statOwned('.mammoth/v1/invocation/missing')).toBeNull();
+  expect(root.statOwned('.mammoth/v1/invocation/deep/er/file')?.[2]).toBe('file');
+  expect(root.statOwned('.mammoth/v1/invocation/missing')).toBeNull();
   expect(root.work.stats - stats).toBe(2);
 });

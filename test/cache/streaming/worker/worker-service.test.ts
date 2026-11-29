@@ -676,9 +676,9 @@ it('installs real multi-worker packages, whole workspace winners and independent
   expect(result.stage.work.bodyBytes).toBe(23); // 9 ordinary + 6 whole workspaces + 8 snapshot.
   expect(result.warnings.count).toBe(2);
   const accepted = await acceptWorkerMerge(p.store, result, p.budget);
-  expect(accepted.work.snapshotCopyBytes).toBe(8);
-  expect(accepted.snapshots).toHaveLength(2);
-  await installWorkerMerge(p.store, accepted, p.budget);
+  expect(accepted.snapshots).toHaveLength(0);
+  const installed = await installWorkerMerge(p.store, accepted, p.budget);
+  expect(installed).toHaveLength(2);
   for (const root of units) {
     expect(await readFile(p.store.root.resolve(root + '/transformed/x'), 'utf8')).toBe('A');
     expect((await p.store.root.stat(root + '/transformed/x'))![2]).toBe('file');
@@ -687,11 +687,12 @@ it('installs real multi-worker packages, whole workspace winners and independent
     expect(await readFile(p.store.root.resolve('d/unique-' + name), 'utf8')).toBe(name);
   }
   expect(await readFile(p.store.root.resolve('state/value'), 'utf8')).toBe('snapshot');
-  for (const snapshot of accepted.snapshots) {
+  for (const snapshot of installed) {
     await snapshot.verify(new AbortController().signal);
   }
   expect(tuple(await p.store.state())[4]).toBe('prepare-pending');
   await accepted.dispose();
+  await Promise.all(installed.map((s) => s.retire()));
   expect(p.budget.retained).toBe(0);
 });
 

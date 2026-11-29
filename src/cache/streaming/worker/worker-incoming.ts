@@ -23,12 +23,14 @@
 import { timed, type TimingOptions } from '../../../util/timing';
 import type { OwnedStore, Reference } from '../store/owned-store';
 import { TreeTopologyConflict } from '../store/tree-state';
-import { add, equal, tuple } from '../codec/encoding';
+import { equal, tuple } from '../codec/encoding';
 import { ordinaryOrder } from '../codec/reduction';
 import { claimCompletedWorkerInputs, type WorkerMergeResult } from './worker-merge';
 import { writeSelectedActivity } from './worker-activity-union';
 import { WorkerNativeIndex } from './worker-native';
 import { MetadataSnapshot } from '../metadata/metadata-snapshot';
+import type { SnapshotDescriptor } from '../lifecycle/lifecycle-handoff';
+import { settleNativeCleanup } from '../native/native-operation';
 import {
   MetadataInstallContext,
   type IndexedMetadataInput,
@@ -41,13 +43,13 @@ import { DirectoryBreadthError, type WorkingBudget } from '../codec/working-budg
 export interface AcceptedWorkerMerge {
   dispose(): Promise<void>;
   readonly incoming: readonly IndexedMetadataInput[];
+  /** Inherited snapshots; selected worker snapshots come from {@link installWorkerMerge}. */
   readonly snapshots: readonly MetadataSnapshot[];
   readonly activity: Reference;
   readonly incompleteUsage: boolean;
   readonly sweep: { readonly mode: PublisherSweep[0]; readonly activity: Reference | null } | null;
   readonly generationMismatches: readonly string[];
   readonly work: Readonly<{
-    snapshotCopyBytes: number;
     activityDirectoryListings: number;
     activityIndexDirectories: number;
   }>;
@@ -55,7 +57,13 @@ export interface AcceptedWorkerMerge {
 
 const accepted = new WeakMap<
   object,
-  { store: OwnedStore; max: number; context: MetadataInstallContext }
+  {
+    store: OwnedStore;
+    max: number;
+    context: MetadataInstallContext;
+    snapshots: readonly { input: IndexedMetadataInput; origin: SnapshotDescriptor[4] }[];
+    timing?: TimingOptions['timing'];
+  }
 >();
 // Protocol: docs/dev/cache-protocol.md#complete-unit-and-final-acceptance.
 // No incoming partition escapes until ALL archives, activity and native staging have
@@ -73,11 +81,10 @@ export async function acceptWorkerMerge(
   }
   const options = { timing, signal };
   const input = claimCompletedWorkerInputs(store, result),
-    copies: MetadataSnapshot[] = [],
-    snapshots: MetadataSnapshot[] = [...result.inheritedSnapshots];
-  let snapshotCopyBytes = 0,
-    nativeIndex: WorkerNativeIndex | undefined,
-    context: MetadataInstallContext | undefined;
+    snapshots: MetadataSnapshot[] = [...result.inheritedSnapshots],
+    selected: { partition: string; origin: SnapshotDescriptor[4] }[] = [];
+  // Selected inputs are bound at acceptance: install admission closes the context's routing.
+  let nativeIndex: WorkerNativeIndex | undefined, context: MetadataInstallContext | undefined;
   try {
     await store.assertNoIntents();
     const state = tuple(await store.state()),
@@ -96,22 +103,13 @@ export async function acceptWorkerMerge(
     nativeIndex = await timed(options, 'worker native validation and index construction', () =>
       WorkerNativeIndex.capture(store, published, budget, signal, input.max),
     );
-    // Independent bytes precede authority/consumption and use the original selected hierarchy.
+    // Selected snapshots adopt the staging their install leaves behind (installWorkerMerge).
     for (const partition of result.selectedSnapshots) {
       const origin = result.snapshotOrigins.find((row) => row.partition === partition);
-      if (!origin) {
+      if (!origin || !published.some((part) => part.partition === partition)) {
         throw new Error('Missing selected snapshot origin.');
       }
-      const copy = await timed(options, `worker snapshot copy [partition=${partition}]`, () =>
-        MetadataSnapshot.copy(nativeIndex!, partition, ['worker', origin.producerId], {
-          budget,
-          signal,
-          maxDirectoryEntries: input.max,
-        }),
-      );
-      copies.push(copy);
-      snapshots.push(copy);
-      snapshotCopyBytes = add(snapshotCopyBytes, copy.bytes);
+      selected.push({ partition, origin: ['worker', origin.producerId] });
     }
     const activityWork = { listings: 0, indexDirectories: 0 };
     const activity = Object.freeze(
@@ -194,10 +192,7 @@ export async function acceptWorkerMerge(
     const value: AcceptedWorkerMerge = Object.freeze({
       dispose: async () => {
         accepted.delete(value);
-        const results = await Promise.allSettled([
-          context!.dispose(),
-          ...copies.map((copy) => copy.dispose()),
-        ]);
+        const results = await Promise.allSettled([context!.dispose()]);
         const failed = results.filter(
           (result): result is PromiseRejectedResult => result.status === 'rejected',
         );
@@ -215,12 +210,19 @@ export async function acceptWorkerMerge(
       sweep,
       generationMismatches: result.generationMismatches,
       work: Object.freeze({
-        snapshotCopyBytes,
         activityDirectoryListings: activityWork.listings,
         activityIndexDirectories: activityWork.indexDirectories,
       }),
     });
-    accepted.set(value, { store, max: input.max, context });
+    accepted.set(value, {
+      store,
+      max: input.max,
+      context,
+      snapshots: Object.freeze(
+        selected.map(({ partition, origin }) => ({ input: context!.source(partition)!, origin })),
+      ),
+      timing,
+    });
     if (!incoming.length) {
       await context.dispose();
     }
@@ -229,13 +231,7 @@ export async function acceptWorkerMerge(
     const settled = await timed(
         options,
         'worker acceptance failure cleanup',
-        () =>
-          Promise.allSettled([
-            context?.dispose(),
-            nativeIndex?.dispose(),
-            result.dispose(),
-            ...copies.map((c) => c.retire()),
-          ]),
+        () => Promise.allSettled([context?.dispose(), nativeIndex?.dispose(), result.dispose()]),
         (outcomes) =>
           outcomes.some((result) => result.status === 'rejected') ? 'failed' : 'success',
       ),
@@ -252,14 +248,17 @@ export async function acceptWorkerMerge(
     throw error;
   }
 }
-/** One install attempt; the running installer owns partial native cleanup. */
+/**
+ * One install attempt; the running installer owns partial native cleanup. Returns the selected
+ * worker snapshots, which adopt the staging the install leaves behind.
+ */
 export async function installWorkerMerge(
   store: OwnedStore,
   result: AcceptedWorkerMerge,
   budget: WorkingBudget,
   signal = new AbortController().signal,
   beforeInstall?: () => Promise<void>,
-): Promise<void> {
+): Promise<readonly MetadataSnapshot[]> {
   const binding = accepted.get(result);
   if (!binding || binding.store !== store) {
     throw new Error('Unbound accepted worker merge.');
@@ -269,7 +268,31 @@ export async function installWorkerMerge(
     maxDirectoryEntries: binding.max,
   });
   await beforeInstall?.();
-  return executeInstall(store, plan, budget, {
-    signal,
-  });
+  const snapshots: MetadataSnapshot[] = [],
+    options = { timing: binding.timing, signal };
+  try {
+    await executeInstall(store, plan, budget, {
+      signal,
+      installed: async () => {
+        for (const { input, origin } of binding.snapshots) {
+          snapshots.push(
+            await timed(options, `worker snapshot adoption [partition=${input.partition}]`, () =>
+              MetadataSnapshot.adoptInstalled(input, origin, {
+                budget,
+                signal,
+                maxDirectoryEntries: binding.max,
+              }),
+            ),
+          );
+        }
+      },
+    });
+  } catch (error) {
+    await settleNativeCleanup(
+      snapshots.map((snapshot) => () => snapshot.retire()),
+      error,
+    );
+    throw error;
+  }
+  return Object.freeze(snapshots);
 }

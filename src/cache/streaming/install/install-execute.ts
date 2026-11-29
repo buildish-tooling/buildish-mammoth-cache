@@ -415,13 +415,16 @@ async function executeInstallAttempt(
     batchOperations?: number;
     batchBytes?: number;
     inherited?: InstallScratch;
+    /** Runs after the last batch, while the frozen plan's index scratch is still readable. */
+    installed?: () => Promise<void>;
   } = {},
 ) {
   const signal = options.signal ?? signalDefault(),
     admission = await InstallAdmission.create(store, frozen, budget, signal);
   const readers = new InstallReaders(store, budget, frozen.maxDirectoryEntries, admission);
   let program: InstallProgram | undefined, mutations: Mutations | undefined;
-  let failure: unknown;
+  let failure: unknown,
+    completed = false;
   try {
     program = await InstallProgram.create(
       store,
@@ -447,10 +450,13 @@ async function executeInstallAttempt(
       await runRows(program, batch, mutations, signal);
       await retireInstallBackups(program, mutations, signal);
     }
+    completed = true;
+    await options.installed?.();
   } catch (error) {
     failure = error;
     try {
-      await mutations?.cleanupFailed();
+      // Every batch committed and retired its backups; nothing is left to roll back.
+      await (completed ? undefined : mutations?.cleanupFailed());
     } catch (cleanup) {
       failure = new AggregateError(
         [error, cleanup],

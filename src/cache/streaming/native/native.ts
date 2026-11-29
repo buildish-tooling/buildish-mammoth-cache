@@ -33,7 +33,7 @@ import {
   CACHE_METADATA_VERSION_DIRECTORY,
   cacheMetadataDirectory,
 } from '../../metadata-paths';
-import { constants, type BigIntStats } from 'node:fs';
+import { constants, lstatSync, type BigIntStats } from 'node:fs';
 import { lstat, mkdir, open, realpath, rename, type FileHandle } from 'node:fs/promises';
 import nodePath from 'node:path';
 import type { z } from 'zod';
@@ -426,7 +426,7 @@ export class NativeRoot {
    * One `lstat` of a path below an invocation directory, or `null` if it does not exist.
    * Threat model §5b: Mammoth-owned staging needs no ancestor walk.
    */
-  async statOwned(relative: string): Promise<NativeIdentity | null> {
+  statOwned(relative: string): NativeIdentity | null {
     nativeRelative(relative);
     const parts = relative.split('/');
     if (
@@ -438,7 +438,7 @@ export class NativeRoot {
     }
     try {
       this.work.stats++;
-      const identity = nativeIdentity(await lstat(this.resolve(relative), { bigint: true }));
+      const identity = nativeIdentity(lstatSync(this.resolve(relative), { bigint: true }));
       this.checkMetadataDevice(identity);
       return identity;
     } catch (error) {
