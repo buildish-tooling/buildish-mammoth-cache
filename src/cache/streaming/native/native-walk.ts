@@ -30,7 +30,9 @@
 
 import type { BigIntStats, Dirent } from 'node:fs';
 import { isCacheMetadataPath } from '../../metadata-paths';
-import { lstat, opendir, unlink } from 'node:fs/promises';
+import { lstatSync, opendirSync, type Dir } from 'node:fs';
+import { unlink } from 'node:fs/promises';
+import { setImmediate as yieldToLoop } from 'node:timers/promises';
 import { join } from 'node:path';
 import {
   nativeIdentity,
@@ -138,6 +140,20 @@ interface Child {
   pruned: boolean;
 }
 
+const YIELD_STATS = 1024;
+
+/** One directory listing, read synchronously in bounded batches and closed afterwards. */
+function* listSync(physical: string): Generator<Dirent> {
+  const dir: Dir = opendirSync(physical, { bufferSize: 256 });
+  try {
+    for (let entry = dir.readSync(); entry; entry = dir.readSync()) {
+      yield entry;
+    }
+  } finally {
+    dir.closeSync();
+  }
+}
+
 // Protocol: docs/dev/cache-protocol.md#paths-and-order and #resource-accounting.
 // One closed directory listing per frame, before descending. No global file index.
 // The caller owns the exclusive native-cache window; consumers may read/hash bodies,
@@ -156,13 +172,24 @@ export async function* walkNative(
   }
   const signal = options.signal ?? new AbortController().signal;
   let retained = 0;
-  const rawStat = async (path: string) => {
+  // Synchronous: on a warm cache the thread-pool round trip of an async lstat costs several
+  // times the call. The walk yields to the event loop every `YIELD_STATS` stats instead.
+  let pending = 0;
+  const rawStat = (path: string) => {
     signal.throwIfAborted();
     work.stats++;
     root.work.stats++;
-    return lstat(root.resolve(path), { bigint: true });
+    pending++;
+    return lstatSync(root.resolve(path), { bigint: true });
   };
-  const stat = async (path: string) => nativeIdentity(await rawStat(path));
+  const stat = (path: string) => nativeIdentity(rawStat(path));
+  const breathe = async () => {
+    if (pending >= YIELD_STATS) {
+      pending = 0;
+      await yieldToLoop();
+      signal.throwIfAborted();
+    }
+  };
   signal.throwIfAborted();
   root.work.nativeWalks++;
   await root.verifyRoot();
@@ -172,7 +199,7 @@ export async function* walkNative(
       !relative ||
       expected[2] !== 'directory' ||
       expected[3] !== root.binding[3] ||
-      !sameNative(await stat(parentPath(relative)), expected, true)
+      !sameNative(stat(parentPath(relative)), expected, true)
     ) {
       throw new Error('Scoped traversal parent changed.');
     }
@@ -187,7 +214,7 @@ export async function* walkNative(
     extra: AdditionalDirectories,
   ): AsyncGenerator<Pick<Dirent, 'name' | 'isDirectory' | 'isFile'>> {
     if (!extra.only) {
-      for await (const entry of await opendir(physical, { bufferSize: 32 })) {
+      for (const entry of listSync(physical)) {
         signal.throwIfAborted();
         work.entries++;
         if (!extra.names.has(entry.name)) {
@@ -203,7 +230,7 @@ export async function* walkNative(
     work.listings++;
     root.work.nativeListings++;
     let entries = 0;
-    for await (const entry of await opendir(physical, { bufferSize: 32 })) {
+    for (const entry of listSync(physical)) {
       signal.throwIfAborted();
       work.entries++;
       if (++entries > max) {
@@ -219,7 +246,8 @@ export async function* walkNative(
     expectedKind?: 'file' | 'directory',
     pruned = false,
   ): AsyncGenerator<WalkEvent> {
-    const raw = await rawStat(nativePath);
+    await breathe();
+    const raw = rawStat(nativePath);
     if (expectedKind && options.ignoreEntry && (await options.ignoreEntry(path, raw))) {
       return;
     }
@@ -285,7 +313,7 @@ export async function* walkNative(
           work.listings++;
           root.work.nativeListings++;
           let entries = 0;
-          for await (const entry of await opendir(root.resolve(nativePath), { bufferSize: 32 })) {
+          for (const entry of listSync(root.resolve(nativePath))) {
             signal.throwIfAborted();
             work.entries++;
             if (++entries > max) {
@@ -297,7 +325,7 @@ export async function* walkNative(
           }
         }
         // Unlisted directories keep their atime; a workspace listing refreshes it.
-        const after = intact === 'workspace' ? await stat(nativePath) : before;
+        const after = intact === 'workspace' ? stat(nativePath) : before;
         if (!sameNative(before, after, true)) {
           throw new Error('Native directory changed during traversal.');
         }
@@ -316,13 +344,7 @@ export async function* walkNative(
           work.listings++;
           root.work.nativeListings++;
         }
-        const listing =
-          custom ??
-          (extra
-            ? projectedListing(physical, extra)
-            : await opendir(physical, {
-                bufferSize: 32,
-              }));
+        const listing = custom ?? (extra ? projectedListing(physical, extra) : listSync(physical));
         // Close the physical directory before descending.
         for await (const entry of listing) {
           signal.throwIfAborted();
@@ -368,14 +390,14 @@ export async function* walkNative(
             if (
               await options.ignoreEntry(
                 childPath,
-                await lstat(join(physical, entryName), { bigint: true }),
+                lstatSync(join(physical, entryName), { bigint: true }),
               )
             ) {
               continue;
             }
           }
           if (!regular && !isDirectory) {
-            const raw = await rawStat(joinPath(nativePath, entryName));
+            const raw = rawStat(joinPath(nativePath, entryName));
             if (!options.inspectChild) {
               nativeIdentity(raw);
             }
@@ -415,12 +437,12 @@ export async function* walkNative(
             }
             let candidate: BigIntStats;
             try {
-              candidate = await rawStat(file);
+              candidate = rawStat(file);
             } catch (error) {
               if (!missing(error)) {
                 throw error;
               }
-              if (!sameNative(before, await stat(nativePath), true)) {
+              if (!sameNative(before, stat(nativePath), true)) {
                 throw new Error('Missing purge candidate changed its parent.', { cause: error });
               }
               child.removed = true;
@@ -438,10 +460,10 @@ export async function* walkNative(
             await policy.checkpoint('before-unlink');
             policy.assertCurrent();
             signal.throwIfAborted();
-            if (!sameNative(before, await stat(nativePath), true)) {
+            if (!sameNative(before, stat(nativePath), true)) {
               throw new Error('Purge parent changed.');
             }
-            const fresh = await rawStat(file);
+            const fresh = rawStat(file);
             if (
               !fresh.isFile() ||
               fresh.nlink !== 1n ||
@@ -455,7 +477,7 @@ export async function* walkNative(
             root.work.unlinks++;
             child.removed = true;
             policy.outcome(partition, 'deleted', file);
-            const after = await stat(nativePath);
+            const after = stat(nativePath);
             if (!sameObject(before, after) || before[6] !== after[6]) {
               throw new Error('Purge parent was replaced.');
             }
@@ -486,7 +508,7 @@ export async function* walkNative(
             child.pruned,
           );
         }
-        const after = await stat(nativePath);
+        const after = stat(nativePath);
         if (!sameNative(before, after, true)) {
           throw new Error('Native directory changed during traversal.');
         }

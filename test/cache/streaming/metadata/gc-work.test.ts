@@ -14,8 +14,9 @@
  * limitations under the License.
  */
 
-import { lstat, opendir, utimes, writeFile, readFile } from 'node:fs/promises';
+import { utimes, writeFile, readFile } from 'node:fs/promises';
 import type * as FsPromises from 'node:fs/promises';
+import type * as Fs from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   observationFixture,
@@ -27,10 +28,36 @@ import { recordEncodingWork } from '../../../../src/cache/streaming/codec/encodi
 import { MetadataPublicationSource } from '../../../../src/cache/streaming/metadata/metadata-publication-source';
 import { testRunPath } from '../../../support/test-run-root';
 
-// Count the actual APIs, including custom walks which do not increment nativeListings.
+// Count the actual APIs, including custom walks which do not increment nativeListings. The
+// native walk calls the sync variants; both record into one ordered list.
+const fsCalls = vi.hoisted(() => ({ stats: [] as string[], listings: [] as string[] }));
 vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof FsPromises>();
-  return { ...actual, lstat: vi.fn(actual.lstat), opendir: vi.fn(actual.opendir) };
+  return {
+    ...actual,
+    lstat: ((...a: Parameters<typeof actual.lstat>) => {
+      fsCalls.stats.push(String(a[0]));
+      return actual.lstat(...a);
+    }) as typeof actual.lstat,
+    opendir: (...a: Parameters<typeof actual.opendir>) => {
+      fsCalls.listings.push(String(a[0]));
+      return actual.opendir(...a);
+    },
+  };
+});
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof Fs>();
+  return {
+    ...actual,
+    lstatSync: ((...a: Parameters<typeof actual.lstatSync>) => {
+      fsCalls.stats.push(String(a[0]));
+      return actual.lstatSync(...a);
+    }) as typeof actual.lstatSync,
+    opendirSync: (...a: Parameters<typeof actual.opendirSync>) => {
+      fsCalls.listings.push(String(a[0]));
+      return actual.opendirSync(...a);
+    },
+  };
 });
 const fixtures: Awaited<ReturnType<typeof observationFixture>>[] = [];
 afterEach(async () => {
@@ -74,10 +101,8 @@ it('never re-admits unrelated retained trees after fixed shared-parent deletions
         }
       }
       await captureFixtureObservations(f.store, { budget: f.budget });
-      const native = vi.mocked(lstat),
-        listings = vi.mocked(opendir);
-      native.mockClear();
-      listings.mockClear();
+      fsCalls.stats.length = 0;
+      fsCalls.listings.length = 0;
       const before = { ...f.store.root.work },
         codec = { ...recordEncodingWork };
       let afterDeletion:
@@ -86,8 +111,8 @@ it('never re-admits unrelated retained trees after fixed shared-parent deletions
       vi.spyOn(f.store, 'fail').mockImplementation(async (name) => {
         if (name === 'gc-target-deleted' && ++completions === 2) {
           afterDeletion = {
-            native: native.mock.calls.length,
-            listings: listings.mock.calls.length,
+            native: fsCalls.stats.length,
+            listings: fsCalls.listings.length,
             work: { ...f.store.root.work },
             codec: { ...recordEncodingWork },
           };
@@ -100,8 +125,8 @@ it('never re-admits unrelated retained trees after fixed shared-parent deletions
         Object.fromEntries(Object.keys(a).map((key) => [key, a[key] - b[key]]));
       const managed = (p: unknown) => String(p).startsWith(f.root + '/');
       const control = f.store.root.resolve('.mammoth');
-      const calls = native.mock.calls.map(([p]) => String(p));
-      const opened = listings.mock.calls.map(([p]) => String(p));
+      const calls = [...fsCalls.stats];
+      const opened = [...fsCalls.listings];
       const work = difference(
         f.store.root.work as unknown as Record<string, number>,
         before as unknown as Record<string, number>,
@@ -153,7 +178,7 @@ it('never re-admits unrelated retained trees after fixed shared-parent deletions
       }
       const selectionBefore = { ...f.store.root.work },
         selectionCodec = { ...recordEncodingWork },
-        selectionStats = native.mock.calls.length;
+        selectionStats = fsCalls.stats.length;
       const source = await MetadataPublicationSource.survivors(owner);
       try {
         for (const id of ids) {
@@ -178,7 +203,7 @@ it('never re-admits unrelated retained trees after fixed shared-parent deletions
         expect(names.every((name) => name.startsWith('retained/') && !name.endsWith('.lock'))).toBe(
           true,
         );
-        const selectionCalls = native.mock.calls.slice(selectionStats).map(([p]) => String(p));
+        const selectionCalls = fsCalls.stats.slice(selectionStats);
         expect(selectionCalls.filter(managed)).toEqual([]);
         results[results.length - 1].selection = {
           stats: selectionCalls.length,

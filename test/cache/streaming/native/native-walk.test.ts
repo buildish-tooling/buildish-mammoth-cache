@@ -329,3 +329,32 @@ it('requires a reliable protected child ID while permitting device zero', () => 
   expect(nativeIds({ dev: 0n, ino: 42n })).toEqual(['0', '42']);
   expect(() => nativeIds({ dev: 1n, ino: 0n })).toThrow('Unsupported native object identity');
 });
+it('yields to the event loop during a long synchronous walk so timer aborts land mid-walk', async () => {
+  const f = await fixture(),
+    width = 3000;
+  await mkdir(path.join(f.directory, 'shared'));
+  await Promise.all(
+    Array.from({ length: width }, (_, i) =>
+      writeFile(path.join(f.directory, 'shared', 'f' + String(i).padStart(4, '0')), ''),
+    ),
+  );
+  const controller = new AbortController(),
+    reason = new Error('timer abort');
+  let files = 0;
+  await expect(
+    (async () => {
+      for await (const event of walkNative(f.root, '', {
+        budget: f.budget,
+        signal: controller.signal,
+      })) {
+        if (event.tag === 'file' && ++files === 1) {
+          // Runs only when the walk gives the event loop a turn; stats are synchronous.
+          setImmediate(() => controller.abort(reason));
+        }
+      }
+    })(),
+  ).rejects.toBe(reason);
+  // At most one yield interval (1024 stats) passes before the abort is seen.
+  expect(files).toBeLessThanOrEqual(1025);
+  expect(f.budget.retained).toBe(0);
+});

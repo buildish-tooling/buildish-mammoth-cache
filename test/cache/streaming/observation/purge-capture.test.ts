@@ -15,6 +15,7 @@
  */
 
 import type * as Fs from 'node:fs/promises';
+import type * as SyncFs from 'node:fs';
 import { lstat, utimes, writeFile, link, symlink, mkdir, rename } from 'node:fs/promises';
 import { setTimeout } from 'node:timers/promises';
 import { captureFixtureObservations as captureObservations } from '../observation-fixtures';
@@ -80,6 +81,44 @@ vi.mock('node:fs/promises', async (original) => {
         counts.unlinks++;
       }
       return actual.unlink(...a);
+    },
+  };
+});
+// The native walk stats and lists synchronously; count and intercept those calls the same way.
+vi.mock('node:fs', async (original) => {
+  const actual = await original<typeof SyncFs>();
+  const watched = (path: unknown) => {
+    const p = String(path).replaceAll('\\', '/');
+    return counts.root && (p === counts.root || p.startsWith(counts.root + '/data'));
+  };
+  return {
+    ...actual,
+    lstatSync: ((...a: Parameters<typeof actual.lstatSync>) => {
+      if (watched(a[0])) {
+        counts.stats++;
+      }
+      if (counts.forbidden && String(a[0]).startsWith(counts.forbidden)) {
+        throw new Error('Unexpected opaque descendant stat');
+      }
+      const value = actual.lstatSync(...a)!;
+      counts.onStat?.(String(a[0]));
+      return String(a[0]) === counts.crossDevice
+        ? new Proxy(value, {
+            get(target, key) {
+              const v = Reflect.get(target, key);
+              return key === 'dev' ? BigInt(v) + 1n : typeof v === 'function' ? v.bind(target) : v;
+            },
+          })
+        : value;
+    }) as typeof actual.lstatSync,
+    opendirSync: (...a: Parameters<typeof actual.opendirSync>) => {
+      if (watched(a[0])) {
+        counts.listings++;
+      }
+      if (counts.forbidden && String(a[0]).startsWith(counts.forbidden)) {
+        throw new Error('Unexpected opaque descendant listing');
+      }
+      return actual.opendirSync(...a);
     },
   };
 });
@@ -405,7 +444,7 @@ it('treats an already absent candidate as an executed no-op without extra discov
 });
 
 it.each(['abort', 'revoke'] as const)(
-  'does not unlink after %s during the final awaited candidate stat',
+  'does not unlink after %s during the final candidate stat',
   async (kind) => {
     const f = await fixture({ 'data/runtime.lock': 'lock' }),
       controller = new AbortController();

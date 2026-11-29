@@ -15,6 +15,7 @@
  */
 
 import type * as Fs from 'node:fs/promises';
+import type * as SyncFs from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { observationFixture } from '../observation-fixtures';
 import { PartitionSummaries } from '../../../../src/cache/streaming/observation/partition-summaries';
@@ -49,6 +50,29 @@ vi.mock('node:fs/promises', async (original) => {
         counts.unlinks++;
       }
       return actual.unlink(...args);
+    },
+  };
+});
+// The native walk stats and lists synchronously; count those calls the same way.
+vi.mock('node:fs', async (original) => {
+  const actual = await original<typeof SyncFs>();
+  const managed = (p: unknown) =>
+    String(p)
+      .replaceAll('\\', '/')
+      .startsWith(counts.root + '/caches');
+  return {
+    ...actual,
+    lstatSync: ((...args: Parameters<typeof actual.lstatSync>) => {
+      if (managed(args[0])) {
+        counts.stats++;
+      }
+      return actual.lstatSync(...args);
+    }) as typeof actual.lstatSync,
+    opendirSync: (...args: Parameters<typeof actual.opendirSync>) => {
+      if (managed(args[0])) {
+        counts.listings++;
+      }
+      return actual.opendirSync(...args);
     },
   };
 });
