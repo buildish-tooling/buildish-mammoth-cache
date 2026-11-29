@@ -59,7 +59,7 @@ export interface CachePartitionDefinition {
   /**
    * Partition include-globs relative to the build tool's cache root.
    *
-   * These remain stable across machines and contribute to the model identity.
+   * These remain stable across machines and contribute to the partition compatibility key.
    */
   readonly relativeIncludeGlobs: readonly string[];
   /**
