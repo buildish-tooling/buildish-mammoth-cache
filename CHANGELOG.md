@@ -30,6 +30,10 @@ limitations under the License.
   acceptance indexes the staging from what it recorded instead of walking it again, and
   disposable trees are retired with synchronous calls.
 
+- Plan an aggregator's worker install from the tree the base install just left instead of walking
+  the whole cache root again. Directories restored intact from a trusted base are walked only
+  when a worker writes into them.
+
 - Install a single-writer snapshot entry by entry when its partition root is present with the
   same mode: new, changed and stale entries are placed or deleted, and files with the same size,
   mode and mtime millisecond are kept. Worker snapshots are adopted from the installed staging by

@@ -30,6 +30,7 @@ install-admission                 admit operations; record parents to re-check
 install-program                   batch admitted operations
 install-execute                   mutate (insert / replace via backup / delete)
 install-retire                    remove backups of completed operations
+install-carried                   hand the resulting tree to the next plan of the invocation
 ```
 
 | File                                                 | Purpose                                                               |
@@ -46,11 +47,14 @@ install-retire                    remove backups of completed operations
 | [`install-parents.ts`](install-parents.ts)           | Owned per-install parent ledger.                                      |
 | [`install-parent-phase.ts`](install-parent-phase.ts) | In-process dirty-parent tracking during mutation.                     |
 | [`install-retire.ts`](install-retire.ts)             | Backup retirement.                                                    |
+| [`install-carried.ts`](install-carried.ts)           | `CarriedTree`: the tree an install left, in place of the next walk.   |
 
 ## Invariants
 
 - **Index once.** The current tree is walked a single time, during freeze; admission and
-  execution reuse the frozen indexes (see the performance rules in `AGENTS.md`).
+  execution reuse the frozen indexes (see the performance rules in `AGENTS.md`). A worker
+  install after the base install of the same prepare plans from the tree the base install
+  carried forward, walking only intact base directories it reads below.
 - **Authority is process-local.** Scratch rows, ledgers and decoded tuples never authorize
   a mutation by themselves; only objects created in this process do.
 - **Re-check at mutation.** Roots, parents, kinds and ownership are verified again just

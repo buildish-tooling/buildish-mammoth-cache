@@ -147,7 +147,8 @@ export async function buildObservedInstallIndex(
     let charge = 0;
     const entries: { name: string; kind: string; offset: number }[] = [];
     try {
-      if (intact && (partition === null || !frame.path || frame.count)) {
+      // A current tree retains intact only for a trusted base directory nothing reads below.
+      if (intact && (!frame.path || frame.count)) {
         throw new Error('Invalid retained intact source directory.');
       }
       let at = frame.tail;

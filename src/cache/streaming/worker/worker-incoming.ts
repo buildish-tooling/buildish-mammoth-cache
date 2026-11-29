@@ -37,6 +37,7 @@ import {
 } from '../metadata/metadata-install-context';
 import { freezeMetadataInstallPlan } from '../install/install-plan';
 import { executeInstall } from '../install/install-execute';
+import type { CarriedTree } from '../install/install-carried';
 import type { PublisherSweep } from '../lifecycle/lifecycle-handoff';
 import { DirectoryBreadthError, type WorkingBudget } from '../codec/working-budget';
 
@@ -258,15 +259,23 @@ export async function installWorkerMerge(
   budget: WorkingBudget,
   signal = new AbortController().signal,
   beforeInstall?: () => Promise<void>,
+  current?: CarriedTree,
 ): Promise<readonly MetadataSnapshot[]> {
   const binding = accepted.get(result);
   if (!binding || binding.store !== store) {
+    await current?.dispose();
     throw new Error('Unbound accepted worker merge.');
   }
-  const plan = await freezeMetadataInstallPlan(store, binding.context, budget, {
-    signal,
-    maxDirectoryEntries: binding.max,
-  });
+  let plan;
+  try {
+    plan = await freezeMetadataInstallPlan(store, binding.context, budget, {
+      signal,
+      maxDirectoryEntries: binding.max,
+      current,
+    });
+  } finally {
+    await current?.dispose();
+  }
   await beforeInstall?.();
   const snapshots: MetadataSnapshot[] = [],
     options = { timing: binding.timing, signal };

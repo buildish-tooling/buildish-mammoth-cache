@@ -17,20 +17,24 @@
 /** Walks the live managed root once and yields the rows that build the current-tree index. */
 
 import type { Value } from '../codec/encoding';
+import type { NativeIdentity } from '../native/native';
 import { walkNative, type WalkOptions, type WalkWork } from '../native/native-walk';
 import type { OwnedStore } from '../store/owned-store';
 
 // One current-root admission feeds the original operation index directly; no persisted stream.
+// `scope` walks one subtree below a parent whose identity the caller just observed.
 export async function* installCurrentRows(
   store: OwnedStore,
   options: Pick<WalkOptions, 'budget' | 'maxDirectoryEntries' | 'signal'>,
   work?: WalkWork,
+  scope?: { path: string; parentNative: NativeIdentity },
 ): AsyncGenerator<Value> {
   for await (const event of walkNative(
     store.root,
-    '',
+    scope?.path ?? '',
     {
       ...options,
+      ...(scope ? { parentNative: scope.parentNative } : {}),
       metadata: 'exclude',
       inspectChild: (child) => {
         if (

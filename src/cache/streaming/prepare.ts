@@ -55,6 +55,7 @@ import { MetadataBaseRestore } from './metadata/metadata-base-restore';
 import type { MetadataGeneration } from './metadata/metadata-base-records';
 import { dependencyGcSchedule, type GcScheduleConfig } from './lifecycle/dependency-gc-schedule';
 import { InstallScratch } from './install/install-scratch';
+import type { CarriedTree } from './install/install-carried';
 import { freezeMetadataInstallPlan } from './install/install-plan';
 import { executeInstall } from './install/install-execute';
 import { discoverWorkerArtifacts, acquireWorkerArtifacts } from './worker/worker-service';
@@ -273,7 +274,8 @@ export async function prepareStreaming(
   let restored: MetadataBaseRestore | undefined,
     merged: WorkerMergeResult | undefined,
     accepted: AcceptedWorkerMerge | undefined,
-    inherited: InstallScratch | undefined;
+    inherited: InstallScratch | undefined,
+    carried: CarriedTree | undefined;
   const snapshots = new Set<MetadataSnapshot>(),
     downloads: DownloadedWorkerArchive[] = [];
   let failure: unknown, answer: StreamingPrepareResult | undefined;
@@ -479,8 +481,9 @@ export async function prepareStreaming(
           pruneAggregates: prune,
         }),
       );
-      await timed(options, 'base install', () =>
-        executeInstall(store, plan, request.budget, { signal, inherited }),
+      // A following worker install plans from the tree this install leaves, without a walk.
+      carried = await timed(options, 'base install', () =>
+        executeInstall(store, plan, request.budget, { signal, inherited, carry: !!merged }),
       );
     }
     await store.fail('prepare-base-installed');
@@ -499,9 +502,16 @@ export async function prepareStreaming(
         fallback.set(snapshot.partition, snapshot);
       }
       if (accepted.incoming.length) {
+        const current = carried;
+        carried = undefined;
         const installed = await timed(options, 'worker install', () =>
-          installWorkerMerge(store, accepted!, request.budget, signal, () =>
-            assertLifecycleWindow(store, bindings, { signal, assertCurrent }),
+          installWorkerMerge(
+            store,
+            accepted!,
+            request.budget,
+            signal,
+            () => assertLifecycleWindow(store, bindings, { signal, assertCurrent }),
+            current,
           ),
         );
         for (const snapshot of installed) {
@@ -510,6 +520,8 @@ export async function prepareStreaming(
         }
       }
     }
+    await carried?.dispose();
+    carried = undefined;
     await store.fail('prepare-workers-installed');
     let sweep: PublisherSweep | null = null;
     if (publisherSweep) {
@@ -677,6 +689,7 @@ export async function prepareStreaming(
       settleNativeCleanup(
         [
           () => inherited?.close(),
+          () => carried?.dispose(),
           () => merged?.dispose(),
           () => accepted?.dispose(),
           () => restored?.dispose(),

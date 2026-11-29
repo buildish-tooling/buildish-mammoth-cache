@@ -26,6 +26,7 @@ import { canonical, add, equal, encodeRecord, decodeRecord, type Value } from '.
 import { sameNative, nativeIdentity, missing, type NativeIdentity } from '../native/native';
 import { IndexDirectories, indexedEntries, indexedNode } from './install-index';
 import { InstallScratch } from './install-scratch';
+import { CarriedTree } from './install-carried';
 import { isMavenTransientFile } from '../../maven-repository';
 import { isCacheMetadataPath } from '../../metadata-paths';
 import { retireOwnedDirectory } from '../store/owned-retirement';
@@ -86,9 +87,25 @@ const admitted = new WeakSet<object>();
 export class InstallAdmission {
   kind: 'file' | 'directory' = 'file';
   private scratch: InstallScratch | null = null;
+  private current = 0;
+  private selection: number | null = null;
   operations!: InstallScratch;
   private directories: IndexDirectories | null = null;
   readonly sourceDirectories: (IndexDirectories | null)[];
+
+  /** After the last batch: the tree this install left, for the invocation's next plan. */
+  carry(signal: AbortSignal): Promise<CarriedTree> {
+    this.assert(this.frozen.store);
+    return CarriedTree.capture(
+      this.frozen.store,
+      this.scratch!,
+      this.current,
+      this.selection,
+      this.budget,
+      this.frozen.maxDirectoryEntries,
+      signal,
+    );
+  }
 
   async currentDirectory(path: string): Promise<NativeIdentity | null> {
     const node = await this.directories!.directory(path);
@@ -159,6 +176,8 @@ export class InstallAdmission {
       }
       const scratch = reused.scratch;
       result.scratch = scratch;
+      result.current = reused.current;
+      result.selection = reused.selection;
       result.operations = await InstallScratch.create(store, budget);
       const directories = new IndexDirectories(scratch, reused.current);
       result.directories = directories;

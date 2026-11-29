@@ -30,6 +30,7 @@ import type { FrozenInstall } from './install-plan';
 import { InstallProgram, InstallReaders, type InstallBatch } from './install-program';
 import { InstallParentPhase } from './install-parent-phase';
 import { InstallScratch } from './install-scratch';
+import type { CarriedTree } from './install-carried';
 import type { OwnedStore } from '../store/owned-store';
 import { retireOwnedDirectory } from '../store/owned-retirement';
 import { retireBackup } from './install-retire';
@@ -402,9 +403,10 @@ export async function executeInstall(
           );
   }
   if (failure !== undefined) {
+    await result?.dispose();
     throw failure;
   }
-  return result!;
+  return result;
 }
 async function executeInstallAttempt(
   store: OwnedStore,
@@ -417,14 +419,17 @@ async function executeInstallAttempt(
     inherited?: InstallScratch;
     /** Runs after the last batch, while the frozen plan's index scratch is still readable. */
     installed?: () => Promise<void>;
+    /** Return the tree this install leaves, for a later plan of the same invocation. */
+    carry?: boolean;
   } = {},
-) {
+): Promise<CarriedTree | undefined> {
   const signal = options.signal ?? signalDefault(),
     admission = await InstallAdmission.create(store, frozen, budget, signal);
   const readers = new InstallReaders(store, budget, frozen.maxDirectoryEntries, admission);
   let program: InstallProgram | undefined, mutations: Mutations | undefined;
   let failure: unknown,
-    completed = false;
+    completed = false,
+    carried: CarriedTree | undefined;
   try {
     program = await InstallProgram.create(
       store,
@@ -451,6 +456,9 @@ async function executeInstallAttempt(
       await retireInstallBackups(program, mutations, signal);
     }
     completed = true;
+    if (options.carry) {
+      carried = await admission.carry(signal);
+    }
     await options.installed?.();
   } catch (error) {
     failure = error;
@@ -488,9 +496,16 @@ async function executeInstallAttempt(
     }
   }
   if (failure !== undefined) {
+    await carried?.dispose();
     throw failure;
   }
-  await store.retireInstallMetadata(frozen.plan);
+  try {
+    await store.retireInstallMetadata(frozen.plan);
+  } catch (error) {
+    await carried?.dispose();
+    throw error;
+  }
+  return carried;
 }
 
 async function closeInstallResources(resources: (Promise<unknown> | undefined)[]) {

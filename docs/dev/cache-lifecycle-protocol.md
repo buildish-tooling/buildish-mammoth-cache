@@ -424,6 +424,21 @@ Ownership is installed before awaits; cancellation/early admission/freeze errors
 close/revoke contexts and dispose known declared-empty roots. Primary and cleanup
 errors aggregate, preserving unresolved locations.
 
+When a worker install follows the base install in the same prepare, the base
+install hands it the tree it left instead of the worker freeze walking the live
+root again (threat model §5b: only this invocation writes the live root in
+between). After its last batch the base executor derives that tree from its
+frozen plan. Paths outside the selection come from the current index, and
+selected branch directories and placed roots get one `lstat` each. Descendants
+of a placed root come from its source index, because a rename leaves them
+unchanged; the placed root must still match its source identity apart from the
+rename's times. Intact base directories stay intact nodes in the worker's current
+index. One is walked only when the worker selection reads below it: a source
+entry at that path, a source file replacing an ancestor, or a source directory at
+an ancestor Gradle workspace root, whose unit deletes stale entries. Expanding an
+unwalked intact node fails the install. The tree is single use and is discarded
+when no worker install consumes it; without a base install the worker freeze walks.
+
 A single-writer snapshot replaces its partition as one unit only when the current
 root is absent or has another mode. Otherwise selection merges it entry by entry:
 new entries are placed, stale entries are deleted, and a file whose current size,

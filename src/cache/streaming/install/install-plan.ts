@@ -24,9 +24,11 @@ import type { Value } from '../codec/encoding';
 import { canonical } from '../codec/encoding';
 import type { OwnedStore, Reference } from '../store/owned-store';
 import { InstallScratch } from './install-scratch';
-import { buildObservedInstallIndex, indexedNode } from './install-index';
+import { buildObservedInstallIndex, indexedNode, IndexDirectories } from './install-index';
+import { workspaceRoot } from '../../immutable-workspaces';
 import { selectInstall, type Selection, type InstallUnit } from './install-selection';
 import { installCurrentRows } from './install-current';
+import type { CarriedTree } from './install-carried';
 import { InstallParents } from './install-parents';
 import type { IndexedMetadataInput } from '../metadata/metadata-install-context';
 import { type MetadataInstallContext } from '../metadata/metadata-install-context';
@@ -48,6 +50,7 @@ export interface FrozenInstall {
 interface InstallIndexes {
   readonly scratch: InstallScratch;
   readonly current: number;
+  readonly selection: number | null;
   readonly sources: ReadonlyMap<number, number>;
 }
 
@@ -82,7 +85,13 @@ export async function freezeMetadataInstallPlan(
   store: OwnedStore,
   context: MetadataInstallContext,
   budget: WorkingBudget,
-  options: { pruneAggregates?: boolean; signal?: AbortSignal; maxDirectoryEntries?: number } = {},
+  options: {
+    pruneAggregates?: boolean;
+    signal?: AbortSignal;
+    maxDirectoryEntries?: number;
+    /** The tree an earlier install of this invocation left, in place of the live-root walk. */
+    current?: CarriedTree;
+  } = {},
 ): Promise<FrozenInstall> {
   context.assert(store);
   if (
@@ -107,6 +116,37 @@ export async function freezeMetadataInstallPlan(
     throw error;
   }
 }
+/**
+ * Whether selection reads the children of the current directory `path`: a source has an entry
+ * there, a source file replaces an ancestor directory, or a source directory makes an ancestor
+ * a Gradle workspace unit, whose stale entries are deleted.
+ */
+async function readsBelow(
+  sources: readonly IndexDirectories[],
+  path: string,
+  gradle: boolean,
+): Promise<boolean> {
+  for (let at = path; at; at = parentPath(at)) {
+    for (const source of sources) {
+      const member = await source.member(at);
+      if (!member) {
+        continue;
+      }
+      try {
+        if (
+          at === path ||
+          member.node[1] === 'file' ||
+          (gradle && member.node[1] === 'directory' && workspaceRoot(at) === at)
+        ) {
+          return true;
+        }
+      } finally {
+        member.release();
+      }
+    }
+  }
+  return false;
+}
 async function freezePlan(
   store: OwnedStore,
   suppliedInputs: readonly InstallInput[],
@@ -115,6 +155,7 @@ async function freezePlan(
     pruneAggregates?: boolean;
     signal?: AbortSignal;
     maxDirectoryEntries?: number;
+    current?: CarriedTree;
   },
   metadata: MetadataInstallContext,
 ): Promise<FrozenInstall> {
@@ -158,12 +199,27 @@ async function freezePlan(
         null,
         signal,
         async (accept) => {
-          for await (const value of installCurrentRows(store, {
-            budget,
-            signal,
-            maxDirectoryEntries,
-          })) {
-            await accept({ value, start: ordinal, end: ++ordinal, record: ordinal });
+          const walk = { budget, signal, maxDirectoryEntries };
+          if (!options.current) {
+            for await (const value of installCurrentRows(store, walk)) {
+              await accept({ value, start: ordinal, end: ++ordinal, record: ordinal });
+            }
+            return;
+          }
+          const sources = inputs.map((input) => new IndexDirectories(scratch, input.index));
+          try {
+            for await (const { value, intact } of options.current.take(
+              store,
+              (path) => readsBelow(sources, path, model.tuple[2] === 'gradle'),
+              walk,
+            )) {
+              signal.throwIfAborted();
+              await accept({ value, start: ordinal, end: ++ordinal, record: ordinal, intact });
+            }
+          } finally {
+            for (const source of sources) {
+              source.close();
+            }
           }
         },
       ),
@@ -380,6 +436,7 @@ async function freezePlan(
     indexes.set(frozen, {
       scratch,
       current: currentRoot,
+      selection: selected,
       sources: new Map(desired.map((d) => [d.partition, d.root])),
     });
     retained = scratch;

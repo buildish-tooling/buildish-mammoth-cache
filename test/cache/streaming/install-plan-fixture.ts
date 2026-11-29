@@ -23,6 +23,7 @@ import { freezeMetadataInstallPlan } from '../../../src/cache/streaming/install/
 import type { OwnedStore } from '../../../src/cache/streaming/store/owned-store';
 import type { ObjectRef, GenerationEntry } from '../../../src/cache/streaming/codec/native-records';
 import type { WorkingBudget } from '../../../src/cache/streaming/codec/working-budget';
+import type { CarriedTree } from '../../../src/cache/streaming/install/install-carried';
 export {
   assertFrozenInstall,
   type FrozenInstall,
@@ -47,7 +48,12 @@ export async function freezeInstallPlan(
   store: OwnedStore,
   offers: readonly FixtureIncoming[],
   budget: WorkingBudget,
-  options: { signal?: AbortSignal; maxDirectoryEntries?: number; pruneAggregates?: boolean } = {},
+  options: {
+    signal?: AbortSignal;
+    maxDirectoryEntries?: number;
+    pruneAggregates?: boolean;
+    current?: CarriedTree;
+  } = {},
 ) {
   if (new Set(offers.map((offer) => offer.partition)).size !== offers.length) {
     throw new Error('Duplicate source partition projection.');
