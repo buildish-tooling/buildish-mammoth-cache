@@ -252,7 +252,7 @@ jobs:
         working-directory: build/integration-fixtures/local-integration-bootstrap
         run: |
           ./gradlew --version
-          gradle_executable="$(find "$HOME/.gradle/wrapper/dists/gradle-9.6.1-bin" -type f -path '*/bin/gradle' -print -quit)"
+          gradle_executable="$(find "$HOME/.gradle/wrapper/dists/gradle-9.9.3-bin" -type f -path '*/bin/gradle' -print -quit)"
           test -x "$gradle_executable"
           echo "BUILDISH_TEST_GRADLE_EXECUTABLE=$gradle_executable" >> "$GITHUB_ENV"
 
@@ -320,11 +320,11 @@ jobs:
             unzip -q "$root/gradle-$version-bin.zip" -d "$root"
           done <<'VERSIONS'
           8.14.6 7988ed071b2a07900e2ec715fca15c6ab72bce6db433af301fa7fa7e9407bd24
-          9.6.1 9c0f7faeeb306cb14e4279a3e084ca6b596894089a0638e68a07c945a32c9e14
+          9.9.3 4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b
           VERSIONS
           {
-            echo "MAMMOTH_TEST_GRADLE_HOMES=[\"$root/gradle-8.14.6\",\"$root/gradle-9.6.1\"]"
-            echo "MAMMOTH_TEST_ENTRYPOINT_GRADLE_HOME=$root/gradle-9.6.1"
+            echo "MAMMOTH_TEST_GRADLE_HOMES=[\"$root/gradle-8.14.6\",\"$root/gradle-9.9.3\"]"
+            echo "MAMMOTH_TEST_ENTRYPOINT_GRADLE_HOME=$root/gradle-9.9.3"
             echo "MAMMOTH_TEST_ENTRYPOINT_MAVEN_HOME=$(dirname "$(dirname "$(command -v mvn)")")"
             echo "MAMMOTH_TEST_JAVA_HOME=$JAVA_HOME"
           } >> "$GITHUB_ENV"

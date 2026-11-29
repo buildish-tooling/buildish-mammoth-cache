@@ -181,9 +181,11 @@ The supported layouts are:
 
 - `scripts/<32-hex>/`: nonempty `metadata.bin`, `classes/` and
   `instrumented/classes/` directories, with other outputs such as `reports/`.
-- `accessors/<32-hex>/`: nonempty `metadata.bin`, `classes.jar` and `sources.jar`.
-- `accessors/<32-hex>/` with directory outputs: nonempty `metadata.bin`,
-  `classes/` and `sources/`, as declared by the
+- `accessors/<32-hex>/` (Gradle 9.7 and later): nonempty `metadata.bin`, `classes.jar`
+  and `sources.jar`, as declared by the
+  [Gradle 9.9.3 accessor implementation](https://github.com/gradle/gradle/blob/v9.9.3/platforms/core-configuration/kotlin-dsl/src/main/kotlin/org/gradle/kotlin/dsl/accessors/AccessorsClassPath.kt).
+- `accessors/<32-hex>/` with directory outputs (Gradle 9.6 and earlier): nonempty
+  `metadata.bin`, `classes/` and `sources/`, as declared by the
   [Gradle 9.6.1 accessor implementation](https://github.com/gradle/gradle/blob/v9.6.1/platforms/core-configuration/kotlin-dsl/src/main/kotlin/org/gradle/kotlin/dsl/accessors/AccessorsClassPath.kt).
 - `accessors/<32-hex>-PS/` (plugin-spec accessors) and `accessors/<32-hex>-VC/`
   (version-catalog accessors, generated when the build declares a catalog):

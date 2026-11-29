@@ -117,7 +117,7 @@ async function proveGradleLayerAndOverlay(useOverlay: boolean, width: number) {
   const executable = process.env.BUILDISH_TEST_GRADLE_EXECUTABLE;
   if (!executable) {
     throw new Error(
-      'Set BUILDISH_TEST_GRADLE_EXECUTABLE to an already installed Gradle 9.6.1 executable.',
+      'Set BUILDISH_TEST_GRADLE_EXECUTABLE to an already installed Gradle 9.9.3 executable.',
     );
   }
   const config = normalizeGradleActionConfig(readGradleActionInputs({ getInput: () => '' }), {
@@ -185,7 +185,7 @@ async function proveGradleLayerAndOverlay(useOverlay: boolean, width: number) {
       timeout: 30000,
       maxBuffer: 1024 * 1024,
     });
-    expect(version.stdout).toMatch(/^Gradle 9\.6\.1$/m);
+    expect(version.stdout).toMatch(/^Gradle 9\.9\.3$/m);
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const address = server.address();
     if (!address || typeof address === 'string') {

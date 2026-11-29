@@ -134,7 +134,7 @@ The Java-sharing, Groovy-workspace and metadata-eviction suites also use an alre
 Gradle via `BUILDISH_TEST_GRADLE_EXECUTABLE`. Set `BUILDISH_TEST_JAVA_21_HOME` and
 `BUILDISH_TEST_JAVA_25_HOME` to full installed JDK homes for the Java-sharing/Groovy cases.
 These cases skip locally when their tools are absent. The designated CI integration step
-provisions Gradle 9.6.1 and both JDKs and fails if these paths are missing.
+provisions Gradle 9.9.3 and both JDKs and fails if these paths are missing.
 
 ### GitHub integration graph
 
@@ -155,7 +155,7 @@ The readers repurpose the earlier native smoke jobs and wait for the aggregator'
 post-job publication. They restore into isolated cache/project locations, require a Mammoth
 cache hit and resolve all three workers' dependencies offline. Release-branch pushes retain
 Linux distributed checks without native readers; PR scenarios remain read-only.
-The Gradle fixture pins 9.6.1; Maven jobs provision a checksum-pinned 3.10.2 distribution
+The Gradle fixture pins 9.9.3; Maven jobs provision a checksum-pinned 3.10.2 distribution
 from Apache's download CDN (not Maven Central) into runner temp. Windows builds use native batch
 launchers under PowerShell.
 
