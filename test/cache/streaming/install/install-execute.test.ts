@@ -15,7 +15,7 @@
  */
 
 import { afterEach, expect, it, vi } from 'vitest';
-import { readFile } from 'node:fs/promises';
+import { chmod, readFile } from 'node:fs/promises';
 import { installFixture } from '../install-fixture';
 import { freezeInstallPlan } from '../install-plan-fixture';
 import { executeInstall } from '../../../../src/cache/streaming/install/install-execute';
@@ -236,6 +236,8 @@ it.each(['install-old-backed-up', 'install-source-renamed', 'install-rename-befo
   async (point) => {
     const f = await fixture();
     await f.files('', { 'state/old': 'old', 'state/sub/old': 'old-sub' });
+    // A different root mode keeps the whole-root snapshot replacement under test.
+    await chmod(f.store.root.resolve('state'), 0o700);
     const plan = await freezeInstallPlan(
       f.store,
       [await f.incoming('state', { 'state/new': 'new' })],
@@ -261,6 +263,8 @@ it.each(['install-old-backed-up', 'install-source-renamed', 'install-rename-befo
 it('restores a parked old root after cancellation before placing the replacement', async () => {
   const f = await fixture();
   await f.files('', { 'state/old': 'old' });
+  // A different root mode keeps the whole-root snapshot replacement under test.
+  await chmod(f.store.root.resolve('state'), 0o700);
   const plan = await freezeInstallPlan(
     f.store,
     [await f.incoming('state', { 'state/new': 'new' })],
@@ -283,6 +287,8 @@ it('restores a parked old root after cancellation before placing the replacement
 it('preserves a parked original when a return target is occupied', async () => {
   const f = await fixture();
   await f.files('', { 'state/old': 'old' });
+  // A different root mode keeps the whole-root snapshot replacement under test.
+  await chmod(f.store.root.resolve('state'), 0o700);
   const plan = await freezeInstallPlan(
     f.store,
     [await f.incoming('state', { 'state/new': 'new' })],
@@ -304,6 +310,8 @@ it('preserves a parked original when a return target is occupied', async () => {
 it('retains a partially retired backup without replaying deletion', async () => {
   const f = await fixture();
   await f.files('', { 'state/a': 'a', 'state/sub/b': 'b' });
+  // A different root mode keeps the whole-root snapshot replacement under test.
+  await chmod(f.store.root.resolve('state'), 0o700);
   const plan = await freezeInstallPlan(
     f.store,
     [await f.incoming('state', { 'state/new': 'new' })],
@@ -373,6 +381,8 @@ it('retains ownership when recording the completed backup fails', async () => {
 it('reports retained endpoints when reverse cleanup rename succeeds before its observation fails', async () => {
   const f = await fixture();
   await f.files('', { 'state/old': 'old' });
+  // A different root mode keeps the whole-root snapshot replacement under test.
+  await chmod(f.store.root.resolve('state'), 0o700);
   const plan = await freezeInstallPlan(
     f.store,
     [await f.incoming('state', { 'state/new': 'new' })],

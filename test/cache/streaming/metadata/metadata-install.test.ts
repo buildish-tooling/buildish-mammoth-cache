@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { mkdir, writeFile, readFile, rename } from 'node:fs/promises';
+import { chmod, mkdir, writeFile, readFile, rename } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import { installFixture } from '../install-fixture';
 import { resolveModel } from '../../../../src/cache/streaming/codec/model';
@@ -437,6 +437,8 @@ it.each(['old-backup', 'new-installed'])(
       },
     });
     await f.files('', { 'state/old': 'old', 'state/sub/old': 'old-sub' });
+    // A different root mode keeps the whole-root snapshot replacement under test.
+    await chmod(f.store.root.resolve('state'), 0o700);
     const c = await discover(f),
       plan = await freezeMetadataInstallPlan(f.store, c, f.budget);
     armed = true;

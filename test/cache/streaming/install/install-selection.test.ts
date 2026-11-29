@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { chmod, utimes } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import { installFixture } from '../install-fixture';
 import { installCurrentRows } from '../../../../src/cache/streaming/install/install-current';
@@ -140,13 +141,80 @@ it('keeps untouched aggregate files and excludes protected snapshot siblings', a
     ['state/stale', 'delete'],
   ]);
 });
-it('coarsens a complete snapshot using its admitted metadata', async () => {
+it('coarsens a complete snapshot when the current root has another mode', async () => {
   const f = await fixture();
   await f.files('', { 'state/old/a': 'old', 'state/old/b': 'old' });
+  await chmod(f.store.root.resolve('state'), 0o700);
   const ops = await select(f, [await f.incoming('state', { 'state/new/a': 'new' })]);
   expect(ops.map((o) => [o[2], o[3], o[7]])).toEqual([
     ['state', 'directory', ['snapshot', 'state', 'partition']],
   ]);
+});
+it('merges a present snapshot entry by entry and keeps files with equal size, mode and mtime ms', async () => {
+  const f = await fixture();
+  await f.files('', {
+    'state/same/a': 'same',
+    'state/same/b': 'same',
+    'state/rewritten': 'old!',
+    'state/touched': 'same',
+    'state/mode': 'same',
+    'state/stale/x': 'old',
+  });
+  const incoming = await f.incoming('state', {
+    'state/same/a': 'same',
+    'state/same/b': 'same',
+    'state/rewritten': 'new!',
+    'state/touched': 'same',
+    'state/mode': 'same',
+    'state/fresh/y': 'new',
+  });
+  const at = (root: string, path: string, seconds: number) =>
+    utimes(f.store.root.resolve(root ? root + '/' + path : path), seconds, seconds);
+  for (const path of [
+    'state/same/a',
+    'state/same/b',
+    'state/rewritten',
+    'state/touched',
+    'state/mode',
+  ]) {
+    await at('', path, 1000.0001);
+    // Same millisecond, different nanoseconds: the snapshot copy sets times with float seconds.
+    await at(incoming.nativeRoot, path, path === 'state/touched' ? 1000.002 : 1000.0004);
+  }
+  await chmod(f.store.root.resolve(incoming.nativeRoot + '/state/mode'), 0o600);
+  await chmod(f.store.root.resolve('state/mode'), 0o644);
+  const ops = await select(f, [incoming]);
+  // A same-size rewrite within the same millisecond is accepted as unchanged.
+  expect(ops.map((o) => [o[2], o[3], o[5] === null ? 'delete' : 'place'])).toEqual([
+    ['state/fresh', 'directory', 'place'],
+    ['state/mode', 'file', 'place'],
+    ['state/stale', 'directory', 'delete'],
+    ['state/touched', 'file', 'place'],
+  ]);
+  expect(ops.every((o) => o[7]![0] === 'snapshot')).toBe(true);
+});
+it('selects only changed units of a shared snapshot directory', async () => {
+  const counts: number[] = [];
+  for (const width of [8, 32]) {
+    const f = await fixture();
+    const current: Record<string, string> = {},
+      desired: Record<string, string> = {};
+    for (let unit = 0; unit < width; unit++) {
+      for (let n = 0; n < 3; n++) {
+        const path = `state/shared/u${String(unit).padStart(3, '0')}/${n}`;
+        current[path] = 'body';
+        desired[path] = unit === 0 && n === 0 ? 'longer' : 'body';
+      }
+    }
+    await f.files('', current);
+    const incoming = await f.incoming('state', desired);
+    for (const path of Object.keys(current)) {
+      await utimes(f.store.root.resolve(path), 1000, 1000);
+      await utimes(f.store.root.resolve(incoming.nativeRoot + '/' + path), 1000, 1000);
+    }
+    counts.push((await select(f, [incoming])).length);
+  }
+  expect(counts).toEqual([1, 1]);
 });
 it('an explicit empty snapshot deletes complete owned stale trees', async () => {
   const f = await fixture();

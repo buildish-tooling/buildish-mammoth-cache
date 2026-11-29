@@ -413,6 +413,14 @@ Ownership is installed before awaits; cancellation/early admission/freeze errors
 close/revoke contexts and dispose known declared-empty roots. Primary and cleanup
 errors aggregate, preserving unresolved locations.
 
+A single-writer snapshot replaces its partition as one unit only when the current
+root is absent or has another mode. Otherwise selection merges it entry by entry:
+new entries are placed, stale entries are deleted, and a file whose current size,
+mode and mtime millisecond equal the snapshot's is kept. Directories with another
+mode are replaced as a subtree. The millisecond is the portable timestamp bucket,
+since snapshot copies set times with float seconds. A same-size rewrite within one
+millisecond that keeps the mode is therefore missed, as for aggregate partitions.
+
 ## Final worker native producer capability
 
 Complete every input archive, mandatory body (including losers), conflicts, late

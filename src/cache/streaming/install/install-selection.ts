@@ -23,6 +23,7 @@ import { workspaceRoot, workspaceKind } from '../../immutable-workspaces';
 import type { Value } from '../codec/encoding';
 import type { ResolvedModel } from '../codec/model';
 import type { InstallScratch } from './install-scratch';
+import type { NativeIdentity } from '../native/native';
 import {
   indexedNode,
   indexedEntries,
@@ -95,6 +96,16 @@ export async function selectionPage(
 // Protocol: docs/dev/cache-lifecycle-protocol.md#install-batches-and-recovery.
 // Both frozen inventories are complete before this join: ownership summaries allow
 // selection/coarsening BEFORE old-body hashing, with no speculative live changes.
+/**
+ * Protocol: docs/dev/cache-lifecycle-protocol.md#install-batches-and-recovery. A snapshot
+ * file with the current file's size, mode and mtime millisecond is treated as unchanged.
+ */
+function unchangedSnapshotFile(old: IndexedNode, source: IndexedNode): boolean {
+  const a = old[3] as NativeIdentity,
+    b = source[3] as NativeIdentity;
+  return a[5] === b[5] && a[6] === b[6] && BigInt(a[8]) / 1000000n === BigInt(b[8]) / 1000000n;
+}
+
 export async function selectInstall(
   scratch: InstallScratch,
   model: ResolvedModel,
@@ -270,6 +281,13 @@ export async function selectInstall(
         if (old && !physicalOld(p)) {
           throw new Error('Replacement preimage is not wholly owned by selected partition.');
         }
+        if (
+          old?.[1] === 'file' &&
+          model.partitions[p][3] === 'single-writer' &&
+          unchangedSnapshotFile(old, source.node)
+        ) {
+          return null;
+        }
         return appendOp(p, source.offset, oldOffset, 'file', unit(p, path, 'file', scope, direct));
       }
       if (path && single >= 0 && dirs.length === 1 && sources.length === 1) {
@@ -279,7 +297,13 @@ export async function selectInstall(
         if (!old && !snapshot && scope === null && source.node[6] === 0) {
           return appendOp(p, source.offset, null, 'directory', ['directory', path, 'subtree']);
         }
-        if ((snapshot || scope !== null) && (!old || physicalOld(p))) {
+        // A present snapshot directory with the same mode is merged entry by entry below.
+        const incremental =
+          snapshot &&
+          scope === null &&
+          old?.[1] === 'directory' &&
+          (old[3] as NativeIdentity)[6] === (source.node[3] as NativeIdentity)[6];
+        if ((snapshot || scope !== null) && (!old || physicalOld(p)) && !incremental) {
           return appendOp(
             p,
             source.offset,
