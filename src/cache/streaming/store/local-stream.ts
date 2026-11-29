@@ -78,6 +78,7 @@ export class LocalStreamGrammar {
   constructor(
     private readonly purpose: LocalPurpose,
     private readonly options: LocalStreamOptions,
+    produced = false,
   ) {
     z.enum(localPurposes).parse(purpose);
     if (options.partition !== null) {
@@ -89,6 +90,7 @@ export class LocalStreamGrammar {
         options.codec.schemas,
         options.budget,
         options.maxDirectoryEntries,
+        produced && purpose === 'observations',
       );
     }
     if (purpose === 'handoff') {
@@ -493,7 +495,8 @@ export async function* writeLocalStream(
   signal = new AbortController().signal,
   onRow?: (row: LocalRow) => Promise<void>,
 ): AsyncGenerator<Buffer> {
-  const grammar = new LocalStreamGrammar(purpose, options),
+  // Only observation capture writes observations, from rows its own walk rendered.
+  const grammar = new LocalStreamGrammar(purpose, options, true),
     digest = new Digest('local-' + purpose),
     raw = createHash('sha256');
   let bytes = 0,

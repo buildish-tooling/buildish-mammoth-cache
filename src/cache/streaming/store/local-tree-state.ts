@@ -90,8 +90,17 @@ export class LocalTreeState {
     private readonly schemas: LocalSchemas,
     private readonly budget: WorkingBudget,
     private readonly maxEntries = 100000,
+    /**
+     * Observation rows rendered by this process from its own walk. Their tuple shapes are
+     * not parsed again; ordering, bindings, owners and evidence digests are still checked.
+     */
+    private readonly produced = false,
   ) {
     this.tree = new TreeState(budget, maxEntries);
+  }
+
+  private observation<T>(schema: { parse(value: unknown): T }, value: Value): T {
+    return this.produced ? (value as T) : schema.parse(value);
   }
 
   private frame(): Projection {
@@ -101,8 +110,9 @@ export class LocalTreeState {
     return this.frames[this.frames.length - 1];
   }
 
-  private owner(path: string): string {
-    const partition = this.schemas.options.model.owner(path)[0];
+  /** `produced` rows carry the owner capture resolved for them; reading back recomputes it. */
+  private owner(path: string, produced?: string): string {
+    const partition = produced ?? this.schemas.options.model.owner(path)[0];
     if (this.active && this.active.unit[0] !== 'maven-directory') {
       if (this.active.owner !== null && this.active.owner !== partition) {
         throw new Error('Split local workspace owner.');
@@ -143,7 +153,7 @@ export class LocalTreeState {
     if (tag === 'dir-open') {
       const row =
         this.purpose === 'observations'
-          ? this.schemas.rows.observationDirectory.parse(value)
+          ? this.observation(this.schemas.rows.observationDirectory, value)
           : z.tuple([z.literal('dir-open'), pathSchema]).parse(value);
       if (this.active?.unit[2] === 'direct') {
         throw new Error('Directory inside direct local unit.');
@@ -177,7 +187,7 @@ export class LocalTreeState {
       if (this.purpose !== 'observations') {
         throw new Error('Child projection in activity.');
       }
-      const row = this.schemas.rows.child.parse(value),
+      const row = this.observation(this.schemas.rows.child, value),
         f = this.frame(),
         directory = row[2] === 'directory';
       if (f.phase === 'body' || (!directory && f.phase === 'directory')) {
@@ -229,7 +239,7 @@ export class LocalTreeState {
     } else if (tag === 'file' || tag === 'upsert' || tag === 'used') {
       let name: string, partition: string;
       if (this.purpose === 'observations') {
-        const row = this.schemas.rows.observationFile.parse(value);
+        const row = this.observation(this.schemas.rows.observationFile, value);
         name = row[1];
         partition = row[2];
         const path = joinPath(this.tree.path, name);
@@ -251,7 +261,7 @@ export class LocalTreeState {
       const path = joinPath(this.tree.path, name);
       this.tree.file(path);
       this.active?.markers?.file(path);
-      if (this.owner(path) !== partition) {
+      if (this.owner(path, this.produced ? partition : undefined) !== partition) {
         throw new Error('Wrong local activity/observation owner.');
       }
       const root = recognizedRoot(this.schemas.options.model, path);
