@@ -38,7 +38,7 @@ limitations under the License.
 
 **Provenance legend:** _(documented)_ means the claim is present in repository docs, action metadata, tests, or source comments; _(maintainer)_ means confirmed by a maintainer; _(inferred)_ means derived from source behavior or project shape and should be confirmed before publication.
 
-**Draft confidence:** Rough count: 63 documented / 0 maintainer / 38 inferred. The largest inferred areas are operational assumptions, negative side-effect claims, and exact resource-exhaustion thresholds.
+**Draft confidence:** Rough count: 63 documented / 8 maintainer / 38 inferred. The largest inferred areas are operational assumptions, negative side-effect claims, and exact resource-exhaustion thresholds.
 
 Buildish Mammoth Cache is a Node.js GitHub Action that manages Gradle and Maven build-tool cache directories in CI. It restores and saves partitioned base caches, supports distributed worker/aggregator delta exchange across parallel jobs, and for Gradle can validate and provision missing `gradle-wrapper.jar` files before the build runs. _(documented)_
 
@@ -152,6 +152,7 @@ Concurrency assumptions:
 - Within one job, prepare/finalize state is paired through GitHub post-action state and a single-run prepare guard. _(documented)_
 - Distributed workers may run concurrently, but only aggregators save merged base cache state; workers upload deltas instead of saving the base cache. _(documented)_
 - Duplicate dependent delta paths are rejected by default; operators can opt into newest-mtime resolution with `allow-duplicate-dependent-delta-paths=true`. _(documented)_
+- No other process is expected to modify the cache roots or Mammoth's own state while a Mammoth step runs. A process that does so runs as the same user in the same job, and could equally write arbitrary cache content beforehand or tamper with the Mammoth process; see §5b. _(maintainer)_
 
 Memory, CPU, and time assumptions:
 
@@ -192,6 +193,27 @@ What the project does not do to its host:
 | `BUILDISH_MAMMOTH_CACHE_GRADLE_GPG_COMMAND`  | unset                                            | Windows-only absolute GPG override; validated before spawn. Ignored on non-Windows.                                                                                                                                                                        | Supported escape hatch. _(documented)_                                                     |
 | `maven-user-home`                            | `$MAVEN_USER_HOME` or `~/.m2`                    | Can target an absolute Maven user-home path outside the workspace, including its repository and wrapper distribution state.                                                                                                                                | Supported; operators must isolate custom roots across trust zones. _(documented)_          |
 | `gradle-user-home`                           | Tool default                                     | Non-default values are rejected by the current version.                                                                                                                                                                                                    | Supported default only. _(documented)_                                                     |
+
+## 5b. Filesystem Trust Zones and Validation Cost
+
+Each filesystem check must address an in-scope adversary (§7) or a concrete correctness failure
+in the zone where it runs. Checks that only defend against a concurrent same-user process add I/O
+without adding a security boundary, because such a process is out of scope (§3, §7). Validate
+evidence once per stable phase and pass it on, rather than repeating the same check in every
+helper or for every operation. _(maintainer)_
+
+| Zone                  | Contents                                                                                                         | What can go wrong                                                                                                                                              | Required checks                                                                                                                                                                                                     | Not required                                                                                                                           |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Untrusted input       | Restored base-cache objects and downloaded worker artifacts, until admitted                                      | A malicious producer or worker (§7) supplies traversal paths, links, special files, oversized or tampered entries.                                             | Schema, path, entry type (no symbolic links, hard links or special files), size bounds and digests, once per entry when the archive is read or extracted.                                                           | Validating the same entry again in later phases.                                                                                       |
+| Live cache roots      | The Gradle user home or Maven local repository partitions the build uses                                         | Correctness: a background process left running by the build changes files during capture; a root or partition directory is a symbolic link or not a directory. | Root and partition-root type and link checks once per phase; no-follow traversal with the entry type checks of that traversal; one consistency check where content is hashed or copied (identity before and after). | Re-walking every ancestor for each operation; repeated identity checks on the same path without an intervening untrusted write.        |
+| Mammoth-owned staging | `.mammoth/<invocation>/` paths created by the current invocation: staging, snapshots, downloads, install scratch | Nothing in scope: only the current Mammoth process writes there.                                                                                               | Root binding once per phase. The invocation's in-memory index is authoritative for paths it created.                                                                                                                | Ancestor walks, identity checks before and after reads or writes, link-count and device checks on paths the invocation created itself. |
+
+Interrupted invocations must fail safe, not be recovered. GitHub-hosted runners discard their
+filesystem with the job. Within a job, the post step must detect a missing or incomplete main-step
+handoff and skip, without repairing state. On persistent roots, such as self-hosted runners, an
+invocation must not install or publish from state left by an earlier invocation; it rejects or
+discards that state and proceeds cold where needed. Durable intent journals, per-operation recovery
+records and `fsync` are not required. _(maintainer)_
 
 ## 6. Assumptions About Inputs
 
@@ -293,6 +315,7 @@ Out-of-scope adversaries:
 - An attacker who controls the trusted branch workflow YAML or action inputs has already crossed the repository's CI trust boundary. _(inferred)_
 - An attacker who controls the runner host, Node runtime, filesystem semantics, GPG binary, GitHub toolkit implementation, or GitHub cache/artifact service is outside this component's enforceable boundary. _(inferred)_
 - An attacker who can read repository secrets through another workflow step is outside this action's boundary. _(inferred)_
+- A process in the same job or running as the same OS user that modifies cache roots or Mammoth-owned state while Mammoth runs. It can already write arbitrary cache content or tamper with the Mammoth process, so races between a check and a use are not a security boundary (§5b). _(maintainer)_
 - An attacker who requires maintainers to run non-default or discouraged configurations is handled as non-default-build or property-disclaimed triage, depending on maintainer stance. _(inferred)_
 
 ## 8. Security Properties the Project Provides
@@ -393,16 +416,19 @@ Operators and workflow authors must:
 
 ## 11a. Known Non-Findings
 
-| Reported pattern                                                                             | Why it is not a bug under this model                                                                                       | Suppression guidance                                                                                             |
-| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `github-token` or `GITHUB_TOKEN` is read from inputs/env.                                    | Token use is intentional; headers are scoped to exact HTTPS GitHub API host and diagnostics log presence only. See §8.     | Suppress if no token value is logged or sent to a non-matching host. _(documented)_                              |
-| `safeHtml()` exists and can mark strings safe.                                               | It is an explicit opt-in for trusted literals/pre-sanitized fragments; normal dynamic content should use escaping helpers. | Flag only call sites passing attacker-controlled raw values. _(documented)_                                      |
-| `gpg` is spawned.                                                                            | GPG is required for detached-signature verification; environment is stripped and Windows override is validated.            | Suppress generic spawn findings unless command path validation or env stripping is bypassed. _(documented)_      |
-| Cache save is skipped for `distributed-worker`.                                              | This is intentional writer coordination, not a broken save path.                                                           | Suppress reports claiming workers should save base cache. _(documented)_                                         |
-| Default-branch and pull-request base-branch generations can warm a cold current-ref lineage. | The fallback is explicit and remains inside the same action-owned compatibility family.                                    | Treat as by design unless backend scoping lets the lineage cross an unrepresented trust boundary. _(documented)_ |
-| Hard excludes cannot be removed by custom partitions.                                        | Hard excludes are deliberate safety policy for known volatile/secret/lock files.                                           | Suppress reports treating this as lack of configurability. _(documented)_                                        |
-| Delta manifests use normalized relative paths instead of absolute paths.                     | This prevents worker absolute paths from leaving the worker and is required for portability.                               | Suppress reports expecting absolute path preservation in artifacts. _(documented)_                               |
-| Non-`src/` findings in tests, docs, release tooling, or `node_modules`.                      | Those components are out of this runtime model unless they demonstrate a reachable runtime issue.                          | Route to `OUT-OF-MODEL: unsupported-component`. _(inferred)_                                                     |
+| Reported pattern                                                                                                  | Why it is not a bug under this model                                                                                       | Suppression guidance                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `github-token` or `GITHUB_TOKEN` is read from inputs/env.                                                         | Token use is intentional; headers are scoped to exact HTTPS GitHub API host and diagnostics log presence only. See §8.     | Suppress if no token value is logged or sent to a non-matching host. _(documented)_                                                 |
+| `safeHtml()` exists and can mark strings safe.                                                                    | It is an explicit opt-in for trusted literals/pre-sanitized fragments; normal dynamic content should use escaping helpers. | Flag only call sites passing attacker-controlled raw values. _(documented)_                                                         |
+| `gpg` is spawned.                                                                                                 | GPG is required for detached-signature verification; environment is stripped and Windows override is validated.            | Suppress generic spawn findings unless command path validation or env stripping is bypassed. _(documented)_                         |
+| Cache save is skipped for `distributed-worker`.                                                                   | This is intentional writer coordination, not a broken save path.                                                           | Suppress reports claiming workers should save base cache. _(documented)_                                                            |
+| Default-branch and pull-request base-branch generations can warm a cold current-ref lineage.                      | The fallback is explicit and remains inside the same action-owned compatibility family.                                    | Treat as by design unless backend scoping lets the lineage cross an unrepresented trust boundary. _(documented)_                    |
+| Hard excludes cannot be removed by custom partitions.                                                             | Hard excludes are deliberate safety policy for known volatile/secret/lock files.                                           | Suppress reports treating this as lack of configurability. _(documented)_                                                           |
+| Delta manifests use normalized relative paths instead of absolute paths.                                          | This prevents worker absolute paths from leaving the worker and is required for portability.                               | Suppress reports expecting absolute path preservation in artifacts. _(documented)_                                                  |
+| A check-then-use gap (for example `lstat` then `open` or `rename`) in a live cache root or Mammoth-owned staging. | Exploiting it needs a concurrent same-user process, which is out of scope (§7); see §5b.                                   | Flag only if untrusted archive data alone, without a concurrent process, can cause a read or write outside the root. _(maintainer)_ |
+| An entry validated at ingestion is not validated again in a later phase.                                          | §5b requires validation once per stable phase; repeating it guards nothing in scope.                                       | Flag only if a later phase reads an entry that the earlier validation did not cover. _(maintainer)_                                 |
+| No crash recovery or durable journal for an interrupted invocation.                                               | §5b requires interrupted invocations to fail safe; leftover state is rejected or discarded, not recovered.                 | Flag only if leftover state is installed or published. _(maintainer)_                                                               |
+| Non-`src/` findings in tests, docs, release tooling, or `node_modules`.                                           | Those components are out of this runtime model unless they demonstrate a reachable runtime issue.                          | Route to `OUT-OF-MODEL: unsupported-component`. _(inferred)_                                                                        |
 
 ## 12. Conditions That Would Change This Model
 
@@ -415,6 +441,7 @@ Revise this model when any of the following occur:
 - Maven gains wrapper provisioning or other network/subprocess behavior. _(inferred)_
 - The distributed delta package schema, artifact selection identity, or merge conflict rules change. _(inferred)_
 - The action starts reading or writing new filesystem locations outside current workspace/cache/temp roots. _(inferred)_
+- Several Mammoth invocations, or other tools, start sharing a cache root or Mammoth-owned state at the same time; revisit the zones in §5b. _(maintainer)_
 - The action begins handling secrets, credentials, private package repositories, or dependency provenance directly. _(inferred)_
 - Any vulnerability report cannot be routed to one of the §13 dispositions. That is a `MODEL-GAP` and should revise §8, §9, or the relevant assumptions. _(inferred)_
 
