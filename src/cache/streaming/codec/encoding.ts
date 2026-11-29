@@ -50,12 +50,16 @@ export function add(a: number, b = 1): number {
   return uint(uint(a) + uint(b));
 }
 /** Returns `value` if it is a string without lone UTF-16 surrogates (so it encodes as UTF-8). */
+// Module constants: a regex literal allocates a new object each time it is evaluated.
+const SURROGATE = /[\ud800-\udfff]/;
+// eslint-disable-next-line no-control-regex -- canonical JSON escapes all control scalars.
+const NEEDS_ESCAPE = /[\u0000-\u001f"\\\ud800-\udfff]/;
 export function scalar(value: unknown, nonempty = false): string {
   if (typeof value !== 'string' || (nonempty && !value.length)) {
     throw new Error('Expected scalar string.');
   }
   // Most paths/hashes contain no UTF-16 surrogate; avoid a code-point walk there.
-  if (/[\ud800-\udfff]/.test(value)) {
+  if (SURROGATE.test(value)) {
     for (const character of value) {
       const cp = character.codePointAt(0)!;
       if (cp >= 0xd800 && cp <= 0xdfff) {
@@ -67,8 +71,7 @@ export function scalar(value: unknown, nonempty = false): string {
 }
 function quote(value: string): string {
   // Most strings need no escaping and contain no surrogate; one test covers both.
-  // eslint-disable-next-line no-control-regex -- canonical JSON escapes all control scalars.
-  if (typeof value === 'string' && !/[\u0000-\u001f"\\\ud800-\udfff]/.test(value)) {
+  if (typeof value === 'string' && !NEEDS_ESCAPE.test(value)) {
     // UTF-8 needs at most three bytes per UTF-16 unit, so short strings skip the exact count.
     if (3 * value.length + 2 > RECORD_BYTES && 2 + Buffer.byteLength(value) > RECORD_BYTES) {
       throw new Error('String exceeds record bound.');
@@ -100,17 +103,18 @@ function quote(value: string): string {
  * oversized records fail early; callers check the exact byte length once.
  */
 function serialize(value: Value, maxBytes: number): string {
+  // The arrays being serialized are exactly those on the stack, which stays shallow.
   const stack: { values: readonly Value[]; next: number }[] = [];
-  const active = new Set<readonly Value[]>();
   let out = '',
     current: Value = value;
   while (true) {
     if (Array.isArray(current)) {
       if (current.length) {
-        if (active.has(current)) {
-          throw new Error('Cyclic canonical array.');
+        for (const frame of stack) {
+          if (frame.values === current) {
+            throw new Error('Cyclic canonical array.');
+          }
         }
-        active.add(current);
         stack.push({ values: current, next: 1 });
         out += '[';
         current = current[0];
@@ -134,7 +138,7 @@ function serialize(value: Value, maxBytes: number): string {
       throw new Error('Record exceeds byte bound.');
     }
     while (stack.length && stack[stack.length - 1].next === stack[stack.length - 1].values.length) {
-      active.delete(stack.pop()!.values);
+      stack.pop();
       out += ']';
     }
     if (!stack.length) {

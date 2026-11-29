@@ -54,9 +54,12 @@ const isText = (v: string) => {
     return false;
   }
 };
+// Regex literals allocate a new object per evaluation; these run per path component.
+const SEPARATOR_OR_NUL = /[\\/\0]/;
+const DRIVE_PREFIX = /^[a-zA-Z]:/;
 // Without the text check: a path that is valid text has only valid-text segments.
 const component = (v: string) =>
-  v.length > 0 && v !== '.' && v !== '..' && !/[\\/\0]/.test(v) && !/^[a-zA-Z]:/.test(v);
+  v.length > 0 && v !== '.' && v !== '..' && !SEPARATOR_OR_NUL.test(v) && !DRIVE_PREFIX.test(v);
 /** Same acceptance as `componentSchema`, without zod's per-parse cost. */
 export const isComponent = (v: unknown): v is string =>
   typeof v === 'string' && component(v) && isText(v);
@@ -64,7 +67,36 @@ export const isComponent = (v: unknown): v is string =>
 export const isRelativePath = (v: unknown): v is string =>
   typeof v === 'string' &&
   isText(v) &&
-  (v === '' || (v.split('/').every(component) && Buffer.byteLength(v) <= 16384));
+  (v === '' || (segmentsValid(v) && Buffer.byteLength(v) <= 16384));
+// `v.split('/').every(component)` in one scan, without allocating the segments.
+function segmentsValid(v: string): boolean {
+  let start = 0;
+  for (let i = 0; i <= v.length; i++) {
+    const c = i < v.length ? v.charCodeAt(i) : 47;
+    if (c === 92 || c === 0) {
+      return false;
+    }
+    if (c !== 47) {
+      continue;
+    }
+    const length = i - start;
+    if (
+      length === 0 ||
+      (length <= 2 &&
+        v.charCodeAt(start) === 46 &&
+        (length === 1 || v.charCodeAt(start + 1) === 46))
+    ) {
+      return false;
+    }
+    // A drive prefix: an ASCII letter (`| 32` folds A-Z onto a-z) followed by `:`.
+    const letter = v.charCodeAt(start) | 32;
+    if (length >= 2 && v.charCodeAt(start + 1) === 58 && letter >= 97 && letter <= 122) {
+      return false;
+    }
+    start = i + 1;
+  }
+  return true;
+}
 export const componentSchema = z.string().refine(isComponent);
 export const relativePathSchema = z.string().refine(isRelativePath);
 /** Cache-root-relative path (`''` is the root) outside the reserved `.mammoth` metadata. */

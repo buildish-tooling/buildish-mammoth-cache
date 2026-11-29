@@ -81,6 +81,21 @@ it('rejects malformed UTF-8/BOM/lone surrogates and admission before copying hug
   const cycle: Value[] = [];
   cycle.push(cycle);
   expect(() => H('cycle', cycle)).toThrow('Cyclic');
+  const deep: Value[] = [],
+    middle: Value[] = [['x', deep]];
+  deep.push(middle);
+  expect(() => canonical(['a', middle])).toThrow('Cyclic');
+  // A shared array that is not its own ancestor is not a cycle.
+  const shared: Value[] = ['s', 1];
+  expect(canonical([shared, [shared, shared]])).toEqual(
+    canonical([
+      ['s', 1],
+      [
+        ['s', 1],
+        ['s', 1],
+      ],
+    ]),
+  );
 });
 it('streams split records with exact byte positions and no total quota', async () => {
   const source = async function* () {
