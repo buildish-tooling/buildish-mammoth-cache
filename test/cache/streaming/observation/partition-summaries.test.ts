@@ -15,6 +15,7 @@
  */
 
 import type * as Fs from 'node:fs/promises';
+import type * as SyncFs from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { PartitionSummaries } from '../../../../src/cache/streaming/observation/partition-summaries';
 import { InstallScratch } from '../../../../src/cache/streaming/install/install-scratch';
@@ -46,6 +47,20 @@ vi.mock('node:fs/promises', async (original) => {
       counts.stats++;
       return actual.lstat(...args);
     },
+  };
+});
+vi.mock('node:fs', async (original) => {
+  const actual = await original<typeof SyncFs>();
+  return {
+    ...actual,
+    opendirSync: (...args: Parameters<typeof actual.opendirSync>) => {
+      counts.listings++;
+      return actual.opendirSync(...args);
+    },
+    lstatSync: ((...args: Parameters<typeof actual.lstatSync>) => {
+      counts.stats++;
+      return actual.lstatSync(...args);
+    }) as typeof actual.lstatSync,
   };
 });
 const globWork = vi.hoisted(() => ({ matches: 0 }));

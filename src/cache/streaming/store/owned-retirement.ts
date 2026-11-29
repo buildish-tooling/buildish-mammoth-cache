@@ -22,7 +22,9 @@
  */
 
 import type { NativeOperationOptions } from '../native/native-operation';
-import { lstat, opendir, unlink, rmdir } from 'node:fs/promises';
+import { lstatSync, opendirSync, rmdirSync, unlinkSync, type BigIntStats } from 'node:fs';
+import { lstat, opendir } from 'node:fs/promises';
+import { setImmediate as yieldToLoop } from 'node:timers/promises';
 // Layering: imports from higher layer(s) `lifecycle/`, `install/`; see ../README.md#known-upward-imports.
 import { checkPostRootBinding } from '../lifecycle/post-admission';
 import { nativeIdentity, sameNative, sameObject, type NativeIdentity } from '../native/native';
@@ -30,6 +32,8 @@ import { sameDirectoryObject } from '../install/install-member';
 import type { OwnedStore } from './owned-store';
 import { relativePathSchema } from '../codec/schema';
 import { WorkingBudget } from '../codec/working-budget';
+
+const YIELD_ENTRIES = 1024;
 
 // Protocol: docs/dev/cache-lifecycle-protocol.md#owned-metadata-retirement.
 /** Reserved disposable containers only; never a live managed payload/backup root. */
@@ -91,53 +95,64 @@ async function retireTree(
 ) {
   check();
   await store.root.parents(relative);
-  async function rawStat(path: string) {
+  // Synchronous like the native walk: an awaited lstat, unlink or rmdir costs a thread-pool
+  // round trip per entry. Yield to the event loop every `YIELD_ENTRIES` directory entries.
+  let pending = 0;
+  const breathe = async () => {
+    if (++pending >= YIELD_ENTRIES) {
+      pending = 0;
+      await yieldToLoop();
+      check();
+    }
+  };
+  function rawStat(path: string): BigIntStats {
     check();
     store.root.work.stats++;
-    const raw = await lstat(store.root.resolve(path), { bigint: true });
+    const raw = lstatSync(store.root.resolve(path), { bigint: true });
     if (String(raw.dev) !== store.root.binding[3]) {
       throw new Error('Cross-filesystem disposable member.');
     }
     return raw;
   }
-  function identityOf(raw: Awaited<ReturnType<typeof rawStat>>) {
+  function identityOf(raw: BigIntStats) {
     if (!raw.isFile() && !raw.isDirectory()) {
       throw new Error('Unsupported disposable member; never following links.');
     }
     return nativeIdentity(raw);
   }
-  const stat = async (path: string) => identityOf(await rawStat(path));
+  const stat = (path: string) => identityOf(rawStat(path));
   async function visit(path: string, identity: NativeIdentity, depth: number) {
     if (depth > 199) {
       throw new Error('Owned retirement depth exceeded.');
     }
     const release = budget.holdRecord(512 + Buffer.byteLength(path));
     try {
-      let current = await stat(path);
+      let current = stat(path);
       if (!sameDirectoryObject(identity, current)) {
         throw new Error('Disposable directory was replaced.');
       }
       check();
       store.root.work.cleanupListings++;
-      const directory = await opendir(store.root.resolve(path), { bufferSize: 1 });
+      const directory = opendirSync(store.root.resolve(path), { bufferSize: 1 });
       try {
         while (true) {
           check();
-          const entry = await directory.read();
+          await breathe();
+          const entry = directory.readSync();
           if (!entry) {
             break;
           }
           store.root.work.cleanupEntries++;
-          const before = await stat(path);
+          const before = stat(path);
           if (!sameNative(current, before, true)) {
             throw new Error('Disposable parent changed.');
           }
           const child = path + '/' + entry.name;
-          const raw = await rawStat(child);
+          const raw = rawStat(child);
           if (raw.isDirectory()) {
             await visit(child, identityOf(raw), depth + 1);
           } else {
-            const now = await rawStat(child);
+            const now = rawStat(child);
             const same =
               overlayRoot &&
               (child.startsWith(overlayRoot + '/upper/') ||
@@ -155,26 +170,26 @@ async function retireTree(
               throw new Error('Disposable file changed.');
             }
             check();
-            await unlink(store.root.resolve(child));
+            unlinkSync(store.root.resolve(child));
             store.root.work.unlinks++;
             store.root.work.cleanupFiles++;
             await store.fail(event);
           }
-          const after = await stat(path);
+          const after = stat(path);
           if (!sameDirectoryObject(before, after)) {
             throw new Error('Disposable parent replaced during retirement.');
           }
           current = after;
         }
       } finally {
-        await directory.close();
+        directory.closeSync();
       }
-      const after = await stat(path);
+      const after = stat(path);
       if (!sameNative(current, after, true)) {
         throw new Error('Disposable directory changed before retirement.');
       }
       check();
-      await rmdir(store.root.resolve(path));
+      rmdirSync(store.root.resolve(path));
       store.root.work.directoryRemovals++;
       store.root.work.cleanupDirectories++;
       await store.fail(event);
