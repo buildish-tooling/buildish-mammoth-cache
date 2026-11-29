@@ -653,7 +653,10 @@ The default managed-directory breadth limit is **100,000 direct entries**.
 `cache-max-directory-entries` accepts a positive safe integer for either Action
 and is recorded by prepare for post. Count physical source entries before unbounded
 allocation, and distinct children in managed input/staged/selected merged directories,
-including usage projections. Apply caps per actual directory, never recursively to
+including usage projections. A native directory listing is the exception: it is read
+whole and rejected right after if it exceeds the limit, so an oversized local directory
+briefly holds about 150 bytes per entry. Archive and stream sources stay bounded while
+they are read. Apply caps per actual directory, never recursively to
 a whole cache. For a selected workspace, check each input and the chosen output,
 not the union of discarded alternatives. Count all enumerated source children,
 including excluded/unsupported entries; a pruned unopened subtree is not enumerated.

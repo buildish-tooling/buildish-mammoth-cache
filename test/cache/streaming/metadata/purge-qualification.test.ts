@@ -74,6 +74,12 @@ vi.mock('node:fs', async (original) => {
       }
       return actual.opendirSync(...args);
     },
+    readdirSync: ((...args: Parameters<typeof actual.readdirSync>) => {
+      if (managed(args[0])) {
+        counts.listings++;
+      }
+      return actual.readdirSync(...args);
+    }) as typeof actual.readdirSync,
   };
 });
 const summaryBackend = {

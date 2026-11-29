@@ -57,6 +57,10 @@ vi.mock('node:fs', async (importOriginal) => {
       fsCalls.listings.push(String(a[0]));
       return actual.opendirSync(...a);
     },
+    readdirSync: ((...a: Parameters<typeof actual.readdirSync>) => {
+      fsCalls.listings.push(String(a[0]));
+      return actual.readdirSync(...a);
+    }) as typeof actual.readdirSync,
   };
 });
 const fixtures: Awaited<ReturnType<typeof observationFixture>>[] = [];

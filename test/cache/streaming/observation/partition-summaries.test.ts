@@ -57,6 +57,10 @@ vi.mock('node:fs', async (original) => {
       counts.listings++;
       return actual.opendirSync(...args);
     },
+    readdirSync: ((...args: Parameters<typeof actual.readdirSync>) => {
+      counts.listings++;
+      return actual.readdirSync(...args);
+    }) as typeof actual.readdirSync,
     lstatSync: ((...args: Parameters<typeof actual.lstatSync>) => {
       counts.stats++;
       return actual.lstatSync(...args);
