@@ -84,6 +84,17 @@ const corpus: unknown[] = [
   undefined,
   ['a'],
 ];
+// Random short paths over the characters the rules care about.
+const alphabet = ['a', 'Z', '.', '/', '\\', '\0', ':', ' ', 'ä', lone, pair, '@', '[', '{'];
+let seed = 7;
+for (let i = 0; i < 20000; i++) {
+  let v = '';
+  for (let n = i % 9; n > 0; n--) {
+    seed = (seed * 1103515245 + 12345) % 2 ** 31;
+    v += alphabet[seed % alphabet.length];
+  }
+  corpus.push(v);
+}
 
 it.each([
   ['component', componentSchema, referenceComponent, parseComponent],
