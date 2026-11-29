@@ -362,10 +362,12 @@ throughput, memory/paging guarantees or qualification of every macOS release/arc
 
 Post imports original activity before listing/purge/body work, then ONE native
 capture writes its operation-owned original hierarchy/index. Observation rows are
-ordered dir-open N, complete physical child facts, managed file
-`["file",name,partition,N,activity,decision]`, complete-unit controls and dir-close.
-There is no previous portable/hash field. Physical protected/scaffold facts remain
-available to actual GC and native guards without becoming upload contributions.
+ordered dir-open N, managed file `["file",name,partition,N,activity,decision]`,
+complete-unit controls and dir-close. There is no previous portable/hash field. The
+complete physical child listing of each directory stays in capture's spool, which the
+index shares; the stream carries no child projections, and unit evidence digests cover
+directory and file facts. Physical protected/scaffold facts remain available to actual
+GC and native guards through the index without becoming upload contributions.
 
 Only the genuine original capture, completed gates and active `PostAttempt` can
 create `GcSurvivorOwner`; reopening observation bytes cannot recreate authority.
@@ -394,6 +396,13 @@ spool full survivor facts or build another index. A loan prevents index disposal
 including after foreground/window cancellation. Missing/foreign/replaced endpoints
 remain errors. Original observation scratch retires when its last active consumer
 ends, with no main/post persistence.
+
+The index is built from the rendered stream rows but shares capture's working spool
+instead of copying it. It takes each directory's listing from the spool, writes a row
+per directory and edges to subdirectories, and reads file rows and the other edges from
+the spool. A parent projection span covers only the directory's dir-open row. A directory whose files carry a unit
+decision that differs from the file's own, or that has a GC-selected file, gets its own
+file rows and edges, since the removed flag and the decision must come from the index.
 
 ## Install batches and recovery
 

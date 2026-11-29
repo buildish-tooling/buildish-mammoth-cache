@@ -97,9 +97,7 @@ function fixture(purpose: LocalPurpose, model?: ReturnType<typeof resolveModel>)
     case 'observations':
       rows = [
         ['dir-open', '', directory],
-        ['child', 'metadata', 'directory', '1', '3'],
         ['dir-open', 'metadata', directory],
-        ['child', 'empty.bin', 'file', '1', '2'],
         ['file', 'empty.bin', 'metadata', native, 'none', 'retain'],
         ['dir-close', 'metadata'],
         ['dir-close', ''],
@@ -232,29 +230,26 @@ it.each([
   await expect(readLocalStream(chunks(bytes), 'activity', f.opts, f.reference)).rejects.toThrow();
   expect(f.opts.budget.retained).toBe(0);
 });
-it('binds observation files to complete child projection before body', async () => {
+it('rejects child projection rows in observations', async () => {
+  // Child listings stay in capture's spool, which the index shares.
   const f = fixture('observations'),
     rows = structuredClone(f.rows);
-  (rows[3] as Value[])[4] = '999';
-  await expect(write(f, rows)).rejects.toThrow('child projection');
+  rows.splice(2, 0, ['child', 'empty.bin', 'file', '1', '2']);
+  await expect(write(f, rows)).rejects.toThrow('Unknown local tree row');
   expect(f.opts.budget.retained).toBe(0);
 });
-it('includes full parent child projection in direct observation unit digest', async () => {
+it('covers directory and file facts in direct observation unit digest', async () => {
   const f = fixture('observations'),
     root = 'repository/g';
   const projection: Value[] = [
     ['directory', root, directory],
-    ['child', root, 'a.jar', 'file', '1', '2'],
     ['file', root + '/a.jar', 'data', native],
   ];
   const sha = hash('observation-unit', projection);
   const rows: Value[] = [
     ['dir-open', '', directory],
-    ['child', 'repository', 'directory', '1', '3'],
     ['dir-open', 'repository', directory],
-    ['child', 'g', 'directory', '1', '3'],
     ['dir-open', root, directory],
-    ['child', 'a.jar', 'file', '1', '2'],
     ['unit-open', 'maven-directory', root, 'direct', 'none', 'retain', sha],
     ['file', 'a.jar', 'data', native, 'none', 'retain'],
     ['unit-close', 'maven-directory', root, sha],
@@ -265,15 +260,14 @@ it('includes full parent child projection in direct observation unit digest', as
   const actual = await write(f, rows);
   expect(actual.seal.records).toBe(rows.length);
   const bad = structuredClone(rows);
-  (bad[6] as Value[])[6] = h;
+  (bad[3] as Value[])[6] = h;
   await expect(write(f, bad)).rejects.toThrow('unit evidence');
   const mixed = structuredClone(rows);
-  (mixed[7] as Value[])[4] = 'used';
+  (mixed[4] as Value[])[4] = 'used';
   await expect(write(f, mixed)).rejects.toThrow('unit decisions');
 });
 it.each([
-  'late-child',
-  'child-collision',
+  'kind-collision',
   'breadth',
   'duplicate-file',
   'missing-unit',
@@ -284,24 +278,26 @@ it.each([
       kind === 'unit-activity' || kind === 'missing-unit' ? 'activity' : 'observations',
     ),
     rows = structuredClone(f.rows);
-  if (kind === 'late-child') {
-    rows.splice(5, 0, ['child', 'z', 'file', '1', '9']);
-  }
-  if (kind === 'child-collision') {
-    rows.splice(4, 0, ['child', 'empty.bin', 'directory', '1', '2']);
+  if (kind === 'kind-collision') {
+    rows.splice(
+      3,
+      0,
+      ['dir-open', 'metadata/empty.bin', directory],
+      ['dir-close', 'metadata/empty.bin'],
+    );
   }
   if (kind === 'breadth') {
     f.opts = { ...f.opts, maxDirectoryEntries: 1 };
-    rows.splice(4, 0, ['child', 'z', 'file', '1', '9']);
+    rows.splice(3, 0, ['file', 'z.bin', 'metadata', native, 'none', 'retain']);
   }
   if (kind === 'duplicate-file') {
-    rows.splice(5, 0, rows[4]);
+    rows.splice(3, 0, rows[2]);
   }
   if (kind === 'missing-unit') {
     rows.splice(1, 0, ['dir-open', 'repository'], ['used', 'a.jar', 'data']);
   }
   if (kind === 'wrong-owner') {
-    (rows[4] as Value[])[2] = 'data';
+    (rows[2] as Value[])[2] = 'data';
   }
   if (kind === 'unit-activity') {
     rows.splice(
@@ -372,7 +368,6 @@ it('allows retained incomplete workspace observations but rejects deletion witho
     paths = ['', 'caches', 'caches/8.10', 'caches/8.10/transforms', root];
   const facts: Value[] = [
       ['directory', root, directory],
-      ['child', root, 'metadata.bin', 'file', '1', '2'],
       ['file', root + '/metadata.bin', 'data', native],
     ],
     sha = hash('observation-unit', facts);
@@ -380,18 +375,8 @@ it('allows retained incomplete workspace observations but rejects deletion witho
     const result: Value[] = [];
     for (let i = 0; i < paths.length; i++) {
       result.push(['dir-open', paths[i], directory]);
-      if (i + 1 < paths.length) {
-        result.push([
-          'child',
-          paths[i + 1].slice(paths[i].length + (paths[i] ? 1 : 0)),
-          'directory',
-          '1',
-          '3',
-        ]);
-      }
     }
     result.push(
-      ['child', 'metadata.bin', 'file', '1', '2'],
       ['unit-open', 'artifact-transform', root, 'subtree', 'none', decision, sha],
       ['file', 'metadata.bin', 'data', native, 'none', decision],
       ['unit-close', 'artifact-transform', root, sha],
@@ -401,7 +386,7 @@ it('allows retained incomplete workspace observations but rejects deletion witho
     }
     return result;
   }
-  expect((await write(f, rows('retain'))).seal.records).toBeGreaterThan(10);
+  expect((await write(f, rows('retain'))).seal.records).toBe(13);
   await expect(write(f, rows('delete'))).rejects.toThrow('markers');
   expect(f.opts.budget.retained).toBe(0);
 });
@@ -742,7 +727,7 @@ it('writes produced observation rows without a shape parse but rejects them on r
   const f = fixture('observations'),
     rows = structuredClone(f.rows);
   // The capture walk renders these rows; reading the stream back still parses every shape.
-  rows[4] = [...(rows[4] as Value[]), 'extra'];
+  rows[2] = [...(rows[2] as Value[]), 'extra'];
   const written = await write(f, rows),
     reference = [...(f.reference as Value[])];
   reference[3] = written.seal.bytes;
@@ -750,7 +735,7 @@ it('writes produced observation rows without a shape parse but rejects them on r
   await expect(
     readLocalStream(chunks(written.bytes), 'observations', f.opts, reference),
   ).rejects.toThrow();
-  // Ordering and child bindings are still enforced while writing.
+  // Ordering is still enforced while writing.
   const unordered = structuredClone(f.rows);
   [unordered[0], unordered[1]] = [unordered[1], unordered[0]];
   await expect(write(f, unordered)).rejects.toThrow();

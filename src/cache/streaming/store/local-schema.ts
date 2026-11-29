@@ -45,7 +45,6 @@ import {
   unique,
   type Context,
   accessSchema,
-  decimalSchema,
   nativeIdentitySchema,
   roleSchema,
   type Access,
@@ -234,13 +233,6 @@ export function localSchemas(options: LocalOptions) {
       observationDirectory: z
         .tuple([z.literal('dir-open'), pathSchema, nativeIdentitySchema])
         .refine((row) => row[2][2] === 'directory'),
-      child: z.tuple([
-        z.literal('child'),
-        componentSchema,
-        z.enum(['file', 'directory', 'symlink', 'other']),
-        decimalSchema,
-        decimalSchema,
-      ]),
       observationUnit: z.tuple([
         z.literal('unit-open'),
         unitKindSchema,

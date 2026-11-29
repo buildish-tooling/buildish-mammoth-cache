@@ -83,7 +83,19 @@ export type ObservedDirectory = [
   number,
   ObservedUnit | null,
   ObservedSummary,
+  // Capture spool range of the non-directory edges, which precede [7, 8], or null.
+  [number, number] | null,
 ];
+
+/**
+ * Capture's working spool, which the index shares: file rows and file edges are read from it
+ * instead of being written again. `current` is the spool row the renderer yielded last; the
+ * stream writer calls the index once per rendered row before pulling the next one.
+ */
+export interface ObservationSpool {
+  readonly scratch: InstallScratch;
+  current(): { readonly offset: number; readonly row: readonly unknown[] };
+}
 
 export type ObservedNode = ObservedFile | ObservedDirectory;
 
@@ -105,6 +117,7 @@ interface Frame {
   edges: ObservedChild[];
   charge: number;
   unit: ObservedUnit | null;
+  spool: [number, number] | null;
   allOwners: bigint;
   retainedFiles: bigint;
   descendantDirs: bigint;
@@ -160,13 +173,25 @@ export class ObservationIndex {
     }
   }
 
-  private static async builder(store: OwnedStore, input: NativeOperationOptions) {
+  private static async builder(
+    store: OwnedStore,
+    input: NativeOperationOptions,
+    spool?: ObservationSpool,
+  ) {
     const options = Object.freeze({ ...input }),
       signal = options.signal ?? new AbortController().signal;
     signal.throwIfAborted();
     store.root.work.indexBuilds++;
-    const scratch = await InstallScratch.create(store, options.budget),
+    const scratch = spool?.scratch ?? (await InstallScratch.create(store, options.budget)),
       frames: Frame[] = [];
+    // The spool row behind the rendered row, checked against it: a mismatch is a capture bug.
+    const linked = (kind: string, path: string) => {
+      const current = spool!.current();
+      if (current.row[0] !== kind || current.row[1] !== path) {
+        throw new Error('Observation spool row mismatch.');
+      }
+      return current;
+    };
     let root: number | undefined,
       count = 0,
       boundary = 0,
@@ -194,6 +219,12 @@ export class ObservationIndex {
       }
       return e;
     };
+    const project = (frame: Frame, name: string, kind: string, device: string, id: string) => {
+      const charge = 160 + 4 * (Buffer.byteLength(name) + device.length + id.length);
+      options.budget.retain(charge);
+      frame.charge += charge;
+      frame.edges.push(['observed-child', name, kind, device, id, null, 0]);
+    };
     const accept = async (item: LocalRow) => {
       signal.throwIfAborted();
       count++;
@@ -213,6 +244,7 @@ export class ObservationIndex {
           edges: [],
           charge,
           unit: null,
+          spool: null,
           allOwners: 0n,
           retainedFiles: 0n,
           descendantDirs: 0n,
@@ -223,27 +255,31 @@ export class ObservationIndex {
           deleting: frame?.deleting ?? false,
           changed: false,
         });
+        const top = frames[frames.length - 1];
+        if (spool) {
+          // The complete physical listing, including protected entries, from the spool.
+          const n = linked('directory', String(r[1])).row;
+          top.spool = [Number(n[6]), Number(n[14])];
+          for await (const row of scratch.rows(Number(n[6]), Number(n[7]))) {
+            const e = row as readonly Value[];
+            project(top, String(e[1]), String(e[2]), String(e[3]), String(e[4]));
+          }
+        } else if (frame) {
+          // Without a spool, the listing is the managed facts only.
+          const native = r[2] as NativeIdentity;
+          project(frame, baseName(String(r[1])), 'directory', native[3], native[4]);
+        }
       } else if (r[0] === 'child') {
-        const charge =
-          160 + 4 * (Buffer.byteLength(String(r[1])) + String(r[3]).length + String(r[4]).length);
-        options.budget.retain(charge);
-        frame.charge += charge;
-        frame.edges.push([
-          'observed-child',
-          String(r[1]),
-          String(r[2]),
-          String(r[3]),
-          String(r[4]),
-          null,
-          0,
-        ]);
-        frame.projectionEnd = item.end;
+        throw new Error('Unexpected observation child projection.');
       } else if (r[0] === 'file') {
         if (!unitActive) {
           boundary = add(boundary);
         }
         const path = frame.path ? frame.path + '/' + r[1] : String(r[1]),
           n = r[3] as NativeIdentity;
+        if (!spool) {
+          project(frame, String(r[1]), 'file', n[3], n[4]);
+        }
         const e = edge(frame, String(r[1]), 'file'),
           bit = 1n << BigInt(store.codec.options.model.partitions.findIndex((p) => p[0] === r[2]));
         frame.allOwners |= bit;
@@ -256,6 +292,13 @@ export class ObservationIndex {
         }
         e[6] = r[5] === 'delete' ? 1 : 0;
         equal([e[3], e[4]], [n[3], n[4]], 'projected file identity');
+        const shared = spool ? linked('file', path) : undefined;
+        if (shared && shared.row[4] === r[4] && shared.row[5] === r[5] && !e[6]) {
+          e[5] = shared.offset;
+          return;
+        }
+        // A unit override or GC deletion: this directory's file edges move into the index.
+        frame.spool = null;
         e[5] = await scratch.append([
           'observed-file',
           path,
@@ -365,7 +408,9 @@ export class ObservationIndex {
           ];
           const start = scratch.position;
           for (const e of frame.edges) {
-            await scratch.append(e);
+            if (!frame.spool || e[2] === 'directory') {
+              await scratch.append(e);
+            }
           }
           const end = scratch.position,
             offset = await scratch.append([
@@ -380,6 +425,7 @@ export class ObservationIndex {
               end,
               frame.unit,
               summary,
+              frame.spool,
             ]);
           const parent = frames[frames.length - 1];
           if (parent) {
@@ -467,13 +513,17 @@ export class ObservationIndex {
     }
   }
 
-  /** Only the actual strict writer can feed this builder and bind its completed Q. */
+  /**
+   * Only the actual strict writer can feed this builder and bind its completed Q. With a spool,
+   * the index takes ownership of its scratch.
+   */
   static async write(
     store: OwnedStore,
     records: AsyncIterable<Value>,
     input: NativeOperationOptions,
+    spool?: ObservationSpool,
   ): Promise<ObservationIndex> {
-    const builder = await this.builder(store, input);
+    const builder = await this.builder(store, input, spool);
     try {
       const reference = await store.writeStream(
         'observations',
@@ -536,12 +586,26 @@ export class ObservationIndex {
       r = await this.scratch.record(offset);
       ObservationIndex.assert(this);
       const n = tuple(r.value);
-      if (n[0] !== 'observed-directory' && n[0] !== 'observed-file') {
+      let node = r.value as ObservedNode;
+      if (n[0] === 'file') {
+        // A shared spool file row: path, identity, partition, activity and decision.
+        node = [
+          'observed-file',
+          String(n[1]),
+          n[2] as NativeIdentity,
+          String(n[3]),
+          String(n[4]),
+          String(n[5]),
+          0,
+          0,
+          0,
+        ];
+      } else if (n[0] !== 'observed-directory' && n[0] !== 'observed-file') {
         throw new Error('Invalid observation node.');
       }
       let held = true;
       return {
-        node: r.value as ObservedNode,
+        node,
         release: () => {
           if (held) {
             held = false;
@@ -561,6 +625,22 @@ export class ObservationIndex {
     ObservationIndex.assert(this);
     this.life.active++;
     try {
+      if (node[11]) {
+        // The spool's non-directory edges; directories follow in [7, 8].
+        for await (const row of this.scratch.rows(node[11][0], node[11][1])) {
+          ObservationIndex.assert(this);
+          const e = row as readonly Value[];
+          yield [
+            'observed-child',
+            String(e[1]),
+            String(e[2]),
+            String(e[3]),
+            String(e[4]),
+            e[5] as number | null,
+            0,
+          ];
+        }
+      }
       for await (const row of this.scratch.rows(node[7], node[8])) {
         ObservationIndex.assert(this);
         yield row as ObservedChild;

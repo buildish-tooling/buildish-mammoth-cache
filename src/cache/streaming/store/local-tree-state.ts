@@ -39,7 +39,7 @@ import {
 } from './tree-state';
 import type { LocalSchemas } from './local-schema';
 import type { WorkingBudget } from '../codec/working-budget';
-import { compareName, baseName, joinPath } from '../codec/paths';
+import { joinPath } from '../codec/paths';
 
 const closeDirectory = z.tuple([z.literal('dir-close'), pathSchema]);
 const closeObservationUnit = z.tuple([
@@ -58,10 +58,6 @@ const activityUnit = z.tuple([
 const closeActivityUnit = z.tuple([z.literal('unit-close'), unitKindSchema, pathSchema]);
 interface Projection {
   path: string;
-  children: Map<string, readonly ['file' | 'directory' | 'symlink' | 'other', string, string]>;
-  phase: 'non-directory' | 'directory' | 'body';
-  last: string | null;
-  count: number;
   charge: number;
   evidence: Digest;
 }
@@ -77,7 +73,7 @@ interface ActiveUnit {
 }
 
 // Protocol: docs/dev/cache-lifecycle-protocol.md#frozen-observation-and-gc-schemas
-/** Child projections are per-open-directory and charged alongside managed name state. */
+/** Evidence digests are per-open-directory and charged alongside managed name state. */
 export class LocalTreeState {
   private readonly tree: TreeState;
   private readonly frames: Projection[] = [];
@@ -92,7 +88,7 @@ export class LocalTreeState {
     private readonly maxEntries = 100000,
     /**
      * Observation rows rendered by this process from its own walk. Their tuple shapes are
-     * not parsed again; ordering, bindings, owners and evidence digests are still checked.
+     * not parsed again; ordering, owners and evidence digests are still checked.
      */
     private readonly produced = false,
   ) {
@@ -122,33 +118,16 @@ export class LocalTreeState {
     return partition;
   }
 
-  private bind(name: string, native: readonly Value[], kind: 'file' | 'directory'): void {
-    if (this.purpose !== 'observations') {
-      return;
-    }
-    const child = this.frame().children.get(name);
-    if (!child || child[0] !== kind || child[1] !== native[3] || child[2] !== native[4]) {
-      throw new Error('Managed fact differs from frozen child projection.');
-    }
-  }
-
   accept(value: Value): void {
     if (!Array.isArray(value) || typeof value[0] !== 'string') {
       throw new Error('Invalid local tree row.');
     }
     const tag = value[0];
-    if (
-      this.required !== null &&
-      tag !== 'unit-open' &&
-      !(this.purpose === 'observations' && tag === 'child')
-    ) {
+    if (this.required !== null && tag !== 'unit-open') {
       throw new Error('Missing local complete unit wrapper.');
     }
     if (this.closeRoot !== null && (tag !== 'dir-close' || value[1] !== this.closeRoot)) {
       throw new Error('Missing local unit root close.');
-    }
-    if (tag !== 'child' && this.frames.length) {
-      this.frame().phase = 'body';
     }
     if (tag === 'dir-open') {
       const row =
@@ -157,9 +136,6 @@ export class LocalTreeState {
           : z.tuple([z.literal('dir-open'), pathSchema]).parse(value);
       if (this.active?.unit[2] === 'direct') {
         throw new Error('Directory inside direct local unit.');
-      }
-      if (this.frames.length) {
-        this.bind(baseName(row[1]), row[2] ?? [], 'directory');
       }
       this.tree.open(row[1]);
       this.active?.markers?.directory(row[1]);
@@ -173,46 +149,12 @@ export class LocalTreeState {
       this.budget.retain(charge);
       this.frames.push({
         path: row[1],
-        children: new Map(),
-        phase: 'non-directory',
-        last: null,
-        count: 0,
         charge,
         evidence,
       });
       if (!this.active && isWorkspaceRoot(this.schemas.options.model, row[1])) {
         this.required = row[1];
       }
-    } else if (tag === 'child') {
-      if (this.purpose !== 'observations') {
-        throw new Error('Child projection in activity.');
-      }
-      const row = this.observation(this.schemas.rows.child, value),
-        f = this.frame(),
-        directory = row[2] === 'directory';
-      if (f.phase === 'body' || (!directory && f.phase === 'directory')) {
-        throw new Error('Late/unordered child projection.');
-      }
-      if (directory && f.phase === 'non-directory') {
-        f.phase = 'directory';
-        f.last = null;
-      }
-      if (f.children.has(row[1]) || (f.last !== null && compareName(f.last, row[1]) >= 0)) {
-        throw new Error('Duplicate/unordered frozen child.');
-      }
-      if (f.count === this.maxEntries) {
-        throw new Error('Observation directory breadth exceeded.');
-      }
-      const name = Buffer.from(row[1]).toString('utf8'),
-        charge = 128 + 4 * (Buffer.byteLength(name) + row[3].length + row[4].length);
-      this.budget.retain(charge);
-      f.charge += charge;
-      f.count++;
-      f.last = name;
-      f.children.set(name, [row[2], row[3], row[4]]);
-      const fact: Value = ['child', f.path, ...row.slice(1)];
-      f.evidence.update(fact);
-      this.active?.digest?.update(fact);
     } else if (tag === 'unit-open') {
       const row =
         this.purpose === 'observations'
@@ -243,7 +185,6 @@ export class LocalTreeState {
         name = row[1];
         partition = row[2];
         const path = joinPath(this.tree.path, name);
-        this.bind(name, row[3], 'file');
         if (this.active && (row[4] !== this.active.activity || row[5] !== this.active.decision)) {
           throw new Error('Mixed local unit decisions.');
         }
