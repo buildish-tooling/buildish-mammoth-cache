@@ -21,6 +21,7 @@ import { captureFixtureObservations as captureObservations } from '../observatio
 import { PartitionSummaries } from '../../../../src/cache/streaming/observation/partition-summaries';
 import { InstallScratch } from '../../../../src/cache/streaming/install/install-scratch';
 import { NativeReadPhase } from '../../../../src/cache/streaming/native/native-read-phase';
+import * as nativeWalk from '../../../../src/cache/streaming/native/native-walk';
 import { resolveModel } from '../../../../src/cache/streaming/codec/model';
 import { tuple, type Value } from '../../../../src/cache/streaming/codec/encoding';
 import {
@@ -70,12 +71,25 @@ it('captures once with complete protected projections, frozen decisions and no b
   expect(read).not.toHaveBeenCalled();
   expect(await f.store.root.stat('data/a')).toEqual(before);
   expect(await f.store.root.stat('data/b')).not.toBeNull();
-  expect(values).toContainEqual([
-    'child',
+  // Protected entries have no stream row; the index keeps them from capture's spool.
+  expect(values.some((v) => tuple(v)[0] === 'child')).toBe(false);
+  const data = await out.index!.directory('data'),
+    children: Value[] = [];
+  try {
+    for await (const child of out.index!.children(data.node)) {
+      children.push(child);
+    }
+  } finally {
+    data.release();
+  }
+  expect(children).toContainEqual([
+    'observed-child',
     'kept.lock',
     'file',
     expect.any(String),
     expect.any(String),
+    null,
+    0,
   ]);
   expect(values.filter((v) => tuple(v)[0] === 'file').map((v) => tuple(v).slice(1, 3))).toEqual([
     ['a', 'data'],
@@ -471,7 +485,7 @@ it('captures growing shared Maven coordinates with linear work and stable policy
     )[8];
     expect(after).toEqual(before);
   }
-  expect(counts[1] - counts[0]).toBe(108);
+  expect(counts[1] - counts[0]).toBe(72); // six rows per unit, no child projections
 });
 
 it('ignores prepare-time activity for removed files and replaced file/directory kinds', async () => {
@@ -544,12 +558,17 @@ it('rejects cancellation during final cleanup after durable observation commitme
   await old(f, 'data/a');
   const abort = new AbortController(),
     reason = new Error('cancel at final cleanup'),
-    close = InstallScratch.prototype.close;
-  vi.spyOn(InstallScratch.prototype, 'close').mockImplementation(async function (
-    this: InstallScratch,
-  ) {
-    await close.call(this);
-    abort.abort(reason);
+    walk = nativeWalk.walkNative;
+  // The walk is closed in capture's final cleanup; the retained index owns the spool scratch.
+  vi.spyOn(nativeWalk, 'walkNative').mockImplementation((...args) => {
+    const iterator = walk(...args),
+      close = iterator.return.bind(iterator);
+    iterator.return = async (value) => {
+      const result = await close(value);
+      abort.abort(reason);
+      return result;
+    };
+    return iterator;
   });
   await expect(
     captureObservations(f.store, { budget: f.budget, signal: abort.signal }),
@@ -601,3 +620,44 @@ it.each([
     await f.finish();
   },
 );
+it('shares retained file rows and file edges with the index across units in a shared parent', async () => {
+  const counts: number[] = [];
+  for (const width of [8, 32]) {
+    const f = await fixture(),
+      files: Record<string, string> = {};
+    for (let unit = 0; unit < width; unit++) {
+      for (let n = 0; n < 3; n++) {
+        files[`data/shared/u${String(unit).padStart(3, '0')}/${n}`] = 'x';
+      }
+    }
+    await f.files('', files);
+    const before = f.store.root.work.metadataRowsWritten,
+      out = await captureObservations(f.store, { budget: f.budget });
+    counts.push(f.store.root.work.metadataRowsWritten - before);
+    const index = out.index!,
+      file = await index.file('data/shared/u001/2');
+    try {
+      expect(file.node.slice(0, 6)).toEqual([
+        'observed-file',
+        'data/shared/u001/2',
+        expect.any(Array),
+        'data',
+        'none',
+        'retain',
+      ]);
+    } finally {
+      file.release();
+    }
+    let nodes = 0;
+    for await (const node of index.walk()) {
+      expect(node[0]).toMatch(/^observed-(file|directory)$/);
+      nodes++;
+    }
+    expect(nodes).toBe(3 + width * 4); // root, data, shared, and per unit one directory, three files
+    await f.finish();
+    expect(f.budget.retained).toBe(0);
+  }
+  // Per unit (one directory, three files): eight spool rows, five stream rows (no child
+  // projections), and only the directory row and its parent edge in the index.
+  expect(counts[1] - counts[0]).toBe(24 * 15);
+});

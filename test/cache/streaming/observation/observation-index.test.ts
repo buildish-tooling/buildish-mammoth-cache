@@ -94,7 +94,6 @@ it('does not certify an empty selected Maven unit as retained-only', async () =>
     f.store,
     rows([
       ['dir-open', '', f.store.root.binding],
-      ['child', 'repository', 'directory', native[3], native[4]],
       ['dir-open', 'repository', native],
       ['unit-open', 'maven-directory', 'repository', 'direct', 'none', 'delete', sha],
       ['unit-close', 'maven-directory', 'repository', sha],

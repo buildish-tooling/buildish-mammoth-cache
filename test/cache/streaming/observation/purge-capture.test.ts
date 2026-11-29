@@ -156,9 +156,16 @@ it('purges before native facts freeze while retaining original file activity and
   expect(out.purge).toMatchObject({ status: 'executed', deleted: 1 });
   expect(outcomes).toEqual(['data:deleted']);
   expect(await f.store.root.stat('data/runtime.lock')).toBeNull();
-  expect(records.filter((r) => tuple(r)[0] === 'child').map((r) => tuple(r)[1])).not.toContain(
-    'runtime.lock',
-  );
+  const data = await out.index!.directory('data'),
+    names: string[] = [];
+  try {
+    for await (const child of out.index!.children(data.node)) {
+      names.push(child[1]);
+    }
+  } finally {
+    data.release();
+  }
+  expect(names).not.toContain('runtime.lock');
   const native = records
     .map((r) => tuple(r))
     .find((r) => r[0] === 'dir-open' && r[1] === 'data')![2];

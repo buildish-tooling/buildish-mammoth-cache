@@ -64,6 +64,8 @@ type Node = [
   Activity,
   Decision,
   number,
+  // Directories: offset of the first directory edge (edges list other kinds first).
+  number?,
 ];
 
 type Edge = ['edge', string, NativeChild['type'], string, string, number | null];
@@ -531,8 +533,9 @@ async function capture(
             directDelete = false;
           }
           const start = tree.position;
+          let split: number | undefined;
           for (const entry of frame.entries) {
-            await tree.append([
+            const at = await tree.append([
               'edge',
               entry.name,
               entry.type,
@@ -540,6 +543,9 @@ async function capture(
               entry.id,
               entry.offset,
             ]);
+            if (split === undefined && entry.type === 'directory') {
+              split = at;
+            }
           }
           // Preserve walked scaffolding too: worker replay must co-read the same tree
           // and detect late children there, without treating an unowned directory as payload.
@@ -559,6 +565,7 @@ async function capture(
             frame.directActivity,
             directFiles > 0 && directDelete ? 'delete' : 'retain',
             directFiles,
+            split ?? end,
           ]);
           attach(offset, act, decision, files);
         } finally {
@@ -571,9 +578,13 @@ async function capture(
     if (root === undefined) {
       throw new Error('Missing observation root.');
     }
-    const rendered = renderObservations(tree, root, signal);
+    const cursor = { offset: -1, row: [] as readonly unknown[] },
+      rendered = renderObservations(tree, root, signal, cursor);
     if (options.retainIndex) {
-      capturedIndex = await ObservationIndex.write(store, rendered, options);
+      capturedIndex = await ObservationIndex.write(store, rendered, options, {
+        scratch: tree,
+        current: () => cursor,
+      });
     }
     const reference =
       capturedIndex?.reference ??
@@ -607,7 +618,8 @@ async function capture(
         () => walk.return(undefined),
         () => activity.close(),
         () => inherited?.close(),
-        () => tree.close(),
+        // A retained index owns the spool.
+        () => (capturedIndex ? undefined : tree.close()),
         () => (failure === undefined ? undefined : capturedIndex?.dispose()),
       ],
       failure,
@@ -635,6 +647,7 @@ async function* renderObservations(
   tree: InstallScratch,
   root: number,
   signal: AbortSignal,
+  cursor: { offset: number; row: readonly unknown[] },
 ): AsyncGenerator<Value> {
   async function* edges(n: Node): AsyncGenerator<Edge> {
     for await (const r of tree.rows(n[6], n[7])) {
@@ -652,9 +665,6 @@ async function* renderObservations(
       }
       yield ['directory', n[1], n[2]];
       for await (const e of edges(n)) {
-        yield ['child', n[1], e[1], e[2], e[3], e[4]];
-      }
-      for await (const e of edges(n)) {
         if (e[5] !== null && (e[2] === 'file' || !direct)) {
           yield* facts(e[5], false);
         }
@@ -671,14 +681,14 @@ async function* renderObservations(
     const lease = await tree.record(offset),
       n = lease.value as Node;
     try {
+      cursor.offset = offset;
+      cursor.row = n;
       if (n[0] === 'file') {
         yield ['file', baseName(n[1]), n[3], n[2], override?.[0] ?? n[4], override?.[1] ?? n[5]];
         return;
       }
+      // Child listings stay in the spool, which the index shares.
       yield ['dir-open', n[1], n[2]];
-      for await (const e of edges(n)) {
-        yield ['child', e[1], e[2], e[3], e[4]];
-      }
       const unit = n[8] !== null && !override,
         direct = n[8] === 'maven-directory';
       let selected = override,
