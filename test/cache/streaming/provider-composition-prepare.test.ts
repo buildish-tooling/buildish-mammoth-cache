@@ -446,6 +446,60 @@ it.each([true, false])(
   },
 );
 
+const metadataPartitions = (writer?: string) =>
+  JSON.stringify([
+    {
+      id: 'meta',
+      includes: ['meta/**'],
+      publication: 'single-writer',
+      ...(writer ? { writer } : {}),
+    },
+  ]);
+const writerNoticePattern = /^No writer is configured for single-writer partition meta\./;
+
+it.each([
+  ['worker-a', 'worker-a'],
+  ['', '<worker job>'],
+])(
+  'a writable aggregator without a configured writer warns and summarizes, dependent-jobs=%j',
+  async (dependentJobs, example) => {
+    const f = await fixture('gradle', {
+      'job-mode': 'distributed-aggregator',
+      'cache-partitions': metadataPartitions(),
+      ...(dependentJobs ? { 'dependent-jobs': dependentJobs } : {}),
+    });
+    await runStreamingPrepare({ ...f.deps, reportSink: async () => f.sink });
+    const notices = f.warning.mock.calls
+      .map(([line]) => line)
+      .filter((line) => /^No writer/.test(line));
+    expect(notices).toHaveLength(1);
+    expect(notices[0]).toMatch(writerNoticePattern);
+    expect(notices[0]).toContain(`(for example "${example}")`);
+    expect(f.sink.publishSummary).toHaveBeenCalledWith(expect.arrayContaining([notices[0]]));
+  },
+);
+
+it.each([
+  ['writer configured', { 'job-mode': 'distributed-aggregator' }, 'worker-a'],
+  [
+    'read-only aggregator',
+    { 'job-mode': 'distributed-aggregator', 'read-only': 'true' },
+    undefined,
+  ],
+  ['worker', { 'job-mode': 'distributed-worker' }, undefined],
+  ['standalone', {}, undefined],
+] as const)('no writer notice for %s', async (_name, inputs, writer) => {
+  const f = await fixture('gradle', {
+    ...inputs,
+    'cache-partitions': metadataPartitions(writer),
+  });
+  await runStreamingPrepare({ ...f.deps, reportSink: async () => f.sink });
+  expect(f.warning.mock.calls.flat().filter((line) => /^No writer/.test(line))).toEqual([]);
+  expect(
+    f.sink.publishSummary.mock.calls.flat(2).filter((line) => /^No writer/.test(line)),
+  ).toEqual([]);
+});
+
 it.each(['base', 'read-only', 'worker', 'disabled'] as const)(
   'selects Gradle capture only after prepare admission, preserving %s ordinary-hook behavior',
   async (mode) => {

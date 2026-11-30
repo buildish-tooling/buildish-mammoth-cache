@@ -243,9 +243,11 @@ empty snapshot is valid and clears the configured partition; it differs from an 
 
 ### Defaults and operational behavior
 
-With no writer configured, distributed mode preserves the previous metadata, warns, and explains
-how to select a writer in the GitHub summary. Configure the same writer everywhere: writer and
-publication policy affect the cache family, so changing them starts a cold cache. Existing cache
+With no writer configured, a writable aggregator publishes its own snapshot. Without its own
+build, that snapshot keeps the previous metadata and never picks up workers' updates. The
+aggregator warns and names the setting in the GitHub summary. Configure the same writer
+everywhere: writer and publication policy are part of the partition's compatibility key, so
+changing them starts that partition cold while other partitions keep restoring. Existing cache
 families are cold misses after this protocol update too.
 
 The metadata partition must start without managed files. A miss leaves it empty at

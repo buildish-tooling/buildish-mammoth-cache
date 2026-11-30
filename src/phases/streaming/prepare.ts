@@ -325,6 +325,10 @@ async function runStreamingPrepareImpl(d: StreamingPrepareDependencies) {
     for (const warning of provisioning?.warnings ?? []) {
       host.warning(warning);
     }
+    const writerNotice = unassignedWriterNotice(config, model.partitions);
+    if (writerNotice) {
+      host.warning(writerNotice);
+    }
     for (const [key, value] of Object.entries(provisioning?.additionalOutputs ?? {})) {
       host.setOutput(key, value);
     }
@@ -342,7 +346,7 @@ async function runStreamingPrepareImpl(d: StreamingPrepareDependencies) {
       result.restoreStatus,
     );
     host.setOutput('dependency-gc-due', result.dependencyGc!.due);
-    await prepareSummary(d, result.restoreStatus);
+    await prepareSummary(d, result.restoreStatus, writerNotice ? [writerNotice] : []);
     if (tool === 'gradle' && !result.dependencyLayer) {
       host.setOutput('gradle-ro-dep-cache', '');
     }
@@ -385,7 +389,35 @@ function outputs(
   }
 }
 
-async function prepareSummary(d: StreamingPrepareDependencies, outcome: string) {
+/**
+ * A writable aggregator owns every single-writer partition without a configured writer. It runs
+ * no build in the documented topology, so those snapshots would silently stop advancing.
+ */
+function unassignedWriterNotice(
+  config: NormalizedActionConfig,
+  partitions: ReturnType<typeof cacheModel>['partitions'],
+): string | undefined {
+  if (config.jobMode !== 'distributed-aggregator' || config.readOnly) {
+    return undefined;
+  }
+  const ids = partitions.filter((p) => p[3] === 'single-writer' && p[4] === null).map((p) => p[0]);
+  if (!ids.length) {
+    return undefined;
+  }
+  const example = config.dependentJobs[0] ?? '<worker job>';
+  return (
+    `No writer is configured for single-writer partition${ids.length > 1 ? 's' : ''} ` +
+    `${ids.join(', ')}. This aggregator publishes its own snapshot, which changes only if this ` +
+    "job runs the build tool itself; workers' updates are not published. " +
+    `Set the same "writer" (for example "${example}") on the cache-partitions entry in every job.`
+  );
+}
+
+async function prepareSummary(
+  d: StreamingPrepareDependencies,
+  outcome: string,
+  notices: readonly string[] = [],
+) {
   const assert = () => {
     d.signal?.throwIfAborted();
     if (d.assertCurrent() !== undefined) {
@@ -399,6 +431,7 @@ async function prepareSummary(d: StreamingPrepareDependencies, outcome: string) 
     '## Mammoth cache prepare',
     `Mode: ${d.config.jobMode}; read-only: ${d.config.readOnly}.`,
     `Base cache: ${outcome}.`,
+    ...notices,
   ]);
   assert();
 }
