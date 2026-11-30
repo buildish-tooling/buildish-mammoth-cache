@@ -83,6 +83,65 @@ Ordinary newest-mtime handling does not override complete-unit rules. The
 existing aggregator target is checked for protected artifact siblings before
 installation. See [Maven cache internals](../maven-cache-internals/).
 
+## Conflict handling policies
+
+The `conflict-handling` partition field selects how an aggregator resolves differing worker
+views. See [configuration](../../user/configuration/#partition-conflict-handling) for the values,
+defaults and supported partitions.
+
+### Gradle workspaces and build-cache entries
+
+For Gradle DSL and transform caches, the unit is the complete hashed workspace, including its
+metadata, output files and empty output directories. Groovy requires both metadata
+files; Kotlin uses its layout-specific required outputs; transforms require nonempty
+`metadata.bin`, regular `results.bin` and `transformed/`. Conflicting producers are selected
+by the job-name ordering below. Losing views are discarded. The selected complete
+workspace replaces existing managed contents; excluded or unmanaged target
+obstacles fail before replacement. Partial-workspace overrides and single-writer
+publication are unsupported. `default` keeps whole-workspace transport but rejects
+conflicting views. See [cache partitions](../cache-partitions/) for capture and GC.
+
+`choose-worker-entry` supports aggregate Gradle build-cache partitions with
+includes rooted at `caches/build-cache-*/` or a literal numeric format directory.
+It selects one unchanged archive per direct 32-lowercase-hex key under
+`caches/build-cache-<number>/`. Other filenames retain ordinary strict handling.
+Different keys can come from different producers. Both Gradle selection policies
+use the smallest producer job name in JavaScript UTF-16 ordinal order, independent
+of package arrival and modification times, and take precedence over
+`allow-duplicate-dependent-delta-paths`. Explicit strict overrides also take
+precedence for recognized workspace/archive collisions.
+
+These policies also select a winner if actual outputs differ under the same key.
+They assume correctly declared, reproducible Gradle work; Mammoth does not compare
+archive contents semantically or rewrite origin metadata. Use `default` to reject
+such conflicts. Portable file permissions still apply to the selected view.
+
+### Maven directories
+
+For each immediate repository directory, choose the complete contribution from
+the producer with the smallest job name in JavaScript UTF-16 ordinal order.
+Discovery first selects each producer's newest eligible attempt. File arrival
+order, modification times and attempt numbers across different producers do not
+set priority. Differing directory membership counts as a conflict too.
+
+The winner supplies all files and their attributes, subject to normal portable
+permissions. Other producers' files for that directory are discarded. Marker
+contents are neither parsed nor merged. This directory policy takes precedence
+over `allow-duplicate-dependent-delta-paths`. Usage-only contributions cannot win.
+Directories spanning partitions must use one consistent policy; single-writer
+snapshot partitions cannot use this mode.
+
+Selection can lose classifiers, origin entries or local installs supplied only
+by another worker. Offline builds may fail, and a discarded local install may
+have no remote copy. Different directories may select different workers, so this
+is not a snapshot of the entire Maven repository. A forwarding worker republishes
+its selected view under its own job identity; priority is per merge stage.
+
+Existing aggregator files absent from the winning directory still cause an error
+before worker upserts, including files excluded from caching. This mode does not
+delete target siblings or add exact directory replacement. Diagnostics report
+resolved conflicts with bounded winner/discarded-producer details.
+
 ## Base publication after merge
 
 After the build, the owning base post observes the working cache. It can reuse

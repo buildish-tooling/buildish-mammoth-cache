@@ -407,59 +407,21 @@ cache-partitions:
 globs all start with `repository/`, and aggregate Gradle partitions whose includes select DSL/transform workspaces or the
 ordinary legacy-script/generated-API-JAR paths in the built-in Kotlin partition.
 Selection applies only to recognized workspace roots; ordinary files remain strict. Configure the same
-policy in every producer and aggregator. The effective policy changes the partition
-fingerprint and cache family.
-
-For Gradle DSL and transform caches, the unit is the complete hashed workspace, including its
-metadata, output files and empty output directories. Groovy requires both metadata
-files; Kotlin uses its layout-specific required outputs; transforms require nonempty
-`metadata.bin`, regular `results.bin` and `transformed/`. Conflicting producers are selected
-by the job-name ordering below. Losing views are discarded. The selected complete
-workspace replaces existing managed contents; excluded or unmanaged target
-obstacles fail before replacement. Partial-workspace overrides and single-writer
-publication are unsupported. `default` keeps whole-workspace transport but rejects
-conflicting views. See [cache partitions](../cache-partitions/) for capture and GC.
+policy in every producer and aggregator. The effective policy is part of the partition's
+compatibility key, so changing it starts only that partition cold.
 
 `choose-worker-entry` supports aggregate Gradle build-cache partitions with
 includes rooted at `caches/build-cache-*/` or a literal numeric format directory.
-It selects one unchanged archive per direct 32-lowercase-hex key under
-`caches/build-cache-<number>/`. Other filenames retain ordinary strict handling.
-Different keys can come from different producers. Both Gradle selection policies
-use the smallest producer job name in JavaScript UTF-16 ordinal order, independent
-of package arrival and modification times, and take precedence over
-`allow-duplicate-dependent-delta-paths`. Explicit strict overrides also take
-precedence for recognized workspace/archive collisions.
+It selects one unchanged archive per direct 32-lowercase-hex key. Other filenames
+retain ordinary strict handling.
 
-These policies also select a winner if actual outputs differ under the same key.
-They assume correctly declared, reproducible Gradle work; Mammoth does not compare
-archive contents semantically or rewrite origin metadata. Use `default` to reject
-such conflicts. Portable file permissions still apply to the selected view.
-
-For Maven, the following directory rules apply.
-
-For each immediate repository directory, choose the complete contribution from
-the producer with the smallest job name in JavaScript UTF-16 ordinal order.
-Discovery first selects each producer's newest eligible attempt. File arrival
-order, modification times and attempt numbers across different producers do not
-set priority. Differing directory membership counts as a conflict too.
-
-The winner supplies all files and their attributes, subject to normal portable
-permissions. Other producers' files for that directory are discarded. Marker
-contents are neither parsed nor merged. This directory policy takes precedence
-over `allow-duplicate-dependent-delta-paths`. Usage-only contributions cannot win.
-Directories spanning partitions must use one consistent policy; single-writer
-snapshot partitions cannot use this mode.
-
-Selection can lose classifiers, origin entries or local installs supplied only
-by another worker. Offline builds may fail, and a discarded local install may
-have no remote copy. Different directories may select different workers, so this
-is not a snapshot of the entire Maven repository. A forwarding worker republishes
-its selected view under its own job identity; priority is per merge stage.
-
-Existing aggregator files absent from the winning directory still cause an error
-before worker upserts, including files excluded from caching. This mode does not
-delete target siblings or add exact directory replacement. Diagnostics report
-resolved conflicts with bounded winner/discarded-producer details.
+Both selection policies pick one producer per unit, a complete workspace, archive or Maven
+directory, by the smallest producer job name, and discard the other views. They take
+precedence over `allow-duplicate-dependent-delta-paths`. They select a winner even if
+outputs differ under the same key, and Maven selection can lose classifiers, origin entries
+or local installs supplied only by another worker, so offline builds may fail. Use `default`
+to reject such conflicts instead. The exact unit rules, ordering and failure cases are in
+[Conflict handling policies](../../architecture/delta-protocol/#conflict-handling-policies).
 
 ### `github-token`
 

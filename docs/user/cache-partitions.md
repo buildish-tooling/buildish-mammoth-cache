@@ -101,8 +101,8 @@ partition covers and why certain files are excluded.
 Built-in partitions for both tools keep a deterministic order. Custom partitions are appended after
 the active built-ins in the order supplied by `cache-partitions`.
 
-Each partition's include/exclude sets, purge rules, publication policy, writer identity and
-`read-only-layer` setting are bound into its compatibility key, together with the hard excludes
+Each partition's include/exclude sets, purge rules, publication policy, writer identity,
+conflict handling and `read-only-layer` setting are bound into its compatibility key, together with the hard excludes
 and the layout version of the cache areas its includes can reach. Restore uses a saved partition
 only when its key matches. Changing one partition starts only that partition cold; the others keep
 restoring. Partitions that share Maven coordinate directories restore or start cold together.
