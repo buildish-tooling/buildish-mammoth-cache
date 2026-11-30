@@ -18,6 +18,8 @@ limitations under the License.
 
 ## Unreleased
 
+## 0.8.3
+
 - Warn in a writable aggregator's prepare step and job summary when a single-writer partition,
   such as Gradle's `dependency-metadata`, has no configured `writer`. The aggregator then
   publishes its own snapshot, which does not pick up workers' updates. The documentation already
