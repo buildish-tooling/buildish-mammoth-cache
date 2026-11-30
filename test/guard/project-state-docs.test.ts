@@ -76,16 +76,16 @@ describe('project-state documentation', () => {
     }
   });
 
-  it('does not regress to obsolete homepage or TODO claims', async () => {
+  it('does not regress to obsolete homepage or security policy claims', async () => {
     const homepage = await readFile('site/pages/_index.md', 'utf8');
-    const todo = await readFile('TODO.md', 'utf8');
+    const securityPolicy = await readFile('SECURITY.md', 'utf8');
 
     expect(homepage).not.toMatch(/Pre-release status|does not have a published release yet/u);
     expect(homepage).toMatch(/\]\(releases\/\d+\.\d+\.\d+\/user\/getting-started\/\)/u);
     expect(homepage).toContain('kind="docs"');
     expect(homepage).not.toMatch(/Bounded cache growth|Save\\ndelta/u);
-    expect(todo).not.toMatch(/Site \+ logo|Create a project-specific logo|Add release workflows/u);
-    expect(todo).toMatch(/Adopt the in-development release workflows/u);
+    expect(securityPolicy).not.toMatch(/has not published a release/u);
+    expect(securityPolicy).toMatch(/published Mammoth Cache releases/u);
   });
 });
 
