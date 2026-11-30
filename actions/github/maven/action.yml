@@ -21,14 +21,8 @@ inputs:
   config-file:
     description: Optional workspace-relative JSON or YAML configuration file. Direct action inputs override file values; secrets and GitHub context inputs are direct-only.
     required: false
-  base-directory:
-    description: Repository-relative project base directory. Rooted paths and paths that escape the workspace are rejected. Defaults to `.`.
-    required: false
   cache-enabled:
     description: 'Enables cache orchestration. Accepted values: true or false. Defaults to `true`.'
-    required: false
-  overlay-fs:
-    description: Allows OverlayFS for eligible cache operations. Set to false to use the ordinary cache path. Defaults to `true`.
     required: false
   read-only:
     description: Disables cache and delta writes. Pull-request events default to true; repository config may make the policy stricter, but only a direct workflow input may lower that floor.
@@ -39,14 +33,8 @@ inputs:
   dependent-jobs:
     description: Comma- or newline-separated worker job names consumed by a distributed aggregator.
     required: false
-  worker-artifact-retention-days:
-    description: Requested worker artifact retention in whole days (1–400). Backend limits may shorten it; shorter retention narrows the retry window. Defaults to `7`.
-    required: false
-  allow-duplicate-dependent-delta-paths:
-    description: Allows a distributed aggregator to resolve non-identical overlapping worker paths by newest modification time. Exact same-content overlaps remain safe without this option. Defaults to `false`.
-    required: false
-  allow-missing-dependent-jobs:
-    description: Lets a distributed aggregator merge the available workers when a dependent job uploaded no artifact, for example because it was skipped. A missing job prevents full sweep coverage. Set to false to fail aggregation instead. Defaults to `true`.
+  github-job-name:
+    description: Optional stable job-name override used for distributed artifact coordination.
     required: false
   cache-key-prefix:
     description: Namespace prefix for action-owned cache families; build, partition, ref-lineage, and generation identity are appended automatically. Defaults to `buildish-mammoth-cache-`.
@@ -54,47 +42,59 @@ inputs:
   cache-partitions:
     description: JSON array of cache partition overrides and custom partitions. Hard safety exclusions remain non-overridable.
     required: false
+  base-directory:
+    description: 'Advanced: Repository-relative project base directory. Rooted paths and paths that escape the workspace are rejected. Defaults to `.`.'
+    required: false
+  overlay-fs:
+    description: 'Advanced: Allows OverlayFS for eligible cache operations. Set to false to use the ordinary cache path. Defaults to `true`.'
+    required: false
+  worker-artifact-retention-days:
+    description: 'Advanced: Requested worker artifact retention in whole days (1–400). Backend limits may shorten it; shorter retention narrows the retry window. Defaults to `7`.'
+    required: false
+  allow-duplicate-dependent-delta-paths:
+    description: 'Advanced: Allows a distributed aggregator to resolve non-identical overlapping worker paths by newest modification time. Exact same-content overlaps remain safe without this option. Defaults to `false`.'
+    required: false
+  allow-missing-dependent-jobs:
+    description: 'Advanced: Lets a distributed aggregator merge the available workers when a dependent job uploaded no artifact, for example because it was skipped. A missing job prevents full sweep coverage. Set to false to fail aggregation instead. Defaults to `true`.'
+    required: false
   cache-max-directory-entries:
-    description: Maximum direct entries per managed directory. Must be a positive safe integer. Defaults to `100000`.
+    description: 'Advanced: Maximum direct entries per managed directory. Must be a positive safe integer. Defaults to `100000`.'
     required: false
   cleanup-enabled:
-    description: Enables restore cleanup and timestamp garbage collection. Defaults to `true`.
+    description: 'Advanced: Enables restore cleanup and timestamp garbage collection. Defaults to `true`.'
     required: false
   restore-cleanup-mode:
-    description: 'Restore-time cleanup mode: none or prune-managed. Defaults to `none`.'
+    description: 'Advanced: Restore-time cleanup mode: none or prune-managed. Defaults to `none`.'
     required: false
   cache-gc-mode:
-    description: 'Managed-cache GC: timestamp uses file age and current-build activity; off disables deletion only. Defaults to `timestamp`.'
+    description: 'Advanced: Managed-cache GC: timestamp uses file age and current-build activity; off disables deletion only. Defaults to `timestamp`.'
     required: false
   cache-gc-older-than-days:
-    description: File-mtime age threshold for timestamp GC, not historical inactivity. Must be at least 2 days. Defaults to `14`.
+    description: 'Advanced: File-mtime age threshold for timestamp GC, not historical inactivity. Must be at least 2 days. Defaults to `14`.'
     required: false
   dependency-gc-interval-days:
-    description: 'Days between completed periodic GC sweeps. Defaults to `3`.'
+    description: 'Advanced: Days between completed periodic GC sweeps. Defaults to `3`.'
     required: false
   dependency-gc-force-grace-days:
-    description: 'Additional days before an aggregator can sweep with incomplete worker coverage. Use off to disable forcing. Defaults to `1`.'
+    description: 'Advanced: Additional days before an aggregator can sweep with incomplete worker coverage. Use off to disable forcing. Defaults to `1`.'
     required: false
   github-token:
-    description: Optional GitHub token for authenticated API requests. Pass secrets directly, never through repository config.
+    description: 'Advanced: Optional GitHub token for authenticated API requests. Pass secrets directly, never through repository config.'
     required: false
   github-job-check-run-id:
-    description: Optional check-run ID used to create a direct current-job link.
+    description: 'Advanced: Optional check-run ID used to create a direct current-job link.'
     required: false
   github-event-name:
-    description: Optional triggering-event override for reusable workflows. Pass the trusted caller event.
-    required: false
-  github-job-name:
-    description: Optional stable job-name override used for distributed artifact coordination.
+    description: 'Advanced: Optional triggering-event override for reusable workflows. Pass the trusted caller event.'
     required: false
   github-ref-name:
-    description: Optional resolved-ref override for reusable workflows.
+    description: 'Advanced: Optional resolved-ref override for reusable workflows.'
     required: false
   github-default-branch:
-    description: Optional repository default-branch override for reusable workflows.
+    description: 'Advanced: Optional repository default-branch override for reusable workflows.'
     required: false
   maven-user-home:
-    description: Absolute or working-directory-relative Maven user home to manage, including repository/ and wrapper/dists/; defaults to MAVEN_USER_HOME or ~/.m2.
+    description: 'Advanced: Absolute or working-directory-relative Maven user home to manage, including repository/ and wrapper/dists/; defaults to MAVEN_USER_HOME or ~/.m2.'
     required: false
 outputs:
   cache-family-key:

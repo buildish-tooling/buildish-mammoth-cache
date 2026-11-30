@@ -35,6 +35,10 @@ limitations under the License.
   notes worker artifacts from other Mammoth cache families. Worker selection is unchanged.
   Summary warnings are now escaped list items.
 
+- Group the action inputs into basic and advanced. Both `action.yml` files list the basic inputs
+  first, and advanced input descriptions start with "Advanced:". The configuration reference
+  shows the two groups as separate tables. Input names, defaults and behavior are unchanged.
+
 ## 0.8.2
 
 - Package a worker's contribution without checking each directory again after the post capture

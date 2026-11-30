@@ -22,6 +22,7 @@ import { describe, expect, it } from 'vitest';
 import {
   getActionMetadataDescription,
   getPublicActionInputs,
+  PUBLIC_ACTION_INPUTS,
   PUBLIC_ACTION_OUTPUTS,
   getPublicActionOutputs,
   renderPublicActionContractReference,
@@ -68,8 +69,16 @@ describe('canonical public action contract', () => {
       // so defaults are published only in descriptions.
       expect(descriptor.inputs).toEqual(expectedInputs);
       expect(descriptor.outputs).toEqual(expectedOutputs);
+      // toEqual ignores key order; metadata lists basic inputs first, in contract order.
+      expect(Object.keys(descriptor.inputs)).toEqual(Object.keys(expectedInputs));
     });
   }
+
+  it('publishes basic inputs before advanced ones', () => {
+    const tiers = PUBLIC_ACTION_INPUTS.map((input) => input.tier);
+    expect(tiers.indexOf('advanced')).toBeGreaterThan(0);
+    expect(tiers.slice(tiers.indexOf('advanced'))).not.toContain('basic');
+  });
 
   it('keeps the generated configuration reference in sync', async () => {
     const documentation = await readFile('docs/user/configuration.md', 'utf8');

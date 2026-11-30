@@ -59,12 +59,17 @@ export type RawActionInputProperty =
   | 'setupJava'
   | 'mavenUserHome';
 
+/** Documentation grouping of an input; it does not change how the input is read. */
+export type PublicActionInputTier = 'basic' | 'advanced';
+
 /** Supported representations for values read from a JSON or YAML config file. */
 export type ConfigFileValueKind = 'string' | 'boolean' | 'number' | 'list' | 'structured';
 
 interface PublicActionInputContractBase {
   readonly name: string;
   readonly tools: readonly ActionBuildTool[];
+  /** Basic inputs come first and cover common setups; advanced inputs are marked in metadata. */
+  readonly tier: PublicActionInputTier;
   /**
    * Default applied after config-file resolution, intentionally omitted from action metadata.
    *
@@ -110,69 +115,35 @@ const BOTH = ['gradle', 'maven'] as const;
 const GRADLE = ['gradle'] as const;
 const MAVEN = ['maven'] as const;
 
-/** All public inputs in published order; `property: null` marks direct-only provider inputs. */
+/**
+ * All public inputs in published order, basic before advanced; `property: null` marks direct-only
+ * provider inputs.
+ */
 export const PUBLIC_ACTION_INPUTS = [
   {
     name: 'config-file',
     property: 'configFile',
     tools: BOTH,
+    tier: 'basic',
     configFile: 'nested-forbidden',
     description:
       'Optional workspace-relative JSON or YAML configuration file. Direct action inputs override file values; secrets and GitHub context inputs are direct-only.',
   },
   {
-    name: 'base-directory',
-    property: 'baseDirectory',
-    tools: BOTH,
-    runtimeDefault: '.',
-    configFile: 'allowed',
-    configFileValueKind: 'string',
-    description:
-      'Repository-relative project base directory. Rooted paths and paths that escape the workspace are rejected.',
-  },
-  {
     name: 'cache-enabled',
     property: 'cacheEnabled',
     tools: BOTH,
+    tier: 'basic',
     runtimeDefault: 'true',
     configFile: 'allowed',
     configFileValueKind: 'boolean',
     description: 'Enables cache orchestration. Accepted values: true or false.',
   },
   {
-    name: 'overlay-fs',
-    property: 'overlayFs',
-    tools: BOTH,
-    runtimeDefault: 'true',
-    configFile: 'allowed',
-    configFileValueKind: 'boolean',
-    description:
-      'Allows OverlayFS for eligible cache operations. Set to false to use the ordinary cache path.',
-  },
-  {
-    name: 'dependency-cache-layer',
-    property: 'dependencyCacheLayer',
-    tools: GRADLE,
-    runtimeDefault: DEFAULT_GRADLE_DEPENDENCY_CACHE_LAYER,
-    configFile: 'allowed',
-    configFileValueKind: 'boolean',
-    description:
-      'Enables eligible Gradle wrapper workers to use a dependency seed and selects a family whose publishers retain eligible partitions. All cooperating jobs use the same value.',
-  },
-  {
-    name: 'export-layer-environment',
-    property: 'exportLayerEnvironment',
-    tools: GRADLE,
-    runtimeDefault: 'true',
-    configFile: 'allowed',
-    configFileValueKind: 'boolean',
-    description:
-      'Exports the activated Gradle dependency seed as GRADLE_RO_DEP_CACHE for later steps. False emits only the seed-path output; the workflow configures every consumer.',
-  },
-  {
     name: 'read-only',
     property: 'readOnly',
     tools: BOTH,
+    tier: 'basic',
     configFile: 'allowed',
     configFileValueKind: 'boolean',
     description:
@@ -182,6 +153,7 @@ export const PUBLIC_ACTION_INPUTS = [
     name: 'job-mode',
     property: 'jobMode',
     tools: BOTH,
+    tier: 'basic',
     runtimeDefault: 'standalone',
     configFile: 'allowed',
     configFileValueKind: 'string',
@@ -192,45 +164,25 @@ export const PUBLIC_ACTION_INPUTS = [
     name: 'dependent-jobs',
     property: 'dependentJobs',
     tools: BOTH,
+    tier: 'basic',
     configFile: 'allowed',
     configFileValueKind: 'list',
     description:
       'Comma- or newline-separated worker job names consumed by a distributed aggregator.',
   },
   {
-    name: 'worker-artifact-retention-days',
-    property: 'workerArtifactRetentionDays',
+    name: 'github-job-name',
+    property: null,
     tools: BOTH,
-    runtimeDefault: '7',
-    configFile: 'allowed',
-    configFileValueKind: 'number',
-    description:
-      'Requested worker artifact retention in whole days (1–400). Backend limits may shorten it; shorter retention narrows the retry window.',
-  },
-  {
-    name: 'allow-duplicate-dependent-delta-paths',
-    property: 'allowDuplicateDependentDeltaPaths',
-    tools: BOTH,
-    runtimeDefault: 'false',
-    configFile: 'allowed',
-    configFileValueKind: 'boolean',
-    description:
-      'Allows a distributed aggregator to resolve non-identical overlapping worker paths by newest modification time. Exact same-content overlaps remain safe without this option.',
-  },
-  {
-    name: 'allow-missing-dependent-jobs',
-    property: 'allowMissingDependentJobs',
-    tools: BOTH,
-    runtimeDefault: 'true',
-    configFile: 'allowed',
-    configFileValueKind: 'boolean',
-    description:
-      'Lets a distributed aggregator merge the available workers when a dependent job uploaded no artifact, for example because it was skipped. A missing job prevents full sweep coverage. Set to false to fail aggregation instead.',
+    tier: 'basic',
+    configFile: 'direct-only',
+    description: 'Optional stable job-name override used for distributed artifact coordination.',
   },
   {
     name: 'cache-key-prefix',
     property: 'cacheKeyPrefix',
     tools: BOTH,
+    tier: 'basic',
     runtimeDefault: 'buildish-mammoth-cache-',
     configFile: 'allowed',
     configFileValueKind: 'string',
@@ -241,15 +193,94 @@ export const PUBLIC_ACTION_INPUTS = [
     name: 'cache-partitions',
     property: 'cachePartitions',
     tools: BOTH,
+    tier: 'basic',
     configFile: 'allowed',
     configFileValueKind: 'structured',
     description:
       'JSON array of cache partition overrides and custom partitions. Hard safety exclusions remain non-overridable.',
   },
   {
+    name: 'base-directory',
+    property: 'baseDirectory',
+    tools: BOTH,
+    tier: 'advanced',
+    runtimeDefault: '.',
+    configFile: 'allowed',
+    configFileValueKind: 'string',
+    description:
+      'Repository-relative project base directory. Rooted paths and paths that escape the workspace are rejected.',
+  },
+  {
+    name: 'overlay-fs',
+    property: 'overlayFs',
+    tools: BOTH,
+    tier: 'advanced',
+    runtimeDefault: 'true',
+    configFile: 'allowed',
+    configFileValueKind: 'boolean',
+    description:
+      'Allows OverlayFS for eligible cache operations. Set to false to use the ordinary cache path.',
+  },
+  {
+    name: 'dependency-cache-layer',
+    property: 'dependencyCacheLayer',
+    tools: GRADLE,
+    tier: 'advanced',
+    runtimeDefault: DEFAULT_GRADLE_DEPENDENCY_CACHE_LAYER,
+    configFile: 'allowed',
+    configFileValueKind: 'boolean',
+    description:
+      'Enables eligible Gradle wrapper workers to use a dependency seed and selects a family whose publishers retain eligible partitions. All cooperating jobs use the same value.',
+  },
+  {
+    name: 'export-layer-environment',
+    property: 'exportLayerEnvironment',
+    tools: GRADLE,
+    tier: 'advanced',
+    runtimeDefault: 'true',
+    configFile: 'allowed',
+    configFileValueKind: 'boolean',
+    description:
+      'Exports the activated Gradle dependency seed as GRADLE_RO_DEP_CACHE for later steps. False emits only the seed-path output; the workflow configures every consumer.',
+  },
+  {
+    name: 'worker-artifact-retention-days',
+    property: 'workerArtifactRetentionDays',
+    tools: BOTH,
+    tier: 'advanced',
+    runtimeDefault: '7',
+    configFile: 'allowed',
+    configFileValueKind: 'number',
+    description:
+      'Requested worker artifact retention in whole days (1–400). Backend limits may shorten it; shorter retention narrows the retry window.',
+  },
+  {
+    name: 'allow-duplicate-dependent-delta-paths',
+    property: 'allowDuplicateDependentDeltaPaths',
+    tools: BOTH,
+    tier: 'advanced',
+    runtimeDefault: 'false',
+    configFile: 'allowed',
+    configFileValueKind: 'boolean',
+    description:
+      'Allows a distributed aggregator to resolve non-identical overlapping worker paths by newest modification time. Exact same-content overlaps remain safe without this option.',
+  },
+  {
+    name: 'allow-missing-dependent-jobs',
+    property: 'allowMissingDependentJobs',
+    tools: BOTH,
+    tier: 'advanced',
+    runtimeDefault: 'true',
+    configFile: 'allowed',
+    configFileValueKind: 'boolean',
+    description:
+      'Lets a distributed aggregator merge the available workers when a dependent job uploaded no artifact, for example because it was skipped. A missing job prevents full sweep coverage. Set to false to fail aggregation instead.',
+  },
+  {
     name: 'cache-max-directory-entries',
     property: 'cacheMaxDirectoryEntries',
     tools: BOTH,
+    tier: 'advanced',
     runtimeDefault: String(DEFAULT_MAX_DIRECTORY_ENTRIES),
     configFile: 'allowed',
     configFileValueKind: 'number',
@@ -259,6 +290,7 @@ export const PUBLIC_ACTION_INPUTS = [
     name: 'cleanup-enabled',
     property: 'cleanupEnabled',
     tools: BOTH,
+    tier: 'advanced',
     runtimeDefault: 'true',
     configFile: 'allowed',
     configFileValueKind: 'boolean',
@@ -268,6 +300,7 @@ export const PUBLIC_ACTION_INPUTS = [
     name: 'restore-cleanup-mode',
     property: 'restoreCleanupMode',
     tools: BOTH,
+    tier: 'advanced',
     runtimeDefault: 'none',
     configFile: 'allowed',
     configFileValueKind: 'string',
@@ -277,6 +310,7 @@ export const PUBLIC_ACTION_INPUTS = [
     name: 'cache-gc-mode',
     property: 'cacheGcMode',
     tools: BOTH,
+    tier: 'advanced',
     runtimeDefault: 'timestamp',
     configFile: 'allowed',
     configFileValueKind: 'string',
@@ -287,6 +321,7 @@ export const PUBLIC_ACTION_INPUTS = [
     name: 'cache-gc-older-than-days',
     property: 'cacheGcOlderThanDays',
     tools: BOTH,
+    tier: 'advanced',
     runtimeDefault: '14',
     configFile: 'allowed',
     configFileValueKind: 'number',
@@ -297,6 +332,7 @@ export const PUBLIC_ACTION_INPUTS = [
     name: 'dependency-gc-interval-days',
     property: 'dependencyGcIntervalDays',
     tools: BOTH,
+    tier: 'advanced',
     runtimeDefault: '3',
     configFile: 'allowed',
     configFileValueKind: 'number',
@@ -306,6 +342,7 @@ export const PUBLIC_ACTION_INPUTS = [
     name: 'dependency-gc-force-grace-days',
     property: 'dependencyGcForceGraceDays',
     tools: BOTH,
+    tier: 'advanced',
     runtimeDefault: '1',
     configFile: 'allowed',
     configFileValueKind: 'number',
@@ -316,6 +353,7 @@ export const PUBLIC_ACTION_INPUTS = [
     name: 'github-token',
     property: null,
     tools: BOTH,
+    tier: 'advanced',
     configFile: 'direct-only',
     description:
       'Optional GitHub token for authenticated API requests. Pass secrets directly, never through repository config.',
@@ -324,6 +362,7 @@ export const PUBLIC_ACTION_INPUTS = [
     name: 'github-job-check-run-id',
     property: null,
     tools: BOTH,
+    tier: 'advanced',
     configFile: 'direct-only',
     description: 'Optional check-run ID used to create a direct current-job link.',
   },
@@ -331,21 +370,16 @@ export const PUBLIC_ACTION_INPUTS = [
     name: 'github-event-name',
     property: null,
     tools: BOTH,
+    tier: 'advanced',
     configFile: 'direct-only',
     description:
       'Optional triggering-event override for reusable workflows. Pass the trusted caller event.',
   },
   {
-    name: 'github-job-name',
-    property: null,
-    tools: BOTH,
-    configFile: 'direct-only',
-    description: 'Optional stable job-name override used for distributed artifact coordination.',
-  },
-  {
     name: 'github-ref-name',
     property: null,
     tools: BOTH,
+    tier: 'advanced',
     configFile: 'direct-only',
     description: 'Optional resolved-ref override for reusable workflows.',
   },
@@ -353,6 +387,7 @@ export const PUBLIC_ACTION_INPUTS = [
     name: 'github-default-branch',
     property: null,
     tools: BOTH,
+    tier: 'advanced',
     configFile: 'direct-only',
     description: 'Optional repository default-branch override for reusable workflows.',
   },
@@ -360,6 +395,7 @@ export const PUBLIC_ACTION_INPUTS = [
     name: 'process-all-wrapper-files',
     property: 'processAllWrapperFiles',
     tools: GRADLE,
+    tier: 'advanced',
     runtimeDefault: 'false',
     configFile: 'allowed',
     configFileValueKind: 'boolean',
@@ -370,6 +406,7 @@ export const PUBLIC_ACTION_INPUTS = [
     name: 'wrapper-properties-glob',
     property: 'wrapperPropertiesGlob',
     tools: GRADLE,
+    tier: 'advanced',
     runtimeDefault: '**/gradle/wrapper/gradle-wrapper.properties',
     configFile: 'allowed',
     configFileValueKind: 'string',
@@ -379,6 +416,7 @@ export const PUBLIC_ACTION_INPUTS = [
     name: 'wrapper-properties-files',
     property: 'wrapperPropertiesFiles',
     tools: GRADLE,
+    tier: 'advanced',
     configFile: 'allowed',
     configFileValueKind: 'list',
     description:
@@ -388,6 +426,7 @@ export const PUBLIC_ACTION_INPUTS = [
     name: 'gradle-user-home',
     property: 'gradleUserHome',
     tools: GRADLE,
+    tier: 'advanced',
     configFile: 'allowed',
     configFileValueKind: 'string',
     description: 'Gradle user home to manage. The current version accepts only the runner default.',
@@ -396,6 +435,7 @@ export const PUBLIC_ACTION_INPUTS = [
     name: 'setup-java',
     property: 'setupJava',
     tools: GRADLE,
+    tier: 'advanced',
     runtimeDefault: 'false',
     configFile: 'allowed',
     configFileValueKind: 'boolean',
@@ -406,6 +446,7 @@ export const PUBLIC_ACTION_INPUTS = [
     name: 'maven-user-home',
     property: 'mavenUserHome',
     tools: MAVEN,
+    tier: 'advanced',
     configFile: 'allowed',
     configFileValueKind: 'string',
     description:
@@ -467,12 +508,15 @@ export type PublicActionOutputName = (typeof PUBLIC_ACTION_OUTPUTS)[number]['nam
  * Returns the input description published in action metadata.
  *
  * Action metadata cannot declare defaults without masking config-file values, so the runtime default
- * is stated in the description instead.
+ * is stated in the description instead. Advanced inputs are prefixed, because metadata has no
+ * grouping.
  */
 export function getActionMetadataDescription(input: PublicActionInputContract): string {
+  const description =
+    input.tier === 'advanced' ? `Advanced: ${input.description}` : input.description;
   return input.runtimeDefault === undefined
-    ? input.description
-    : `${input.description} Defaults to \`${input.runtimeDefault}\`.`;
+    ? description
+    : `${description} Defaults to \`${input.runtimeDefault}\`.`;
 }
 
 /** Returns the complete ordered input contract for one action variant. */
@@ -529,12 +573,19 @@ export function getConfigFileInput(
 /** Renders the contract-backed reference tables embedded in user documentation. */
 export function renderPublicActionContractReference(): string {
   const inputs: readonly PublicActionInputContract[] = PUBLIC_ACTION_INPUTS;
-  const inputRows = inputs.map((input) => {
-    const variants = input.tools.map(capitalize).join(', ');
-    const defaultValue = input.runtimeDefault ?? 'event-dependent or unset';
-    const configFile = input.configFile === 'allowed' ? 'yes' : 'no';
-    return `| \`${input.name}\` | ${variants} | \`${defaultValue}\` | ${configFile} | ${input.description} |`;
-  });
+  const inputRows = (tier: PublicActionInputTier) =>
+    inputs
+      .filter((input) => input.tier === tier)
+      .map((input) => {
+        const variants = input.tools.map(capitalize).join(', ');
+        const defaultValue = input.runtimeDefault ?? 'event-dependent or unset';
+        const configFile = input.configFile === 'allowed' ? 'yes' : 'no';
+        return `| \`${input.name}\` | ${variants} | \`${defaultValue}\` | ${configFile} | ${input.description} |`;
+      });
+  const inputHeader = [
+    '| Input | Action | Default | Config file | Meaning |',
+    '| --- | --- | --- | --- | --- |',
+  ];
   const outputRows = PUBLIC_ACTION_OUTPUTS.map(
     (output) => `| \`${output.name}\` | ${output.description} |`,
   );
@@ -544,9 +595,17 @@ export function renderPublicActionContractReference(): string {
     '',
     '### Canonical input matrix',
     '',
-    '| Input | Action | Default | Config file | Meaning |',
-    '| --- | --- | --- | --- | --- |',
-    ...inputRows,
+    'Most workflows need only the basic inputs. Advanced inputs tune behavior or cover special setups.',
+    '',
+    '#### Basic inputs',
+    '',
+    ...inputHeader,
+    ...inputRows('basic'),
+    '',
+    '#### Advanced inputs',
+    '',
+    ...inputHeader,
+    ...inputRows('advanced'),
     '',
     '### Canonical output matrix',
     '',
