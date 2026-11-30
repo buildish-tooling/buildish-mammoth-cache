@@ -68,6 +68,9 @@ workflow is also available in the repository as
 {{< buildish-component-link kind="source-file" path="examples/gradle-distributed.yml" label="examples/gradle-distributed.yml" >}}. Adapt the module tasks and replace `<commit-sha>` with the
 Mammoth version you deploy.
 
+<!-- Verbatim copy of examples/gradle-distributed.yml from its first key on. Update both together;
+test/config/distributed-examples.test.ts checks that they match. -->
+
 ```yaml
 name: Gradle distributed cache
 on: [push, pull_request, workflow_dispatch]
@@ -213,6 +216,9 @@ name in the aggregator's `dependent-jobs`. Keep the matrix job ID in the aggrega
 following workflow is also available in the repository as
 {{< buildish-component-link kind="source-file" path="examples/gradle-distributed-matrix.yml" label="examples/gradle-distributed-matrix.yml" >}}.
 
+<!-- Verbatim copy of examples/gradle-distributed-matrix.yml from its first key on. Update both together;
+test/config/distributed-examples.test.ts checks that they match. -->
+
 ```yaml
 name: Gradle distributed cache with a Java matrix
 on: [push, pull_request, workflow_dispatch]
@@ -325,6 +331,9 @@ remains required. This example is available as
 {{< buildish-component-link kind="source-file" path="examples/gradle-optional-metadata-writer.yml" label="examples/gradle-optional-metadata-writer.yml" >}}.
 It runs a second build to populate the writer's metadata; use an existing suitable worker when
 that extra work is unnecessary.
+
+<!-- Verbatim copy of examples/gradle-optional-metadata-writer.yml from its first key on. Update both together;
+test/config/distributed-examples.test.ts checks that they match. -->
 
 ```yaml
 name: Gradle cache with optional metadata writer

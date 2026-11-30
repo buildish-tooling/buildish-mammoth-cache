@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+# docs/user/distributed-jobs.md embeds everything below verbatim. Update both together;
+# test/config/distributed-examples.test.ts checks that they match.
 name: Gradle cache with optional metadata writer
 on:
   push:
