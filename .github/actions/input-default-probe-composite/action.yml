@@ -12,7 +12,6 @@ inputs:
   needs:
     description: Needs context.
     required: false
-    default: ${{ toJSON(needs) }}
 runs:
   using: composite
   steps:

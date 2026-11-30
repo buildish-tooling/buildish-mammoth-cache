@@ -15,7 +15,6 @@ inputs:
   needs:
     description: Needs context.
     required: false
-    default: ${{ toJSON(needs) }}
   job:
     description: Control value from the github context.
     required: false

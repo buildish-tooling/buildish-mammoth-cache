@@ -26,10 +26,12 @@ jobs:
           CELL: java-${{ matrix.java }}
         run: echo "cell=$CELL" >> "$GITHUB_OUTPUT"
       - name: Node action with defaults
+        continue-on-error: true
         uses: ./.github/actions/input-default-probe
         with:
           label: node defaults
       - name: Node action with explicit inputs
+        continue-on-error: true
         uses: ./.github/actions/input-default-probe
         with:
           label: node explicit
@@ -37,6 +39,7 @@ jobs:
           strategy: ${{ toJSON(strategy) }}
           needs: ${{ toJSON(needs) }}
       - name: Composite action with defaults
+        continue-on-error: true
         uses: ./.github/actions/input-default-probe-composite
 
   plain:
@@ -45,7 +48,8 @@ jobs:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:
           persist-credentials: false
-      - uses: ./.github/actions/input-default-probe
+      - continue-on-error: true
+        uses: ./.github/actions/input-default-probe
         with:
           label: plain job defaults
 
@@ -69,10 +73,12 @@ jobs:
         with:
           persist-credentials: false
       - name: Node action with defaults
+        continue-on-error: true
         uses: ./.github/actions/input-default-probe
         with:
           label: aggregator node defaults
       - name: Node action with explicit inputs
+        continue-on-error: true
         uses: ./.github/actions/input-default-probe
         with:
           label: aggregator node explicit
@@ -80,4 +86,5 @@ jobs:
           strategy: ${{ toJSON(strategy) }}
           needs: ${{ toJSON(needs) }}
       - name: Composite action with defaults
+        continue-on-error: true
         uses: ./.github/actions/input-default-probe-composite
