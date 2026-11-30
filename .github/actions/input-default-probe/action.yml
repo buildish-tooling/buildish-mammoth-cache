@@ -1,0 +1,25 @@
+name: Input default probe
+description: Throwaway probe that reports which contexts action input defaults can use.
+inputs:
+  label:
+    description: Label for the report.
+    required: false
+  matrix:
+    description: Matrix context.
+    required: false
+    default: ${{ toJSON(matrix) }}
+  strategy:
+    description: Strategy context.
+    required: false
+    default: ${{ toJSON(strategy) }}
+  needs:
+    description: Needs context.
+    required: false
+    default: ${{ toJSON(needs) }}
+  job:
+    description: Control value from the github context.
+    required: false
+    default: ${{ github.job }}
+runs:
+  using: node24
+  main: index.cjs

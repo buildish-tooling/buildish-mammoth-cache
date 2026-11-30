@@ -1,0 +1,31 @@
+name: Input default probe (composite)
+description: Throwaway probe that reports which contexts composite action input defaults can use.
+inputs:
+  matrix:
+    description: Matrix context.
+    required: false
+    default: ${{ toJSON(matrix) }}
+  strategy:
+    description: Strategy context.
+    required: false
+    default: ${{ toJSON(strategy) }}
+  needs:
+    description: Needs context.
+    required: false
+    default: ${{ toJSON(needs) }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        PROBE_MATRIX: ${{ inputs.matrix }}
+        PROBE_STRATEGY: ${{ inputs.strategy }}
+        PROBE_NEEDS: ${{ inputs.needs }}
+      run: |
+        {
+          echo "### composite (GITHUB_JOB=$GITHUB_JOB)"
+          for name in MATRIX STRATEGY NEEDS; do
+            var="PROBE_$name"
+            printf '%s:\n```\n%s\n```\n' "$name" "${!var}"
+          done
+        } | tee -a "$GITHUB_STEP_SUMMARY"

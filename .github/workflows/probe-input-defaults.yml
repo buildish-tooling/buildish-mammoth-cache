@@ -1,0 +1,83 @@
+# Throwaway probe for usability proposal 1. Do not merge.
+name: Probe action input defaults
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cells:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ['21', '25']
+        flavor: [plain]
+    outputs:
+      cell: ${{ steps.cell.outputs.cell }}
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - id: cell
+        env:
+          CELL: java-${{ matrix.java }}
+        run: echo "cell=$CELL" >> "$GITHUB_OUTPUT"
+      - name: Node action with defaults
+        uses: ./.github/actions/input-default-probe
+        with:
+          label: node defaults
+      - name: Node action with explicit inputs
+        uses: ./.github/actions/input-default-probe
+        with:
+          label: node explicit
+          matrix: ${{ toJSON(matrix) }}
+          strategy: ${{ toJSON(strategy) }}
+          needs: ${{ toJSON(needs) }}
+      - name: Composite action with defaults
+        uses: ./.github/actions/input-default-probe-composite
+
+  plain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/input-default-probe
+        with:
+          label: plain job defaults
+
+  skipped:
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: true
+
+  failing:
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
+
+  aggregator:
+    needs: [cells, plain, skipped, failing]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - name: Node action with defaults
+        uses: ./.github/actions/input-default-probe
+        with:
+          label: aggregator node defaults
+      - name: Node action with explicit inputs
+        uses: ./.github/actions/input-default-probe
+        with:
+          label: aggregator node explicit
+          matrix: ${{ toJSON(matrix) }}
+          strategy: ${{ toJSON(strategy) }}
+          needs: ${{ toJSON(needs) }}
+      - name: Composite action with defaults
+        uses: ./.github/actions/input-default-probe-composite
