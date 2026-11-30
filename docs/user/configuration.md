@@ -22,10 +22,10 @@ limitations under the License.
 
 The action is available in two build-tool-specific variants that share most inputs:
 
-- **Gradle** — `buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>`
-- **Maven** — `buildish-tooling/buildish-mammoth-cache/actions/github/maven@<release-sha>`
+- **Gradle** — `buildish-tooling/buildish-mammoth-cache/actions/github/gradle@{{< buildish-component-release field="commitSha" >}}`
+- **Maven** — `buildish-tooling/buildish-mammoth-cache/actions/github/maven@{{< buildish-component-release field="commitSha" >}}`
 
-Replace `<release-sha>` with a release commit; see [Pin a release](../getting-started/#pin-a-release).
+The action ref pins a release; see [Pin a release](../getting-started/#pin-a-release).
 
 Most workflows set only a few of the basic inputs listed first in the matrix below. Start from a
 complete workflow instead of this reference:

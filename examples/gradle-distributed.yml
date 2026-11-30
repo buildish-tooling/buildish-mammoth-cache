@@ -12,7 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# docs/user/distributed-jobs.md embeds everything below verbatim. Update both together;
+# docs/user/distributed-jobs.md embeds everything below verbatim, except <release-sha>, which the
+# docs render per release. Update both together;
 # test/config/distributed-examples.test.ts checks that they match.
 name: Gradle distributed cache
 on: [push, pull_request, workflow_dispatch]

@@ -177,7 +177,7 @@ being useful, or old cache entries are evicted before later jobs can reuse them.
 
    ```yaml
    # aggregator
-   - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
+   - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@{{< buildish-component-release field="gitHubActionsRef" >}}
      with:
        job-mode: distributed-aggregator
        dependent-jobs: build-21, build-25
@@ -276,7 +276,7 @@ already present in the repository.
 **How to pass it:**
 
 ```yaml
-- uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
+- uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@{{< buildish-component-release field="gitHubActionsRef" >}}
   with:
     github-token: ${{ secrets.GITHUB_TOKEN }}
 ```

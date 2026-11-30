@@ -35,6 +35,13 @@ interface Workflow {
   >;
 }
 
+// The guide renders the action ref of its release; the example files keep the placeholder.
+const readGuide = async () =>
+  (await readFile('docs/user/distributed-jobs.md', 'utf8')).replaceAll(
+    '{{< buildish-component-release field="gitHubActionsRef" >}}',
+    '<release-sha>',
+  );
+
 describe('distributed Gradle workflow examples', () => {
   it.each(['gradle-distributed.yml', 'gradle-optional-metadata-writer.yml'])(
     'uses one compatible partition policy in every participating job in %s',
@@ -44,7 +51,7 @@ describe('distributed Gradle workflow examples', () => {
       const partitions = parseCachePartitionsInput(workflow.env.MAMMOTH_CACHE_PARTITIONS);
       const writer = partitions[0]!.writer!;
       expect(workflow.jobs[writer]).toBeDefined();
-      const guide = await readFile('docs/user/distributed-jobs.md', 'utf8');
+      const guide = await readGuide();
       expect(guide).toContain(text.slice(text.indexOf('name: ')).trim());
       for (const [jobName, job] of Object.entries(workflow.jobs)) {
         const action = job.steps.find((step) => step.uses?.includes('/actions/github/gradle@'))!;
@@ -92,7 +99,7 @@ describe('distributed Gradle matrix example', () => {
     const workflow = parse(text) as Workflow & {
       jobs: Record<string, { strategy?: { matrix: { 'java-version': string[] } } }>;
     };
-    const guide = await readFile('docs/user/distributed-jobs.md', 'utf8');
+    const guide = await readGuide();
     expect(guide).toContain(text.slice(text.indexOf('name: ')).trim());
     const writer = parseCachePartitionsInput(workflow.env.MAMMOTH_CACHE_PARTITIONS)[0]!.writer!;
     const build = workflow.jobs.build!;

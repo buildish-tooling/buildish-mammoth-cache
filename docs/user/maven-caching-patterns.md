@@ -168,7 +168,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<release-sha>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@{{< buildish-component-release field="gitHubActionsRef" >}}
       - run: mvn verify
 
   deploy:
@@ -182,7 +182,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<release-sha>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@{{< buildish-component-release field="gitHubActionsRef" >}}
         with:
           read-only: true
       - run: mvn deploy -DskipTests

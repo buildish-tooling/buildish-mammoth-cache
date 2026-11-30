@@ -73,12 +73,16 @@ populates the managed cache area.
 
 ### Pin a release
 
-The examples write the action ref as `<release-sha>`. Replace it with the full commit SHA that a
-release tag points to, and keep the version in a comment:
+In released docs, the examples pin their release: the full commit SHA that its tag points to,
+followed by the version as a comment. Development docs describe unreleased changes, so they show
+`<release-sha>` instead. Replace it with the full commit SHA that a release tag points to, and keep
+the version in a comment:
 
 ```yaml
 - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha> # vX.Y.Z
 ```
+
+The example workflows under `examples/` in the repository always use `<release-sha>`.
 
 Releases and candidates are listed on
 [GitHub Releases](https://github.com/buildish-tooling/buildish-mammoth-cache/releases). To get the
@@ -123,7 +127,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@{{< buildish-component-release field="gitHubActionsRef" >}}
       - run: ./gradlew build
 ```
 
@@ -141,7 +145,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<release-sha>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@{{< buildish-component-release field="gitHubActionsRef" >}}
       - run: mvn verify
 ```
 

@@ -50,7 +50,7 @@ sequenceDiagram
 
 ### Minimal workflow
 
-Replace `<release-sha>` with a release commit; see [Pin a release](../getting-started/#pin-a-release).
+The action ref pins a release; see [Pin a release](../getting-started/#pin-a-release).
 
 ```yaml
 jobs:
@@ -64,7 +64,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@{{< buildish-component-release field="gitHubActionsRef" >}}
       - run: ./gradlew build
 ```
 
@@ -79,7 +79,7 @@ wrapper-properties-files: gradle/wrapper/gradle-wrapper.properties
 ```yaml
 steps:
   - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-  - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
+  - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@{{< buildish-component-release field="gitHubActionsRef" >}}
     with:
       config-file: .github/buildish-mammoth-gradle.yml
   - run: ./gradlew build
@@ -105,7 +105,7 @@ sequenceDiagram
 
 ### Minimal workflow
 
-Replace `<release-sha>` with a release commit; see [Pin a release](../getting-started/#pin-a-release).
+The action ref pins a release; see [Pin a release](../getting-started/#pin-a-release).
 
 ```yaml
 jobs:
@@ -119,7 +119,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<release-sha>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@{{< buildish-component-release field="gitHubActionsRef" >}}
       - run: mvn verify
 ```
 
@@ -133,7 +133,7 @@ cache-key-prefix: my-project-maven-
 ```yaml
 steps:
   - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-  - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<release-sha>
+  - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@{{< buildish-component-release field="gitHubActionsRef" >}}
     with:
       config-file: .github/buildish-mammoth-maven.yml
   - run: mvn verify

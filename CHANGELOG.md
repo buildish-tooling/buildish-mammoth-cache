@@ -64,10 +64,11 @@ limitations under the License.
   match no job in `needs`. Selection and sweep coverage still follow `dependent-jobs`. All
   distributed examples now set it.
 
-- Write the action ref in every documentation snippet and example as `<release-sha>`, and explain
-  in a new "Pin a release" section of the getting-started guide how to get it: the commit a
-  release tag points to, not the "Source commit" named in the release notes, which lacks the
-  `dist/` bundles.
+- Show the release's commit SHA and tag in the action ref of every documentation snippet of
+  released docs, ready to copy. Development docs and the workflows under `examples/` show
+  `<release-sha>` instead. A new "Pin a release" section of the getting-started guide explains how
+  to get the ref: the commit a release tag points to, not the "Source commit" named in the release
+  notes, which lacks the `dist/` bundles.
 
 ## 0.8.2
 
