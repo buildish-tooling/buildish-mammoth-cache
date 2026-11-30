@@ -26,6 +26,44 @@ cache generation. Each nonempty partition is saved as an independent immutable b
 a small generation record selects the complete logical view. If only A changes, Mammoth uploads
 A and the record while reusing existing B/C objects. Changed partitions are uploaded in full.
 
+## Customizing partitions
+
+Pass overrides and custom partitions as a JSON array in the `cache-partitions` input, or as a list
+under `cache-partitions` in a [config file](../configuration/#config-file). Use the same value in
+every job that shares the cache. An entry with a built-in `id` overrides that partition; any other
+`id` adds a custom partition with its own `includes`.
+
+```json
+[
+  {
+    "id": "dependency-artifacts",
+    "includes": ["caches/modules-2/files-2.1/**"],
+    "read-only-layer": false
+  },
+  {
+    "id": "kotlin-dsl",
+    "includes": []
+  },
+  {
+    "id": "custom-generated-jars",
+    "includes": ["caches/*/generated-gradle-jars/**"],
+    "excludes": []
+  }
+]
+```
+
+This example: overrides `dependency-artifacts`, disables `kotlin-dsl`, and adds a custom partition.
+It shares the cache family with the default layout. The overridden and the custom partitions start
+cold once; the unchanged built-in partitions keep restoring.
+
+Common overrides:
+
+- `{"id":"kotlin-dsl","includes":[]}` disables a built-in partition.
+- `{"id":"dependency-metadata","writer":"worker-a"}` names the distributed metadata writer; see
+  [Publication policies](#publication-policies).
+
+The sections below describe the built-in partitions and every field in detail.
+
 ## Built-in partitions
 
 ### Gradle
@@ -45,6 +83,31 @@ The Gradle action resolves `GRADLE_USER_HOME` into these ordered partitions:
 
 See [Gradle cache internals](../../architecture/gradle-cache-internals/) for details on what each
 partition covers and why certain directories are excluded.
+
+### Maven
+
+The Maven action resolves the local repository (`~/.m2` by default) into these partitions:
+
+| Partition       | Contents                               | Default |
+| --------------- | -------------------------------------- | ------- |
+| `repository`    | Cached Maven artifact repository       | enabled |
+| `wrapper-dists` | Wrapper-downloaded Maven distributions | enabled |
+
+See [Maven cache internals](../../architecture/maven-cache-internals/) for details on what each
+partition covers and why certain files are excluded.
+
+---
+
+Built-in partitions for both tools keep a deterministic order. Custom partitions are appended after
+the active built-ins in the order supplied by `cache-partitions`.
+
+Each partition's include/exclude sets, purge rules, publication policy, writer identity and
+`read-only-layer` setting are bound into its compatibility key, together with the hard excludes
+and the layout version of the cache areas its includes can reach. Restore uses a saved partition
+only when its key matches. Changing one partition starts only that partition cold; the others keep
+restoring. Partitions that share Maven coordinate directories restore or start cold together.
+
+### Gradle partition details
 
 The built-in `dependency-artifacts` partition covers the exact `modules-2/files-2.1` store.
 `dependency-metadata` separately covers every `caches/modules-2/metadata-*/**` version with
@@ -132,48 +195,6 @@ using the smallest producer job name. Disjoint keys are retained. Explicit
 `default` rejects differing duplicate archives. These policies select a winner
 even if actual outputs differ under one key; they do not prove reproducibility.
 
-### Maven
-
-The Maven action resolves the local repository (`~/.m2` by default) into these partitions:
-
-| Partition       | Contents                               | Default |
-| --------------- | -------------------------------------- | ------- |
-| `repository`    | Cached Maven artifact repository       | enabled |
-| `wrapper-dists` | Wrapper-downloaded Maven distributions | enabled |
-
-See [Maven cache internals](../../architecture/maven-cache-internals/) for details on what each
-partition covers and why certain files are excluded.
-
----
-
-Built-in partitions for both tools keep a deterministic order. Custom partitions are appended after
-the active built-ins in the order supplied by `cache-partitions`.
-
-Each partition's include/exclude sets, purge rules, publication policy, writer identity and
-`read-only-layer` setting are bound into its compatibility key, together with the hard excludes
-and the layout version of the cache areas its includes can reach. Restore uses a saved partition
-only when its key matches. Changing one partition starts only that partition cold; the others keep
-restoring. Partitions that share Maven coordinate directories restore or start cold together.
-
-## Purgeable files (unreleased streaming lifecycle)
-
-The existing `cache-partitions` entries accept `purgeableGlobs`. Omit the field to
-inherit preset defaults, use `[]` to disable purging, or supply a list to replace
-defaults. Custom partitions can supply rules too; their default is no purging.
-For example, `{"id":"build-cache","purgeableGlobs":[]}` disables its default rules.
-A custom partition can use `{"id":"scratch","includes":["scratch/**"],
-"purgeableGlobs":["scratch/**/*.tmp"]}`. These are explicit disposable-file rules;
-ordinary `excludes` preserve files locally. Purgeable files are excluded from uploads.
-
-Deletion is available only to the unreleased streaming lifecycle's explicitly gated
-pre-capture primitive, after all consumers are excluded; it is not enabled in released
-Action prepare/post paths. Rules remain confined to the managed root, cannot delete
-another partition's nonconsenting payload, follow links or delete reserved metadata.
-Only files encountered by the existing traversal qualify. Hard-pruned directories,
-including Gradle configuration-cache and journal subtrees, remain opaque: rules aimed
-there are unsupported, and broad rules do not cause extra traversal. Effective rules
-are frozen for retry; changing current defaults cannot change an existing attempt.
-
 ## Include and exclude semantics
 
 - Includes define the files the action manages for a partition.
@@ -206,6 +227,30 @@ Hard safety excludes are always applied to every active partition and cannot be 
 | `**/*.lastUpdated`              | Artifact failure/check state that can suppress retries after restore    |
 | `**/resolver-status.properties` | Metadata update-check timestamps and errors; omit to allow fresh checks |
 | `**/*.lock`                     | Transient Resolver synchronization state                                |
+
+## Supported glob subset
+
+All partition globs are relative to the build tool's cache root (`GRADLE_USER_HOME` for Gradle,
+the Maven local repository for Maven).
+
+- Absolute paths are rejected.
+- `..` traversal is rejected.
+- Negated globs are rejected.
+- Supported wildcards: `*` within a single path segment; `**` as a whole path segment.
+- Include globs must end in `/**` and may not use `**` anywhere except the final segment.
+- Exclude globs may use `**` as a whole path segment anywhere in the pattern.
+- Other glob operators (`?`, character classes, braces, extglobs) are rejected.
+
+Examples:
+
+| Glob                             | Valid | Type                                 |
+| -------------------------------- | ----- | ------------------------------------ |
+| `caches/*/kotlin-dsl/**`         | ✓     | include                              |
+| `caches/modules-*/metadata-*/**` | ✓     | exclude                              |
+| `**/*.lock`                      | ✓     | exclude                              |
+| `/home/runner/.gradle/caches/**` | ✗     | absolute path                        |
+| `caches/**/tmp/**`               | ✗     | `**` not allowed mid-path in include |
+| `!caches/foo/**`                 | ✗     | negated globs not supported          |
 
 ## Publication policies
 
@@ -246,55 +291,6 @@ rejects files claimed by multiple partitions. Maven coordinate directories canno
 partitions when one uses single-writer publication, preserving Maven's directory consistency rule.
 File-to-directory or directory-to-file replacements fail safely rather than removing unmanaged
 structure. See [Distributed multi-job builds](../distributed-jobs/#gradle-metadata-writer).
-
-## Supported glob subset
-
-All partition globs are relative to the build tool's cache root (`GRADLE_USER_HOME` for Gradle,
-the Maven local repository for Maven).
-
-- Absolute paths are rejected.
-- `..` traversal is rejected.
-- Negated globs are rejected.
-- Supported wildcards: `*` within a single path segment; `**` as a whole path segment.
-- Include globs must end in `/**` and may not use `**` anywhere except the final segment.
-- Exclude globs may use `**` as a whole path segment anywhere in the pattern.
-- Other glob operators (`?`, character classes, braces, extglobs) are rejected.
-
-Examples:
-
-| Glob                             | Valid | Type                                 |
-| -------------------------------- | ----- | ------------------------------------ |
-| `caches/*/kotlin-dsl/**`         | ✓     | include                              |
-| `caches/modules-*/metadata-*/**` | ✓     | exclude                              |
-| `**/*.lock`                      | ✓     | exclude                              |
-| `/home/runner/.gradle/caches/**` | ✗     | absolute path                        |
-| `caches/**/tmp/**`               | ✗     | `**` not allowed mid-path in include |
-| `!caches/foo/**`                 | ✗     | negated globs not supported          |
-
-## Partition customization example
-
-```json
-[
-  {
-    "id": "dependency-artifacts",
-    "includes": ["caches/modules-2/files-2.1/**"],
-    "read-only-layer": false
-  },
-  {
-    "id": "kotlin-dsl",
-    "includes": []
-  },
-  {
-    "id": "custom-generated-jars",
-    "includes": ["caches/*/generated-gradle-jars/**"],
-    "excludes": []
-  }
-]
-```
-
-This example: overrides `dependency-artifacts`, disables `kotlin-dsl`, and adds a custom partition.
-It shares the cache family with the default layout. The overridden and the custom partitions start
-cold once; the unchanged built-in partitions keep restoring.
 
 ## Timestamp garbage collection
 
@@ -368,3 +364,22 @@ In the dependency-layer family, publishers retain aggregate partitions marked
 `read-only-layer: true` instead of applying timestamp GC, even when a particular worker cannot
 activate a seed. Single-writer metadata keeps its designated-writer snapshot semantics. There is
 no seed sweep or capacity eviction in this release; backend retention still applies.
+
+## Purgeable files (unreleased streaming lifecycle)
+
+The existing `cache-partitions` entries accept `purgeableGlobs`. Omit the field to
+inherit preset defaults, use `[]` to disable purging, or supply a list to replace
+defaults. Custom partitions can supply rules too; their default is no purging.
+For example, `{"id":"build-cache","purgeableGlobs":[]}` disables its default rules.
+A custom partition can use `{"id":"scratch","includes":["scratch/**"],
+"purgeableGlobs":["scratch/**/*.tmp"]}`. These are explicit disposable-file rules;
+ordinary `excludes` preserve files locally. Purgeable files are excluded from uploads.
+
+Deletion is available only to the unreleased streaming lifecycle's explicitly gated
+pre-capture primitive, after all consumers are excluded; it is not enabled in released
+Action prepare/post paths. Rules remain confined to the managed root, cannot delete
+another partition's nonconsenting payload, follow links or delete reserved metadata.
+Only files encountered by the existing traversal qualify. Hard-pruned directories,
+including Gradle configuration-cache and journal subtrees, remain opaque: rules aimed
+there are unsupported, and broad rules do not cause extra traversal. Effective rules
+are frozen for retry; changing current defaults cannot change an existing attempt.
