@@ -22,7 +22,8 @@ Only the latest final Mammoth Cache release is supported. Security fixes are
 made on the development branch and published only in a new release; earlier
 releases, release lines and release candidates receive no backported fixes.
 Before 1.0, a fix may require upgrading to a new minor version that includes
-breaking changes.
+breaking changes. The project-wide support and disclosure policy is on the
+Buildish [Security page](https://buildish.org/community/security/).
 
 Security reports affecting published Mammoth Cache releases or current
 development branches are welcome, including reports against older releases.
