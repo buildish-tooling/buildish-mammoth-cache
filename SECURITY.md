@@ -18,9 +18,16 @@ limitations under the License.
 
 ## Supported Versions
 
+Only the latest final Mammoth Cache release is supported. Security fixes are
+made on the development branch and published only in a new release; earlier
+releases, release lines and release candidates receive no backported fixes.
+Before 1.0, a fix may require upgrading to a new minor version that includes
+breaking changes.
+
 Security reports affecting published Mammoth Cache releases or current
-development branches are welcome. Include the affected release tag, such as
-`vX.Y.Z`, or the exact Git revision when reporting an issue.
+development branches are welcome, including reports against older releases.
+Include the affected release tag, such as `vX.Y.Z`, or the exact Git revision so
+maintainers can check whether the latest release is affected.
 
 ## Reporting a Vulnerability
 
