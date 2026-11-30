@@ -26,7 +26,7 @@ limitations under the License.
 
 **Project:** Buildish Mammoth Cache for Gradle and Maven.
 
-**Version binding:** This draft is versioned alongside the unreleased development source. A report should be assessed against the model in the affected source revision, not against a later revision. _(documented)_
+**Version binding:** This draft is versioned alongside the source and included in each release. A report should be assessed against the model in the affected source revision, not against a later revision. _(documented)_
 
 **Date:** 2026-06-05.
 

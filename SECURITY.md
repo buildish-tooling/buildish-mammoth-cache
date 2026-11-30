@@ -18,8 +18,9 @@ limitations under the License.
 
 ## Supported Versions
 
-Buildish has not published a release yet. Security reports affecting the current
-development branches are welcome.
+Security reports affecting published Mammoth Cache releases or current
+development branches are welcome. Include the affected release tag, such as
+`vX.Y.Z`, or the exact Git revision when reporting an issue.
 
 ## Reporting a Vulnerability
 
@@ -34,3 +35,7 @@ The repository includes a draft threat model in
 boundaries, trust assumptions, invariants, and triage guidance. Maintainers use
 it as context when assessing reports, but the security team makes the final
 disposition; automated tooling must not treat the draft as project authority.
+
+The threat model is versioned with the source. Assess a report against the
+model in the affected release tag or revision, not against a later development
+revision.
