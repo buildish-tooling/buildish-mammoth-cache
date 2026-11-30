@@ -99,7 +99,7 @@ by the job-name ordering below. Losing views are discarded. The selected complet
 workspace replaces existing managed contents; excluded or unmanaged target
 obstacles fail before replacement. Partial-workspace overrides and single-writer
 publication are unsupported. `default` keeps whole-workspace transport but rejects
-conflicting views. See [cache partitions](../cache-partitions/) for capture and GC.
+conflicting views. See [cache partitions](../../user/cache-partitions/) for capture and GC.
 
 `choose-worker-entry` supports aggregate Gradle build-cache partitions with
 includes rooted at `caches/build-cache-*/` or a literal numeric format directory.
