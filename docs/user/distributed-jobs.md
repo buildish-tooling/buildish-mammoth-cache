@@ -77,6 +77,23 @@ aggregator returns `skipped-read-only` without listing, downloading, validating,
 deleting artifacts. This makes a static topology safe, but a workflow should avoid allocating the
 aggregator runner when it can express the writable-event condition directly.
 
+## Aggregator checklist
+
+Every distributed workflow sets the same four things on the aggregator. The examples below
+comment each of them.
+
+- `needs` lists every worker and any optional metadata writer, so their uploads finish before
+  the aggregator looks for artifacts.
+- `if: ${{ always() && ... }}` lets the aggregator merge valid contributions after worker
+  failures. The event conditions skip pull requests, where an aggregator is a read-only no-op.
+- `dependent-jobs` lists the same workers by their Mammoth producer names: the job ID, or each
+  matrix cell's `github-job-name`. Leave out a metadata writer that may be skipped.
+- Every job passes identical `cache-partitions` and cache-family inputs such as
+  `cache-key-prefix`.
+
+When contributions still go missing, compare the
+[job summaries](#requirements-and-constraints) of the workers and the aggregator.
+
 ## Gradle metadata writer
 
 Gradle's `dependency-metadata` partition is enabled by default and uses `single-writer`
@@ -98,7 +115,7 @@ the prepared fallback remains authoritative despite the aggregator's local chang
 ### Complete workflow with an existing worker as writer
 
 The following workflow is also available in the repository as
-`examples/gradle-distributed.yml`. Adapt the module tasks and replace `<commit-sha>` with the
+{{< buildish-component-link kind="source-file" path="examples/gradle-distributed.yml" label="examples/gradle-distributed.yml" >}}. Adapt the module tasks and replace `<commit-sha>` with the
 Mammoth version you deploy.
 
 ```yaml
@@ -109,6 +126,7 @@ permissions:
   contents: read
 
 env:
+  # Pass identical cache-partitions to every job; the writer names one worker.
   MAMMOTH_CACHE_PARTITIONS: '[{"id":"dependency-metadata","writer":"worker-a"}]'
 
 jobs:
@@ -141,7 +159,9 @@ jobs:
       - run: ./gradlew :module-b:build
 
   aggregator:
+    # Every worker and any optional writer, so their uploads finish first.
     needs: [worker-a, worker-b]
+    # always() also aggregates after worker failures; pull requests skip the read-only no-op.
     if: ${{ always() && github.event_name != 'pull_request' && github.event_name != 'pull_request_target' }}
     runs-on: ubuntu-latest
     steps:
@@ -150,6 +170,7 @@ jobs:
         with:
           job-mode: distributed-aggregator
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
+          # The same workers as in needs, by Mammoth producer name.
           dependent-jobs: worker-a, worker-b
 ```
 
@@ -164,7 +185,8 @@ aggregator runs no build. Add a JDK only when the aggregator job also runs Gradl
 
 A writer reference is optional snapshot discovery. To permit a metadata-only job to be skipped,
 include it in `needs` for ordering, but omit it from `dependent-jobs`. The ordinary build worker
-remains required. This example is available as `examples/gradle-optional-metadata-writer.yml`.
+remains required. This example is available as
+{{< buildish-component-link kind="source-file" path="examples/gradle-optional-metadata-writer.yml" label="examples/gradle-optional-metadata-writer.yml" >}}.
 It runs a second build to populate the writer's metadata; use an existing suitable worker when
 that extra work is unnecessary.
 
@@ -184,6 +206,7 @@ permissions:
   contents: read
 
 env:
+  # Pass identical cache-partitions to every job; the writer names the metadata job.
   MAMMOTH_CACHE_PARTITIONS: '[{"id":"dependency-metadata","writer":"metadata"}]'
 
 jobs:
@@ -217,7 +240,9 @@ jobs:
       - run: ./gradlew build
 
   optional-aggregator:
+    # Includes the optional writer, so its upload finishes first.
     needs: [build, metadata]
+    # always() also aggregates after worker failures; pull requests skip the read-only no-op.
     if: ${{ always() && github.event_name != 'pull_request' && github.event_name != 'pull_request_target' }}
     runs-on: ubuntu-latest
     steps:
@@ -226,6 +251,7 @@ jobs:
         with:
           job-mode: distributed-aggregator
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
+          # Required workers only; omitting the writer lets it be skipped.
           dependent-jobs: build
 ```
 
@@ -273,7 +299,8 @@ to that ID. Without an explicit name, the cells of a matrix job collide:
 
 Give each cell its own `github-job-name`, built from the matrix values, and list every resulting
 name in the aggregator's `dependent-jobs`. Keep the matrix job ID in the aggregator's `needs`. The
-following workflow is also available in the repository as `examples/gradle-distributed-matrix.yml`.
+following workflow is also available in the repository as
+{{< buildish-component-link kind="source-file" path="examples/gradle-distributed-matrix.yml" label="examples/gradle-distributed-matrix.yml" >}}.
 
 ```yaml
 name: Gradle distributed cache with a Java matrix
@@ -283,6 +310,7 @@ permissions:
   contents: read
 
 env:
+  # Pass identical cache-partitions to every job; the writer names one matrix cell.
   MAMMOTH_CACHE_PARTITIONS: '[{"id":"dependency-metadata","writer":"build-java-21"}]'
 
 jobs:
@@ -300,12 +328,15 @@ jobs:
       - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
         with:
           job-mode: distributed-worker
+          # A distinct producer name per matrix cell.
           github-job-name: build-java-${{ matrix.java-version }}
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
       - run: ./gradlew build
 
   aggregator:
+    # The matrix job ID covers all of its cells.
     needs: [build]
+    # always() also aggregates after worker failures; pull requests skip the read-only no-op.
     if: ${{ always() && github.event_name != 'pull_request' && github.event_name != 'pull_request_target' }}
     runs-on: ubuntu-latest
     steps:
@@ -314,6 +345,7 @@ jobs:
         with:
           job-mode: distributed-aggregator
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
+          # Every cell's github-job-name, not the matrix job ID.
           dependent-jobs: build-java-21, build-java-25
 ```
 

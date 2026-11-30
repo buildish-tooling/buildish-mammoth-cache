@@ -19,6 +19,7 @@ permissions:
   contents: read
 
 env:
+  # Pass identical cache-partitions to every job; the writer names one worker.
   MAMMOTH_CACHE_PARTITIONS: '[{"id":"dependency-metadata","writer":"worker-a"}]'
 
 jobs:
@@ -51,7 +52,9 @@ jobs:
       - run: ./gradlew :module-b:build
 
   aggregator:
+    # Every worker and any optional writer, so their uploads finish first.
     needs: [worker-a, worker-b]
+    # always() also aggregates after worker failures; pull requests skip the read-only no-op.
     if: ${{ always() && github.event_name != 'pull_request' && github.event_name != 'pull_request_target' }}
     runs-on: ubuntu-latest
     steps:
@@ -60,4 +63,5 @@ jobs:
         with:
           job-mode: distributed-aggregator
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
+          # The same workers as in needs, by Mammoth producer name.
           dependent-jobs: worker-a, worker-b

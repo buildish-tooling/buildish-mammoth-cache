@@ -19,6 +19,7 @@ permissions:
   contents: read
 
 env:
+  # Pass identical cache-partitions to every job; the writer names one matrix cell.
   MAMMOTH_CACHE_PARTITIONS: '[{"id":"dependency-metadata","writer":"build-java-21"}]'
 
 jobs:
@@ -36,12 +37,15 @@ jobs:
       - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
         with:
           job-mode: distributed-worker
+          # A distinct producer name per matrix cell.
           github-job-name: build-java-${{ matrix.java-version }}
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
       - run: ./gradlew build
 
   aggregator:
+    # The matrix job ID covers all of its cells.
     needs: [build]
+    # always() also aggregates after worker failures; pull requests skip the read-only no-op.
     if: ${{ always() && github.event_name != 'pull_request' && github.event_name != 'pull_request_target' }}
     runs-on: ubuntu-latest
     steps:
@@ -50,4 +54,5 @@ jobs:
         with:
           job-mode: distributed-aggregator
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
+          # Every cell's github-job-name, not the matrix job ID.
           dependent-jobs: build-java-21, build-java-25
