@@ -167,11 +167,11 @@ being useful, or old cache entries are evicted before later jobs can reuse them.
    will report every missing or invalid configured worker rather than silently producing a broken
    cache. A successful writable worker uploads an explicit envelope even when it made no changes.
 
-4. **List matrix cells by their names.** Each matrix cell is named
-   `<job ID>-<matrix values>`, for example `build-21` and `build-25` for a `build` job with
-   `java-version: ['21', '25']`, and the aggregator must list those names, not `build`. Each job
-   summary shows its producer name. Cells that share an explicit `github-job-name` collide: the
-   aggregator fails with `Ambiguous raw worker artifacts for <name>`, or a worker warns
+4. **List matrix cells by their names.** Each matrix cell is named `<job ID>-<matrix values>`, for
+   example `build-21` and `build-25` for a `build` job with `java-version: ['21', '25']`, and the
+   aggregator must list the names of the cells that run Mammoth, not `build`. Each job summary shows
+   its producer name. Cells that share an explicit `github-job-name` collide: the aggregator fails
+   with `Ambiguous raw worker artifacts for <name>`, or a worker warns
    `Raw worker upload unconfirmed` because another cell already uploaded the same artifact name.
    Both messages link to the [matrix guidance](../distributed-jobs/#matrix-jobs).
 

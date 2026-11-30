@@ -197,8 +197,8 @@ comment each of them.
   the aggregator looks for artifacts.
 - `if: ${{ always() && ... }}` lets the aggregator merge valid contributions after worker
   failures. The event conditions skip pull requests, where an aggregator is a read-only no-op.
-- `dependent-jobs` lists the same workers by their Mammoth producer names: the job ID, or each
-  matrix cell's name. Leave out a metadata writer that may be skipped.
+- `dependent-jobs` lists the same workers by their Mammoth producer names: the job ID, or the
+  name of each matrix cell that runs Mammoth. Leave out a metadata writer that may be skipped.
 - `github-needs: ${{ toJSON(needs) }}` is recommended. It lets the summary say whether a missing
   worker was skipped, failed or uploaded nothing, and flags listed jobs outside `needs`.
 - Every job passes identical `cache-partitions` and cache-family inputs such as
@@ -221,10 +221,12 @@ expression, such as an operating system chosen by a workflow input, changes the 
 expression's result changes. When the derived names are hashes or depend on such values, set
 `github-job-name` from the values that identify the cell instead.
 
-List every cell name in the aggregator's `dependent-jobs`, and use one of them as the metadata
-`writer`. Keep the matrix job ID in the aggregator's `needs`. An explicit `github-job-name` takes
-precedence; give each cell its own value if you set it. Cells that end up with the same name
-collide:
+List the name of every cell that runs Mammoth in the aggregator's `dependent-jobs`, and use one of
+them as the metadata `writer`. Leave out cells that skip the Mammoth step, for example through a
+step condition on a matrix value: a listed cell that uploads nothing is reported as missing and
+prevents full sweep coverage. Keep the matrix job ID in the aggregator's `needs`. An explicit
+`github-job-name` takes precedence; give each cell its own value if you set it. Cells that end up
+with the same name collide:
 
 - If two cells upload an identical artifact name, the second upload is rejected. That worker warns
   that its upload is unconfirmed, and its contribution is lost without failing the job.
