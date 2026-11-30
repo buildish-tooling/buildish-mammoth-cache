@@ -37,9 +37,8 @@ your default branch. Each submission job needs `contents: write` for GitHub's
 [dependency submission API](https://docs.github.com/en/rest/dependency-graph/dependency-submission).
 Ordinary Mammoth build jobs can retain `contents: read`.
 
-Replace `<published-ref>` with an exact Mammoth release or candidate ref containing `dist/`;
-ordinary source branches such as `main` are not installable action refs. See
-[Getting Started](../getting-started/#workflow-shape). The submission action versions below identify
+Replace `<release-sha>` with a release commit; see
+[Pin a release](../getting-started/#pin-a-release). The submission action versions below identify
 the documented interfaces; pin third-party actions to reviewed commit SHAs in your workflow.
 
 Keep Mammoth as the cache owner. Do not enable `cache: gradle` or `cache: maven` on
@@ -75,7 +74,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<published-ref>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
       - uses: gradle/actions/dependency-submission@v6
         with:
           # Required: Mammoth owns Gradle User Home caching. Omitting this selects the
@@ -123,7 +122,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<published-ref>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<release-sha>
       - uses: advanced-security/maven-dependency-submission-action@v6.0.1
 ```
 

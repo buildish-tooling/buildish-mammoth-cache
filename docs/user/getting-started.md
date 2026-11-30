@@ -68,11 +68,30 @@ for how it relates to Mammoth's repository caching.
 For an existing workflow, first use [Adoption and Migration](../adoption/) to choose cache owners,
 preserve write restrictions and define a small pilot.
 
-The examples below document the action contract. Pin an exact published release or candidate
-ref containing the generated `dist/` bundles, and place the action step before the first Gradle or
-Maven invocation and before any step that populates the managed cache area. Ordinary source branches such as `main` omit those bundles and cannot be used as
-installable action refs. Available candidates and final releases are listed on
-[GitHub Releases](https://github.com/buildish-tooling/buildish-mammoth-cache/releases).
+Place the action step before the first Gradle or Maven invocation and before any step that
+populates the managed cache area.
+
+### Pin a release
+
+The examples write the action ref as `<release-sha>`. Replace it with the full commit SHA that a
+release tag points to, and keep the version in a comment:
+
+```yaml
+- uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha> # vX.Y.Z
+```
+
+Releases and candidates are listed on
+[GitHub Releases](https://github.com/buildish-tooling/buildish-mammoth-cache/releases). To get the
+commit SHA of a tag, run:
+
+```shell
+git ls-remote https://github.com/buildish-tooling/buildish-mammoth-cache 'refs/tags/vX.Y.Z^{}'
+```
+
+Only release and candidate tags point to commits that contain the generated `dist/` bundles the
+action runs. Commits on `main`, including the "Source commit" named in the release notes, do not,
+and fail as action refs. The tags are annotated, so use the `^{}` line above, not the tag object's
+own SHA. Dependabot and Renovate can keep the SHA and the version comment up to date.
 
 Leave dependency caching disabled in `actions/setup-java` and remove any other restore that
 populates the same cache area. JDK installation and settings-only setup can run before Mammoth
@@ -104,7 +123,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<materialized-ref>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
       - run: ./gradlew build
 ```
 
@@ -122,7 +141,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<materialized-ref>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<release-sha>
       - run: mvn verify
 ```
 

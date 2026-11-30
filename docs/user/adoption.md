@@ -35,8 +35,9 @@ buildish-tooling/buildish-mammoth-cache/actions/github/gradle@*,
 buildish-tooling/buildish-mammoth-cache/actions/github/maven@*
 ```
 
-Pin the actions to full-length commit SHAs in workflows, as the examples do. An allow-list entry
-that names a SHA instead of `@*` must be updated on every Mammoth upgrade.
+Pin the actions to full-length release commit SHAs in workflows, as the examples do; see
+[Pin a release](../getting-started/#pin-a-release). An allow-list entry that names a SHA instead of
+`@*` must be updated on every Mammoth upgrade.
 
 See GitHub's
 [allowing and blocking actions](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#allowing-select-actions-and-reusable-workflows-to-run)
@@ -141,7 +142,7 @@ seeding and conflict-policy details.
 ## Run a small pilot
 
 1. Pin an executable release or candidate ref tied to the source revision being evaluated, using
-   the [packaging guidance](../getting-started/#workflow-shape). Ordinary source HEAD without
+   the [pinning guidance](../getting-started/#pin-a-release). Ordinary source HEAD without
    bundles is not a remote-action installable ref. Check applicable organization deployment
    approvals and the [tested scope](../../dev/contributing/#github-integration-graph); fixture
    success does not certify every Gradle/Maven version, OS pair or alternative backend.

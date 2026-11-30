@@ -36,7 +36,7 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ matrix.java-version }}
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
         with:
           # Each cell is named <job ID>-<matrix values>, here build-21 and build-25.
           job-mode: distributed-worker
@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
         with:
           job-mode: distributed-aggregator
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}

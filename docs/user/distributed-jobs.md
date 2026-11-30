@@ -65,8 +65,8 @@ worker and aggregator lifecycle, see the [delta exchange protocol](../../archite
 Two workers build different modules, and the aggregator merges their contributions. `worker-a`
 also writes the dependency metadata; see [Gradle metadata writer](#gradle-metadata-writer). The
 workflow is also available in the repository as
-{{< buildish-component-link kind="source-file" path="examples/gradle-distributed.yml" label="examples/gradle-distributed.yml" >}}. Adapt the module tasks and replace `<commit-sha>` with the
-Mammoth version you deploy.
+{{< buildish-component-link kind="source-file" path="examples/gradle-distributed.yml" label="examples/gradle-distributed.yml" >}}. Adapt the module tasks and replace `<release-sha>` with a
+release commit; see [Pin a release](../getting-started/#pin-a-release).
 
 <!-- Verbatim copy of examples/gradle-distributed.yml from its first key on. Update both together;
 test/config/distributed-examples.test.ts checks that they match. -->
@@ -91,7 +91,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
         with:
           job-mode: distributed-worker
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
@@ -105,7 +105,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
         with:
           job-mode: distributed-worker
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
@@ -119,7 +119,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
         with:
           job-mode: distributed-aggregator
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
@@ -152,7 +152,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<commit-sha>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<release-sha>
         with:
           job-mode: distributed-worker
       - run: mvn -pl module-a verify
@@ -167,7 +167,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<commit-sha>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<release-sha>
         with:
           job-mode: distributed-worker
       - run: mvn -pl module-b verify
@@ -180,7 +180,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<commit-sha>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<release-sha>
         with:
           job-mode: distributed-aggregator
           dependent-jobs: worker-a, worker-b
@@ -262,7 +262,7 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ matrix.java-version }}
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
         with:
           # Each cell is named <job ID>-<matrix values>, here build-21 and build-25.
           job-mode: distributed-worker
@@ -277,7 +277,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
         with:
           job-mode: distributed-aggregator
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
@@ -313,13 +313,13 @@ cache-partitions:
 
 ```yaml
 # Each worker job
-- uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
+- uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
   with:
     job-mode: distributed-worker
     config-file: .github/buildish-mammoth-gradle.yml
 
 # Aggregator job
-- uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
+- uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
   with:
     job-mode: distributed-aggregator
     dependent-jobs: worker-a, worker-b
@@ -385,7 +385,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
         with:
           job-mode: distributed-worker
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
@@ -400,7 +400,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
         with:
           job-mode: distributed-worker
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
@@ -414,7 +414,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
         with:
           job-mode: distributed-aggregator
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
@@ -506,7 +506,7 @@ cache generation is needed. Workers request seven days of artifact retention by 
 to reduce artifact residence:
 
 ```yaml
-- uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
+- uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
   with:
     job-mode: distributed-worker
     worker-artifact-retention-days: 1
@@ -595,7 +595,7 @@ jobs:
       dependency-gc-due: ${{ steps.mammoth.outputs.dependency-gc-due }}
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
         id: mammoth
         with:
           job-mode: prepare-only
@@ -649,7 +649,7 @@ Keep the same setting across cooperating jobs. To use the ordinary cache family,
 `dependency-cache-layer: false` on every publisher and worker.
 
 ```yaml
-- uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
+- uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<release-sha>
   id: mammoth
   with:
     job-mode: distributed-worker
