@@ -20,6 +20,27 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
+## Worker and aggregator lifecycle
+
+1. Worker prepare restores the base and records a cutoff after its own reads/writes.
+2. The build runs normally.
+3. Worker finalize scans metadata before its own content reads and uploads selected upserts/usage.
+   Empty observation sets still produce completion envelopes. Workers never save the base.
+4. Aggregate prepare validates and applies selected envelopes and retains upstream activity
+   before recording its own cutoff.
+   Used-only paths do not recreate absent files.
+5. Aggregate finalize performs eligible GC and requires successful publication for upserts, GC
+   removal or a nonempty miss. A successful sweep also publishes its completion timestamp.
+   Usage alone does not require a generation. Base reuse follows observed metadata and may miss
+   byte rewrites with identical metadata. Aggregate partitions exchange no deletion tombstones. A
+   single-writer snapshot replaces its complete configured membership, including removals, and
+   metadata-only changes independently require publication.
+
+On pull-request events, read-only mode performs no exchange: workers upload nothing, and an
+aggregator returns `skipped-read-only` without listing, downloading, validating, applying, or
+deleting artifacts. This makes a static topology safe, but a workflow should avoid allocating the
+aggregator runner when it can express the writable-event condition directly.
+
 ## Completion and selection
 
 A writable distributed worker uploads one immutable archive after its build.

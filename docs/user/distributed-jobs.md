@@ -56,65 +56,15 @@ sequenceDiagram
     AG->>BC: save merged cache entry
 ```
 
-## How delta exchange works
-
-1. Worker prepare restores the base and records a cutoff after its own reads/writes.
-2. The build runs normally.
-3. Worker finalize scans metadata before its own content reads and uploads selected upserts/usage.
-   Empty observation sets still produce completion envelopes. Workers never save the base.
-4. Aggregate prepare validates and applies selected envelopes and retains upstream activity
-   before recording its own cutoff.
-   Used-only paths do not recreate absent files.
-5. Aggregate finalize performs eligible GC and requires successful publication for upserts, GC
-   removal or a nonempty miss. A successful sweep also publishes its completion timestamp.
-   Usage alone does not require a generation. Base reuse follows
-   observed metadata and may miss byte rewrites with identical metadata. Aggregate partitions exchange no deletion tombstones. A
-   single-writer snapshot replaces its complete configured membership, including removals, and
-   metadata-only changes independently require publication.
-
 On pull-request events, read-only mode performs no exchange: workers upload nothing, and an
-aggregator returns `skipped-read-only` without listing, downloading, validating, applying, or
-deleting artifacts. This makes a static topology safe, but a workflow should avoid allocating the
-aggregator runner when it can express the writable-event condition directly.
+aggregator returns `skipped-read-only`. The examples skip the aggregator on those events. For the
+worker and aggregator lifecycle, see the [delta exchange protocol](../../architecture/delta-protocol/).
 
-## Aggregator checklist
+## Gradle workflow example
 
-Every distributed workflow sets the same four things on the aggregator. The examples below
-comment each of them.
-
-- `needs` lists every worker and any optional metadata writer, so their uploads finish before
-  the aggregator looks for artifacts.
-- `if: ${{ always() && ... }}` lets the aggregator merge valid contributions after worker
-  failures. The event conditions skip pull requests, where an aggregator is a read-only no-op.
-- `dependent-jobs` lists the same workers by their Mammoth producer names: the job ID, or each
-  matrix cell's `github-job-name`. Leave out a metadata writer that may be skipped.
-- Every job passes identical `cache-partitions` and cache-family inputs such as
-  `cache-key-prefix`.
-
-When contributions still go missing, compare the
-[job summaries](#requirements-and-constraints) of the workers and the aggregator.
-
-## Gradle metadata writer
-
-Gradle's `dependency-metadata` partition is enabled by default and uses `single-writer`
-publication. Choose one existing worker as its metadata writer and pass the **same** partition
-configuration to every worker and the aggregator. The writer is identified by Mammoth's producer
-job identity, which defaults to the workflow job ID. If you set `github-job-name` for a matrix or
-reusable workflow, use that exact identity for `writer` and `dependent-jobs` too. Matrix producers
-must have distinct identities; a writer designates one producer, not the entire matrix.
-
-Only that job's complete configured metadata set replaces the previous snapshot. Other workers'
-artifact downloads still aggregate normally; their local dependency-metadata updates do not.
-Choose a writer whose build resolves the dependencies you want covered. Metadata learned only by
-other jobs may need resolution again later. A validated snapshot qualifies even if its build failed.
-
-An aggregator owns the complete snapshot when no `writer` is configured or when it names itself.
-In either case its own post-build metadata wins. If another job is named, that job's snapshot or
-the prepared fallback remains authoritative despite the aggregator's local changes.
-
-### Complete workflow with an existing worker as writer
-
-The following workflow is also available in the repository as
+Two workers build different modules, and the aggregator merges their contributions. `worker-a`
+also writes the dependency metadata; see [Gradle metadata writer](#gradle-metadata-writer). The
+workflow is also available in the repository as
 {{< buildish-component-link kind="source-file" path="examples/gradle-distributed.yml" label="examples/gradle-distributed.yml" >}}. Adapt the module tasks and replace `<commit-sha>` with the
 Mammoth version you deploy.
 
@@ -174,12 +124,198 @@ jobs:
           dependent-jobs: worker-a, worker-b
 ```
 
-This chooses `worker-a` without an extra job. Because both workers are also listed in
+Choosing an existing worker as the writer avoids an extra job. Because both workers are listed in
 `dependent-jobs`, both ordinary completion envelopes remain required. `needs` ensures their
 post actions finish before aggregate prepare performs artifact discovery.
 
 The aggregator does not need `actions/setup-java`: Mammoth itself does not run Java, and the
 aggregator runs no build. Add a JDK only when the aggregator job also runs Gradle or Maven.
+
+## Maven workflow example
+
+The Maven action uses the same worker and aggregator topology.
+
+```yaml
+jobs:
+  worker-a:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<commit-sha>
+        with:
+          job-mode: distributed-worker
+      - run: mvn -pl module-a verify
+
+  worker-b:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<commit-sha>
+        with:
+          job-mode: distributed-worker
+      - run: mvn -pl module-b verify
+
+  aggregator:
+    needs: [worker-a, worker-b]
+    if: ${{ always() && github.event_name != 'pull_request' && github.event_name != 'pull_request_target' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<commit-sha>
+        with:
+          job-mode: distributed-aggregator
+          dependent-jobs: worker-a, worker-b
+```
+
+## Aggregator checklist
+
+Every distributed workflow sets the same four things on the aggregator. The examples on this page
+comment each of them.
+
+- `needs` lists every worker and any optional metadata writer, so their uploads finish before
+  the aggregator looks for artifacts.
+- `if: ${{ always() && ... }}` lets the aggregator merge valid contributions after worker
+  failures. The event conditions skip pull requests, where an aggregator is a read-only no-op.
+- `dependent-jobs` lists the same workers by their Mammoth producer names: the job ID, or each
+  matrix cell's `github-job-name`. Leave out a metadata writer that may be skipped.
+- Every job passes identical `cache-partitions` and cache-family inputs such as
+  `cache-key-prefix`.
+
+When contributions still go missing, compare the
+[job summaries](#requirements-and-constraints) of the workers and the aggregator.
+
+## Matrix jobs
+
+Every cell of a matrix job runs with the same workflow job ID, and Mammoth's producer name defaults
+to that ID. Without an explicit name, the cells of a matrix job collide:
+
+- If two cells upload an identical artifact name, the second upload is rejected. That worker warns
+  that its upload is unconfirmed, and its contribution is lost without failing the job.
+- If the names differ, the aggregator finds several artifacts for one producer in the same attempt
+  and fails with `Ambiguous raw worker artifacts`.
+
+Give each cell its own `github-job-name`, built from the matrix values, and list every resulting
+name in the aggregator's `dependent-jobs`. Keep the matrix job ID in the aggregator's `needs`. The
+following workflow is also available in the repository as
+{{< buildish-component-link kind="source-file" path="examples/gradle-distributed-matrix.yml" label="examples/gradle-distributed-matrix.yml" >}}.
+
+```yaml
+name: Gradle distributed cache with a Java matrix
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+env:
+  # Pass identical cache-partitions to every job; the writer names one matrix cell.
+  MAMMOTH_CACHE_PARTITIONS: '[{"id":"dependency-metadata","writer":"build-java-21"}]'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        java-version: ['21', '25']
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java-version }}
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
+        with:
+          job-mode: distributed-worker
+          # A distinct producer name per matrix cell.
+          github-job-name: build-java-${{ matrix.java-version }}
+          cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
+      - run: ./gradlew build
+
+  aggregator:
+    # The matrix job ID covers all of its cells.
+    needs: [build]
+    # always() also aggregates after worker failures; pull requests skip the read-only no-op.
+    if: ${{ always() && github.event_name != 'pull_request' && github.event_name != 'pull_request_target' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
+        with:
+          job-mode: distributed-aggregator
+          cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
+          # Every cell's github-job-name, not the matrix job ID.
+          dependent-jobs: build-java-21, build-java-25
+```
+
+Mammoth does not expand a matrix into its cells. When you add or remove a matrix value, update
+`dependent-jobs` too. A listed name without an envelope prevents full sweep coverage, or fails
+aggregation with `allow-missing-dependent-jobs: false`. A cell missing from the list is ignored
+for ordinary artifacts.
+
+The metadata `writer` names one cell, not the whole matrix. Choose the cell whose dependency
+resolution is most representative, for example the one that runs the most tasks. The matrix cells
+share one cache family unless their `cache-key-prefix` differs; see
+[sharing across Java versions, operating systems and architectures](#sharing-across-java-versions-operating-systems-and-architectures).
+
+## Using a config file
+
+Repeat inputs can be moved to a shared config file. The file format is identical for both build
+tools — use the config keys matching your tool's action.
+
+```yaml
+# .github/buildish-mammoth-gradle.yml  (Gradle example)
+cache-key-prefix: my-project-gradle-
+wrapper-properties-files: gradle/wrapper/gradle-wrapper.properties
+cache-partitions:
+  - id: dependency-metadata
+    writer: worker-a
+```
+
+```yaml
+# Each worker job
+- uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
+  with:
+    job-mode: distributed-worker
+    config-file: .github/buildish-mammoth-gradle.yml
+
+# Aggregator job
+- uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
+  with:
+    job-mode: distributed-aggregator
+    dependent-jobs: worker-a, worker-b
+    config-file: .github/buildish-mammoth-gradle.yml
+```
+
+## Gradle metadata writer
+
+Gradle's `dependency-metadata` partition is enabled by default and uses `single-writer`
+publication. Choose one existing worker as its metadata writer and pass the **same** partition
+configuration to every worker and the aggregator. The writer is identified by Mammoth's producer
+job identity, which defaults to the workflow job ID. If you set `github-job-name` for a matrix or
+reusable workflow, use that exact identity for `writer` and `dependent-jobs` too. Matrix producers
+must have distinct identities; a writer designates one producer, not the entire matrix.
+
+Only that job's complete configured metadata set replaces the previous snapshot. Other workers'
+artifact downloads still aggregate normally; their local dependency-metadata updates do not.
+Choose a writer whose build resolves the dependencies you want covered. Metadata learned only by
+other jobs may need resolution again later. A validated snapshot qualifies even if its build failed.
+
+An aggregator owns the complete snapshot when no `writer` is configured or when it names itself.
+In either case its own post-build metadata wins. If another job is named, that job's snapshot or
+the prepared fallback remains authoritative despite the aggregator's local changes.
 
 ### Optional metadata writer that can be skipped
 
@@ -287,125 +423,80 @@ continues independently, so metadata can refer to evicted artifacts and offline 
 not guaranteed. See [Cache partitions](../cache-partitions/#publication-policies) and
 [Gradle cache internals](../../architecture/gradle-cache-internals/).
 
-## Matrix jobs
+## Requirements and constraints
 
-Every cell of a matrix job runs with the same workflow job ID, and Mammoth's producer name defaults
-to that ID. Without an explicit name, the cells of a matrix job collide:
+Upgrade all workers, snapshot writers, aggregators and cache readers together
+when changing incompatible Action versions. Such releases either start a new cache family, so
+older base objects produce cold misses, or reject worker artifacts from other versions. The
+changelog names them.
+Start each worker and aggregator with an empty managed cache area and run Mammoth
+before other restores or build-tool invocations. Keep the roots exclusive through
+prepare, build and post. Read-only jobs restore base files under the same admission
+rules. See [restore admission failures](../troubleshooting/#restore-admission-failures).
 
-- If two cells upload an identical artifact name, the second upload is rejected. That worker warns
-  that its upload is unconfirmed, and its contribution is lost without failing the job.
-- If the names differ, the aggregator finds several artifacts for one producer in the same attempt
-  and fails with `Ambiguous raw worker artifacts`.
+**Job names must be unique within the workflow run.** Delta artifacts are identified by job name.
+Two worker jobs with the same name would produce the same artifact name and the aggregator would
+only see one of them. Matrix cells share their job ID; see [Matrix jobs](#matrix-jobs).
 
-Give each cell its own `github-job-name`, built from the matrix values, and list every resulting
-name in the aggregator's `dependent-jobs`. Keep the matrix job ID in the aggregator's `needs`. The
-following workflow is also available in the repository as
-{{< buildish-component-link kind="source-file" path="examples/gradle-distributed-matrix.yml" label="examples/gradle-distributed-matrix.yml" >}}.
+**Compare the job summaries when contributions go missing.** Every job's prepare summary shows its
+producer name, its cache family and who publishes each single-writer partition. A worker's post
+summary repeats its producer name with the attempt it uploaded. The aggregator lists the workers
+it merged with their attempts and the listed jobs it found no artifact for. It warns when workers
+in its cache family uploaded artifacts that match no requested job. It also notes worker artifacts
+from other Mammoth cache families in the same run, which is expected when jobs use different
+`cache-key-prefix` values or build tools.
 
-```yaml
-name: Gradle distributed cache with a Java matrix
-on: [push, pull_request, workflow_dispatch]
+**The aggregator must declare `needs` for every consumed worker and optional metadata writer.** This ensures all deltas are uploaded
+before the aggregator starts and consumes them during prepare.
 
-permissions:
-  contents: read
+**Choose whether aggregation should run after worker failures.** Use `if: always()` together with
+trusted event/ref conditions when you want to consume valid envelopes from failed builds or report
+missing envelopes. A skipped worker or a missing post upload, including after cancellation, leaves
+its envelope absent. By default the aggregator warns, merges the available envelopes and does not
+count the run towards full sweep coverage. Set `allow-missing-dependent-jobs: false` to fail
+aggregation instead, for example to catch a misspelled job name or a missing `needs` entry early.
+Pull-request aggregators may be omitted entirely; if they do run, their
+read-only result is the explicit no-op described above.
 
-env:
-  # Pass identical cache-partitions to every job; the writer names one matrix cell.
-  MAMMOTH_CACHE_PARTITIONS: '[{"id":"dependency-metadata","writer":"build-java-21"}]'
+**Workers do not need the aggregator in their `needs`.** Workers are independent of each other;
+only the aggregator depends on all workers.
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        java-version: ['21', '25']
-    steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
-        with:
-          distribution: temurin
-          java-version: ${{ matrix.java-version }}
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
-        with:
-          job-mode: distributed-worker
-          # A distinct producer name per matrix cell.
-          github-job-name: build-java-${{ matrix.java-version }}
-          cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
-      - run: ./gradlew build
+**Re-runs reuse retained worker envelopes.** For each worker, the aggregator selects the highest available producer
+attempt that is not newer than its own attempt. A full rerun uses every new worker envelope; a
+failed-job rerun safely mixes rerun workers with retained earlier attempts; and an aggregator-only
+rerun reuses retained worker envelopes. Selection never crosses workflow run IDs.
 
-  aggregator:
-    # The matrix job ID covers all of its cells.
-    needs: [build]
-    # always() also aggregates after worker failures; pull requests skip the read-only no-op.
-    if: ${{ always() && github.event_name != 'pull_request' && github.event_name != 'pull_request_target' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
-        with:
-          job-mode: distributed-aggregator
-          cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
-          # Every cell's github-job-name, not the matrix job ID.
-          dependent-jobs: build-java-21, build-java-25
-```
-
-Mammoth does not expand a matrix into its cells. When you add or remove a matrix value, update
-`dependent-jobs` too. A listed name without an envelope prevents full sweep coverage, or fails
-aggregation with `allow-missing-dependent-jobs: false`. A cell missing from the list is ignored
-for ordinary artifacts.
-
-The metadata `writer` names one cell, not the whole matrix. Choose the cell whose dependency
-resolution is most representative, for example the one that runs the most tasks. The matrix cells
-share one cache family unless their `cache-key-prefix` differs; see
-[sharing across Java versions, operating systems and architectures](#sharing-across-java-versions-operating-systems-and-architectures).
-
-## Maven workflow example
+Mammoth retains worker envelopes after failed and successful aggregation, including when no new
+cache generation is needed. Workers request seven days of artifact retention by default. Set
+`worker-artifact-retention-days` on either action to request a shorter period, for example one day
+to reduce artifact residence:
 
 ```yaml
-jobs:
-  worker-a:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<commit-sha>
-        with:
-          job-mode: distributed-worker
-      - run: mvn -pl module-a verify
-
-  worker-b:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<commit-sha>
-        with:
-          job-mode: distributed-worker
-      - run: mvn -pl module-b verify
-
-  aggregator:
-    needs: [worker-a, worker-b]
-    if: ${{ always() && github.event_name != 'pull_request' && github.event_name != 'pull_request_target' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<commit-sha>
-        with:
-          job-mode: distributed-aggregator
-          dependent-jobs: worker-a, worker-b
+- uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
+  with:
+    job-mode: distributed-worker
+    worker-artifact-retention-days: 1
 ```
+
+Shorter retention narrows the selective or aggregator-only retry window and can require rerunning
+expired workers. Base cache expiry and timestamp GC are independent. Retry availability
+ends when the backend expires or removes the artifacts, the workflow run is deleted, or a user or
+administrator removes them. Repository, organization, and backend limits can shorten the requested
+period; availability for the full period is not guaranteed. Retention uses
+temporary artifact storage until removal. Normal completion retires known
+operation-local staging. Failed or unconfirmed worker uploads can leave an
+immutable package at a reported path.
+
+If a listed envelope is missing or expired, the aggregator warns with the worker name and merges
+the others; with `allow-missing-dependent-jobs: false` aggregation fails even if a base cache was
+restored. Rerun the affected worker and then the aggregator within the same workflow run.
+Use fresh dedicated roots for the affected invocations. Retained remote artifacts
+remain eligible for selection under the workflow/run and cache family rules.
+Mammoth does not resume local staging or attempt to salvage interrupted uploads.
+
+**A successful writable worker always uploads one envelope.** This includes workers that changed no
+managed cache files: their explicit empty envelope is proof of participation and is distinct from a
+missing or failed worker.
 
 ## Periodic GC
 
@@ -487,80 +578,6 @@ list even when some workers are skipped. Skipped workers produce a warning and p
 sweep for that run. A shortened list would also shorten the coverage requirement and let a sweep
 evict entries that only the omitted workers use.
 
-## Requirements and constraints
-
-Upgrade all workers, snapshot writers, aggregators and cache readers together
-when changing incompatible Action versions. The native v2 and worker TAR-v2
-profiles use a new family, so older base objects produce cold misses.
-Start each worker and aggregator with an empty managed cache area and run Mammoth
-before other restores or build-tool invocations. Keep the roots exclusive through
-prepare, build and post. Read-only jobs restore base files under the same admission
-rules. See [restore admission failures](../troubleshooting/#restore-admission-failures).
-
-**Job names must be unique within the workflow run.** Delta artifacts are identified by job name.
-Two worker jobs with the same name would produce the same artifact name and the aggregator would
-only see one of them. Matrix cells share their job ID; see [Matrix jobs](#matrix-jobs).
-
-**Compare the job summaries when contributions go missing.** Every job's prepare summary shows its
-producer name, its cache family and who publishes each single-writer partition. A worker's post
-summary repeats its producer name with the attempt it uploaded. The aggregator lists the workers
-it merged with their attempts and the listed jobs it found no artifact for. It warns when workers
-in its cache family uploaded artifacts that match no requested job. It also notes worker artifacts
-from other Mammoth cache families in the same run, which is expected when jobs use different
-`cache-key-prefix` values or build tools.
-
-**The aggregator must declare `needs` for every consumed worker and optional metadata writer.** This ensures all deltas are uploaded
-before the aggregator starts and consumes them during prepare.
-
-**Choose whether aggregation should run after worker failures.** Use `if: always()` together with
-trusted event/ref conditions when you want to consume valid envelopes from failed builds or report
-missing envelopes. A skipped worker or a missing post upload, including after cancellation, leaves
-its envelope absent. By default the aggregator warns, merges the available envelopes and does not
-count the run towards full sweep coverage. Set `allow-missing-dependent-jobs: false` to fail
-aggregation instead, for example to catch a misspelled job name or a missing `needs` entry early.
-Pull-request aggregators may be omitted entirely; if they do run, their
-read-only result is the explicit no-op described above.
-
-**Workers do not need the aggregator in their `needs`.** Workers are independent of each other;
-only the aggregator depends on all workers.
-
-**Re-runs reuse retained worker envelopes.** For each worker, the aggregator selects the highest available producer
-attempt that is not newer than its own attempt. A full rerun uses every new worker envelope; a
-failed-job rerun safely mixes rerun workers with retained earlier attempts; and an aggregator-only
-rerun reuses retained worker envelopes. Selection never crosses workflow run IDs.
-
-Mammoth retains worker envelopes after failed and successful aggregation, including when no new
-cache generation is needed. Workers request seven days of artifact retention by default. Set
-`worker-artifact-retention-days` on either action to request a shorter period, for example one day
-to reduce artifact residence:
-
-```yaml
-- uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
-  with:
-    job-mode: distributed-worker
-    worker-artifact-retention-days: 1
-```
-
-Shorter retention narrows the selective or aggregator-only retry window and can require rerunning
-expired workers. Base cache expiry and timestamp GC are independent. Retry availability
-ends when the backend expires or removes the artifacts, the workflow run is deleted, or a user or
-administrator removes them. Repository, organization, and backend limits can shorten the requested
-period; availability for the full period is not guaranteed. Retention uses
-temporary artifact storage until removal. Normal completion retires known
-operation-local staging. Failed or unconfirmed worker uploads can leave an
-immutable package at a reported path.
-
-If a listed envelope is missing or expired, the aggregator warns with the worker name and merges
-the others; with `allow-missing-dependent-jobs: false` aggregation fails even if a base cache was
-restored. Rerun the affected worker and then the aggregator within the same workflow run.
-Use fresh dedicated roots for the affected invocations. Retained remote artifacts
-remain eligible for selection under the workflow/run and cache family rules.
-Mammoth does not resume local staging or attempt to salvage interrupted uploads.
-
-**A successful writable worker always uploads one envelope.** This includes workers that changed no
-managed cache files: their explicit empty envelope is proof of participation and is distinct from a
-missing or failed worker.
-
 ## Sharing across Java versions, operating systems and architectures
 
 Gradle and Maven workers can share with an aggregator using another Java version, OS or architecture when their
@@ -574,35 +591,6 @@ isolate platforms, or include `${{ matrix.java }}` for explicit Java separation.
 group must resolve the same prefix. Gradle task inputs
 must account for platform-sensitive outputs; Maven platform artifacts and environment-dependent
 local installs need distinct coordinates/classifiers or explicit namespace isolation.
-
-## Using a config file
-
-Repeat inputs can be moved to a shared config file. The file format is identical for both build
-tools — use the config keys matching your tool's action.
-
-```yaml
-# .github/buildish-mammoth-gradle.yml  (Gradle example)
-cache-key-prefix: my-project-gradle-
-wrapper-properties-files: gradle/wrapper/gradle-wrapper.properties
-cache-partitions:
-  - id: dependency-metadata
-    writer: worker-a
-```
-
-```yaml
-# Each worker job
-- uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
-  with:
-    job-mode: distributed-worker
-    config-file: .github/buildish-mammoth-gradle.yml
-
-# Aggregator job
-- uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
-  with:
-    job-mode: distributed-aggregator
-    dependent-jobs: worker-a, worker-b
-    config-file: .github/buildish-mammoth-gradle.yml
-```
 
 ## Gradle dependency layer
 
