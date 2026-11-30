@@ -31,6 +31,7 @@ and which parts cause corruption or non-determinism is the foundation of this ac
 | `daemon/`        | Registry and logs for long-running Gradle daemon processes | No               |
 | `wrapper/`       | Downloaded Gradle distributions and metadata               | Yes              |
 | `native/`        | Platform-specific native libraries (regenerated on demand) | No               |
+| `jdks/`          | JDKs downloaded by Java toolchain auto-provisioning        | No               |
 | `notifications/` | Per-version marker that the welcome message was shown      | No               |
 
 ## Dependency store: `caches/modules-2/`
@@ -271,7 +272,7 @@ run against this partition yet; tests cover its layout.
 
 Gradle's execution history (task and work-unit input/output fingerprints with timestamps) lives
 in the project cache directory, `<project>/.gradle/<version>/executionHistory/`, not in the
-Gradle user home. It is outside the scope of this action.
+Gradle user home. See [Project cache directory](#project-cache-directory).
 
 ## Kotlin DSL workspaces
 
@@ -393,6 +394,27 @@ says not to copy them.
 
 Both `journal-1/**` and `**/*.lock` are unconditional hard excludes in this action.
 
+## Project cache directory
+
+Gradle keeps per-build state in the project cache directory of the root build,
+`<project>/.gradle/`. Mammoth caches the Gradle user home only, and none of this state helps on
+a fresh runner: it is keyed by absolute paths and file modification times, describes outputs
+under `build/` that a fresh checkout does not have, or is local to one host or process.
+
+| Path                                            | Content                                                                                                                     | Why it is not cached                                                                               |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `<version>/executionHistory/`                   | Up-to-date state for each task and work unit: input fingerprints and snapshots of the outputs it produced, by absolute path | Without the `build/` outputs, tasks see them as removed and run again or load from the build cache |
+| `<version>/fileHashes/`, `<version>/checksums/` | Hashes and checksums of project files, keyed by absolute path, length and modification time                                 | A fresh checkout gives every file a new modification time, so every entry misses                   |
+| `<version>/kotlin-dsl-plugin-entries/`          | Plugin IDs found in plugin JARs, keyed by the JAR's MD5                                                                     | Portable, but a few kilobytes and cheap to rebuild                                                 |
+| `<version>/fileChanges/`, `file-system.probe`   | File-system watching state                                                                                                  | Local to one host and daemon                                                                       |
+| `<version>/vcsMetadata/`, `vcs-1/`              | Source-dependency checkouts                                                                                                 | Rarely used; repositories are cloned again                                                         |
+| `buildOutputCleanup/`                           | Output paths Gradle created, used to delete stale outputs                                                                   | Describes `build/`, which is not restored                                                          |
+| `workspace-id.txt`                              | Workspace ID reported in build scans                                                                                        | A restored ID would make all jobs report the same workspace                                        |
+| `configuration-cache/`                          | Configuration cache entries                                                                                                 | See [Configuration cache](#configuration-cache)                                                    |
+
+Builds and tools may create other directories there, such as a Gradle user home passed with
+`-g .gradle`; those are not part of Gradle's project cache.
+
 ## Configuration cache
 
 The Gradle configuration cache saves the result of the configuration phase in the project's
@@ -408,6 +430,16 @@ This action never transports the keystore.
 `gradle/gradle-build-action` before 2.4.2: it saved configuration-cache data, which can contain
 secrets, to the GitHub Actions cache. Treat configuration-cache entries and their key as
 local-only data.
+
+Mammoth does not cache configuration-cache entries. An entry is reused only when the encryption
+key, the Gradle user home path, the JVM, the requested tasks and start parameters match, and every
+recorded input file still has the same absolute path and content. Every distinct command line
+produces its own entry. Caching entries would need a second cache root inside the checkout, a
+required `GRADLE_ENCRYPTION_KEY` secret shared by all jobs, and handling for entries that contain
+credentials. A hit skips only the configuration phase, after Gradle has checked the recorded
+inputs, which saves little in most builds. Gradle recommends
+[read-only mode](https://docs.gradle.org/current/userguide/configuration_cache_enabling.html#config_cache:usage:read_only)
+on ephemeral CI runners instead.
 
 ## Native libraries: `native/`
 
@@ -438,6 +470,21 @@ The directory is not worth caching:
 - Gradle does not always verify an existing library. For example, it copies the Jansi library
   only when the file is missing. A restored library that is truncated or built for another
   platform can make Gradle fail while starting, which costs more than extracting it again.
+
+## Java toolchains: `jdks/`
+
+With [toolchain auto-provisioning](https://docs.gradle.org/current/userguide/toolchains.html#sec:provisioning),
+Gradle downloads a missing JDK and unpacks it into `jdks/`, one directory per JDK. It unpacks
+into a temporary directory first, moves the result into `jdks/` and then writes a `.ready`
+marker, plus the legacy `provisioned.ok` for older Gradle versions. Gradle uses a directory
+only when the marker exists. `caches/<version>/jvms/` is a different store: metadata Gradle
+records after probing installed JVMs.
+
+A JDK is a download of roughly 200 MB, often from a vendor CDN. No built-in partition
+includes `jdks/`. Its JDKs are specific to one OS and architecture, a build may provision
+several, and a restore must keep executable file modes and never present a partly unpacked
+JDK as ready. Most CI workflows install JDKs before the build, for example with
+`actions/setup-java`, and do not rely on auto-provisioning.
 
 ## Directories created by plugins and builds
 
@@ -498,6 +545,7 @@ transport above.
 | `caches/<version>/md-*/**`        | Unmergeable mutable databases                  |
 | `daemon/**`                       | Local PIDs and ephemeral logs                  |
 | `native/**`                       | Platform-specific; regenerated on demand       |
+| `jdks/**`                         | Large, platform-specific JDK installations     |
 | `nodejs/**`, `yarn/**`            | Extracted from archives already in `files-2.1` |
 | `kotlin-profile/**`               | Local usage statistics                         |
 
