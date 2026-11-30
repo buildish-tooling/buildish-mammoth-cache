@@ -531,7 +531,7 @@ This describes unreleased source, not existing release tags.
 
 Purge uses the existing closed directory listing and only already traversed capture
 domain. Ordinary excluded file entries can qualify. Hard-pruned descendants (including
-configuration-cache/journal and reserved metadata) remain opaque: directed rules there
+the journal and reserved metadata) remain opaque: directed rules there
 are rejected/unsupported and broad rules disclose that domain limit. Derived upload
 exclusions never become hard discovery-prune rules. Nonmatching entries and untouched
 directories incur zero added native operations. Actual candidates alone get fresh

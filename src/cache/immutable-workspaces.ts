@@ -31,7 +31,7 @@ export const workspaceRoot = (name: string): string | null =>
 export const isTransformWorkspace = (root: string): boolean =>
   gradleUnitKind(root) === 'artifact-transform';
 const partitionPath = (name: string): boolean =>
-  /^caches\/(?:[^/]+\/(?:groovy-dsl|kotlin-dsl|scripts|generated-gradle-jars|transforms)|transforms-[^/]+)\//u.test(
+  /^caches\/(?:[^/]+\/(?:groovy-dsl|kotlin-dsl|scripts|generated-gradle-jars|transforms|dependencies-accessors|zinc-[^/]+)|transforms-[^/]+)\//u.test(
     name,
   );
 /** Whether every include glob of `p` targets workspace directories (whole-unit partition). */

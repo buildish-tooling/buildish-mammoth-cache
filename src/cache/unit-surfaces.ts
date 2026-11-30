@@ -142,6 +142,35 @@ export const GRADLE_UNIT_SURFACES = [
       },
     ],
   },
+  {
+    surface: 'gradle-dependencies-accessors',
+    layoutVersion: 1,
+    namespaces: ['caches/<version>/dependencies-accessors'],
+    ordinary: [],
+    kinds: [
+      {
+        kind: 'version-catalog-accessors',
+        root: `${VERSION}/dependencies-accessors/[a-f0-9]{40}`,
+        files: ['metadata.bin'],
+        directories: ['classes', 'sources'],
+      },
+    ],
+  },
+  {
+    surface: 'gradle-zinc',
+    layoutVersion: 1,
+    // Each `zinc-<zinc>_<scala>_<java>` directory is itself one unit.
+    namespaces: ['caches/<version>/zinc-*'],
+    ordinary: [],
+    kinds: [
+      {
+        kind: 'zinc-compiler-bridge',
+        root: `${VERSION}/zinc-[^/]+`,
+        files: ['compiler-bridge.jar'],
+        directories: [],
+      },
+    ],
+  },
 ] as const satisfies readonly UnitSurface[];
 
 /**

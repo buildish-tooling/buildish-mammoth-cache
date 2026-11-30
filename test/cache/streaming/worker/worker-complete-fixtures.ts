@@ -58,7 +58,12 @@ export async function completeFixture(
       : policy === 'choose-worker-entry'
         ? ['caches/build-cache-1/**']
         : policy === 'choose-worker-directory'
-          ? ['caches/transforms-4/**', 'caches/*/kotlin-dsl/**']
+          ? [
+              'caches/transforms-4/**',
+              'caches/*/kotlin-dsl/**',
+              'caches/*/dependencies-accessors/**',
+              'caches/*/zinc-*/**',
+            ]
           : ['**'];
   const model = resolveModel(
     [

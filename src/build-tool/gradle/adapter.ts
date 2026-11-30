@@ -71,9 +71,9 @@ const GRADLE_BUILT_IN_CACHE_PARTITION_PRESETS: readonly BuiltInCachePartitionPre
     id: 'module-support',
     purgeableGlobs: ['caches/jars-9/jars-9.lock', 'caches/jars-9/*/*.lock'],
     displayName: 'Module support caches',
-    description: 'Plugin jars and shared top-level resource stores.',
+    description: 'Instrumented build-logic jars and resources fetched by URL.',
     defaultEnabled: true,
-    relativeIncludeGlobs: ['caches/jars-*/**', 'caches/resources-*/**'],
+    relativeIncludeGlobs: ['caches/jars-*/**', 'caches/modules-2/resources-*/**'],
     relativeExcludeGlobs: [],
   },
   {
@@ -138,6 +138,29 @@ const GRADLE_BUILT_IN_CACHE_PARTITION_PRESETS: readonly BuiltInCachePartitionPre
       'caches/*/groovy-dsl/*-*/**',
       'caches/*/groovy-dsl/**/gc.properties',
     ],
+  },
+  {
+    id: 'dependencies-accessors',
+    displayName: 'Version catalog accessors',
+    description:
+      'Complete compiled version-catalog accessor workspaces selected from one worker per workspace.',
+    defaultEnabled: true,
+    conflictHandling: 'choose-worker-directory',
+    relativeIncludeGlobs: ['caches/*/dependencies-accessors/**'],
+    // Cleanup bookkeeping: Gradle 9 fine-grained `.internal/`, Gradle 8 top-level `gc.properties`.
+    relativeExcludeGlobs: [
+      'caches/*/dependencies-accessors/.internal/**',
+      'caches/*/dependencies-accessors/gc.properties',
+    ],
+  },
+  {
+    id: 'zinc-compiler-bridges',
+    displayName: 'Scala compiler bridges',
+    description: 'Compiled Zinc compiler bridges selected from one worker per Zinc/Scala/Java key.',
+    defaultEnabled: true,
+    conflictHandling: 'choose-worker-directory',
+    relativeIncludeGlobs: ['caches/*/zinc-*/**'],
+    relativeExcludeGlobs: [],
   },
   {
     id: 'build-cache',

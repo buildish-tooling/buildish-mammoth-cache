@@ -36,6 +36,8 @@ const example: Record<string, string> = {
   'kotlin-plugin-spec-accessors': 'caches/9.9.3/kotlin-dsl/accessors/' + h + '-PS',
   'kotlin-version-catalog-accessors': 'caches/9.9.3/kotlin-dsl/accessors/' + h + '-VC',
   'kotlin-incremental-compilation': 'caches/9.9.3/kotlin-dsl/ic/' + h,
+  'version-catalog-accessors': 'caches/9.9.3/dependencies-accessors/' + 'b'.repeat(40),
+  'zinc-compiler-bridge': 'caches/8.14.6/zinc-1.10.4_2.13.17_21',
 };
 
 describe('unit-surface table', () => {
@@ -51,9 +53,18 @@ describe('unit-surface table', () => {
     const surface = GRADLE_UNIT_SURFACES.find((s) =>
       s.kinds.some((k: { kind: string }) => k.kind === kind),
     )!;
+    // A namespace with `*` in its last segment (`zinc-*`) is itself the unit root.
     expect(
       surface.namespaces.some((n: string) =>
-        root.startsWith(n.replace('<version>', '9.9.3').replace('*', '4') + '/'),
+        new RegExp(
+          '^' +
+            n
+              .split('/')
+              .map((s) => (s === '<version>' ? '[0-9][^/]*' : s.replace('*', '[^/]+')))
+              .join('/') +
+            '(?:/|$)',
+          'u',
+        ).test(root),
       ),
     ).toBe(true);
     expect(WORKSPACE_SURFACE_PATTERN.test(root)).toBe(true);
@@ -95,7 +106,16 @@ it('reaches only the cache surfaces of each built-in partition glob', () => {
     'caches/*/transforms/**': ['gradle-transforms'],
     'caches/*/groovy-dsl/**': ['gradle-transforms', 'gradle-groovy-dsl'],
     'caches/*/kotlin-dsl/**': ['gradle-transforms', 'gradle-kotlin-dsl'],
-    '**': ['gradle-transforms', 'gradle-groovy-dsl', 'gradle-kotlin-dsl'],
+    'caches/modules-2/resources-*/**': [],
+    'caches/*/dependencies-accessors/**': ['gradle-transforms', 'gradle-dependencies-accessors'],
+    'caches/*/zinc-*/**': ['gradle-transforms', 'gradle-zinc'],
+    '**': [
+      'gradle-transforms',
+      'gradle-groovy-dsl',
+      'gradle-kotlin-dsl',
+      'gradle-dependencies-accessors',
+      'gradle-zinc',
+    ],
   };
   for (const [glob, surfaces] of Object.entries(gradle)) {
     expect(

@@ -136,12 +136,11 @@ The following paths are excluded from every active partition unconditionally and
 
 **Gradle**
 
-| Pattern                     | Reason                                                                  |
-| --------------------------- | ----------------------------------------------------------------------- |
-| `**/configuration-cache/**` | May contain encrypted secrets; volatile by nature                       |
-| `**/*.lock`                 | PID-bearing files that cause hangs if restored on another runner        |
-| `caches/*/cc-keystore`      | Configuration-cache encryption key material                             |
-| `caches/journal-1/**`       | Gradle's local-only file-access journal; migrating it causes corruption |
+| Pattern                | Reason                                                                  |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `**/*.lock`            | PID-bearing files that cause hangs if restored on another runner        |
+| `caches/*/cc-keystore` | Configuration-cache encryption key material                             |
+| `caches/journal-1/**`  | Gradle's local-only file-access journal; migrating it causes corruption |
 
 **Maven**
 

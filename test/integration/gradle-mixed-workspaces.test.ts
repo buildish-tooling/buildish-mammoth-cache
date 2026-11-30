@@ -160,6 +160,7 @@ test.skipIf(!enabled)(
         'kotlin-script',
         'kotlin-plugin-spec-accessors',
         'kotlin-version-catalog-accessors',
+        'version-catalog-accessors',
       ] as const) {
         expect(kinds.has(kind), kind).toBe(true);
       }

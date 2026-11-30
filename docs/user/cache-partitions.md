@@ -70,16 +70,18 @@ The sections below describe the built-in partitions and every field in detail.
 
 The Gradle action resolves `GRADLE_USER_HOME` into these ordered partitions:
 
-| Partition              | Contents                                                                                       | Default |
-| ---------------------- | ---------------------------------------------------------------------------------------------- | ------- |
-| `dependency-artifacts` | External artifacts in `caches/modules-2/files-2.1/**`                                          | enabled |
-| `module-support`       | Top-level `caches/jars-*/**` and `caches/resources-*/**`                                       | enabled |
-| `dependency-metadata`  | Complete dependency-resolution metadata snapshots                                              | enabled |
-| `transforms-metadata`  | Complete artifact-transform workspaces                                                         | enabled |
-| `kotlin-dsl`           | Compiled Kotlin DSL scripts, their incremental-compilation state and generated Gradle API JARs | enabled |
-| `groovy-dsl`           | Complete compiled Groovy DSL workspaces                                                        | enabled |
-| `build-cache`          | The local Gradle build cache                                                                   | enabled |
-| `wrapper-dists`        | Wrapper-downloaded Gradle distributions                                                        | enabled |
+| Partition                | Contents                                                                                       | Default |
+| ------------------------ | ---------------------------------------------------------------------------------------------- | ------- |
+| `dependency-artifacts`   | External artifacts in `caches/modules-2/files-2.1/**`                                          | enabled |
+| `module-support`         | `caches/jars-*/**` and `caches/modules-2/resources-*/**`                                       | enabled |
+| `dependency-metadata`    | Complete dependency-resolution metadata snapshots                                              | enabled |
+| `transforms-metadata`    | Complete artifact-transform workspaces                                                         | enabled |
+| `kotlin-dsl`             | Compiled Kotlin DSL scripts, their incremental-compilation state and generated Gradle API JARs | enabled |
+| `groovy-dsl`             | Complete compiled Groovy DSL workspaces                                                        | enabled |
+| `dependencies-accessors` | Complete compiled version-catalog accessor workspaces                                          | enabled |
+| `zinc-compiler-bridges`  | Compiled Scala (Zinc) compiler bridges                                                         | enabled |
+| `build-cache`            | The local Gradle build cache                                                                   | enabled |
+| `wrapper-dists`          | Wrapper-downloaded Gradle distributions                                                        | enabled |
 
 See [Gradle cache internals](../../architecture/gradle-cache-internals/) for details on what each
 partition covers and why certain directories are excluded.
@@ -189,6 +191,20 @@ override replaces the built-in excludes, so repeat those:
 
 Gradle then compiles changed scripts from scratch. The classpath snapshots stay cached.
 
+The `dependencies-accessors` partition uses the same whole-workspace transport for the
+compiled version-catalog accessors that Gradle generates for `libs.…` in build scripts of
+either DSL: `caches/<version>/dependencies-accessors/<40-hex-key>/` with `metadata.bin`,
+`classes/` and `sources/`. Gradle 9 bookkeeping under `.internal/` and the Gradle 8
+`gc.properties` are excluded.
+
+The `zinc-compiler-bridges` partition captures each
+`caches/<version>/zinc-<zinc>_<scala>_<java>/` directory as one unit that requires
+`compiler-bridge.jar`. Gradle's Scala plugin compiles the bridge once per Zinc, Scala and Java
+version. Scala 3 builds leave the directory without a bridge; it is not captured.
+
+Both partitions default to `choose-worker-directory`, so one producer supplies each
+directory.
+
 The `build-cache` partition defaults to `choose-worker-entry`: one unchanged
 archive is selected per direct 32-hex key under `caches/build-cache-<number>/`,
 using the smallest producer job name. Disjoint keys are retained. Explicit
@@ -214,7 +230,6 @@ Hard safety excludes are always applied to every active partition and cannot be 
 
 | Pattern                             | Reason                                                                  |
 | ----------------------------------- | ----------------------------------------------------------------------- |
-| `**/configuration-cache/**`         | May contain encrypted secrets; volatile by nature                       |
 | `**/*.lock`                         | PID-bearing files that cause hangs if restored on another runner        |
 | `caches/*/cc-keystore`              | Configuration-cache encryption key material                             |
 | `caches/modules-*/**/gc.properties` | Gradle dependency-cache cleanup markers; omit when copying              |
@@ -380,6 +395,6 @@ pre-capture primitive, after all consumers are excluded; it is not enabled in re
 Action prepare/post paths. Rules remain confined to the managed root, cannot delete
 another partition's nonconsenting payload, follow links or delete reserved metadata.
 Only files encountered by the existing traversal qualify. Hard-pruned directories,
-including Gradle configuration-cache and journal subtrees, remain opaque: rules aimed
+including Gradle's journal subtree, remain opaque: rules aimed
 there are unsupported, and broad rules do not cause extra traversal. Effective rules
 are frozen for retry; changing current defaults cannot change an existing attempt.

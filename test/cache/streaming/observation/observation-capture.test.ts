@@ -390,6 +390,101 @@ it.each([
     expect(f.budget.retained).toBe(0);
   },
 );
+const accessors = (version: string) => `caches/${version}/dependencies-accessors/${'d'.repeat(40)}`;
+const zinc = 'caches/8.14.6/zinc-1.10.4_2.13.17_21';
+// Gradle 8 keeps `gc.properties` at the store root, Gradle 9 moves bookkeeping into
+// `.internal/`; Scala 3 builds open the Zinc cache without writing a bridge.
+it.each([
+  [
+    'Gradle 8 version-catalog accessors',
+    accessors('8.14.6'),
+    'version-catalog-accessors',
+    ['metadata.bin', 'classes/org/gradle/accessors/dm/LibrariesForLibs.class', 'sources/L.java'],
+    ['caches/8.14.6/dependencies-accessors/gc.properties'],
+    true,
+  ],
+  [
+    'Gradle 9 version-catalog accessors',
+    accessors('9.9.2'),
+    'version-catalog-accessors',
+    ['metadata.bin', 'classes/org/gradle/accessors/dm/LibrariesForLibs.class', 'sources/L.java'],
+    [
+      'caches/9.9.2/dependencies-accessors/.internal/gc.properties',
+      'caches/9.9.2/dependencies-accessors/.internal/locks/' + 'd'.repeat(40) + '.lock',
+    ],
+    true,
+  ],
+  [
+    'version-catalog accessors without sources',
+    accessors('9.9.2'),
+    'version-catalog-accessors',
+    ['metadata.bin', 'classes/org/gradle/accessors/dm/LibrariesForLibs.class'],
+    [],
+    false,
+  ],
+  [
+    'a Zinc compiler bridge',
+    zinc,
+    'zinc-compiler-bridge',
+    ['compiler-bridge.jar'],
+    [zinc + '/zinc-1.10.4_2.13.17_21.lock'],
+    true,
+  ],
+] as const)(
+  'captures %s as a complete unit',
+  async (_, root, kind, members, bookkeeping, complete) => {
+    // The preset's exclude; the fixture's single partition owns all of `caches/**`.
+    const f = await fixture('gradle', {
+      excluded: ['caches/*/dependencies-accessors/.internal/**'],
+    });
+    for (const member of members) {
+      await old(f, root + '/' + member);
+    }
+    for (const path of bookkeeping) {
+      await old(f, path);
+    }
+    const warning = vi.fn();
+    const out = await captureObservations(f.store, { budget: f.budget, onWarning: warning }),
+      units: Value[] = [];
+    await f.store.readStream(
+      out.reference,
+      'observations',
+      { budget: f.budget, partition: null },
+      async (v) => {
+        if (tuple(v)[0] === 'unit-open') {
+          units.push(v);
+        }
+      },
+    );
+    expect(units.map((u) => tuple(u).slice(1, 3))).toEqual([[kind, root]]);
+    expect(deletion(units[0])).toBe(complete ? 'delete' : 'retain');
+    expect(warning).not.toHaveBeenCalled();
+    await f.finish();
+    expect(f.budget.retained).toBe(0);
+  },
+);
+it('keeps a Zinc cache directory that holds only its lock as an incomplete unit', async () => {
+  const f = await fixture('gradle');
+  await old(f, zinc + '/zinc-1.10.4_2.13.17_21.lock');
+  const warning = vi.fn();
+  const out = await captureObservations(f.store, { budget: f.budget, onWarning: warning }),
+    units: Value[] = [];
+  await f.store.readStream(
+    out.reference,
+    'observations',
+    { budget: f.budget, partition: null },
+    async (v) => {
+      if (tuple(v)[0] === 'unit-open') {
+        units.push(v);
+      }
+    },
+  );
+  expect(units.map((u) => tuple(u).slice(1, 3))).toEqual([['zinc-compiler-bridge', zinc]]);
+  expect(deletion(units[0])).toBe('retain');
+  expect(warning).not.toHaveBeenCalled();
+  await f.finish();
+  expect(f.budget.retained).toBe(0);
+});
 it.each(['policy', 'phase', 'abort', 'mutation'] as const)(
   'rejects %s before granting observation authority',
   async (what) => {

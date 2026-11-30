@@ -28,6 +28,10 @@ const LAYOUTS: Record<string, Record<number, string>> = {
   'gradle-transforms': { 1: 'd603da9304f94ba83a05d1fcbaaf08ad459b3480d2a585b43e2e225068fc45f7' },
   'gradle-groovy-dsl': { 1: '240801a29c283499be86104fead1333a27ca5fdbca04322e075f6395495ac40c' },
   'gradle-kotlin-dsl': { 1: '96e0a61c83ce1c5877c8917597de024aac594b79bfeb9d26d43b5bd765b441a2' },
+  'gradle-dependencies-accessors': {
+    1: '7285e998f95c7ac20635b016f4da74129f23dc09c0974fa9baef1fdcb351866a',
+  },
+  'gradle-zinc': { 1: '95aba9aad57ae3861aed77945ca315b6614009e11a48850b1c817eabfb674d45' },
   'maven-repository': { 1: '7f666b03917d9bfbf0d5cf5a32ea71f39f0603a256e8d7fb6ee22fd4293f0c23' },
 };
 

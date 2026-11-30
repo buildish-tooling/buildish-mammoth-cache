@@ -150,6 +150,40 @@ it('chooses one producer for a Kotlin DSL version-catalog accessor workspace key
   await result.dispose();
   expect(f.budget.retained).toBe(0);
 });
+// A Zinc unit root is its own surface directory; accessor keys are 40-hex.
+it.each([
+  [
+    'version-catalog accessor workspace',
+    'caches/9.9.2/dependencies-accessors/' + 'c'.repeat(40),
+    'metadata.bin',
+    ['classes/org/gradle/accessors/dm/LibrariesForLibs.class', 'sources/L.java'],
+  ],
+  ['Zinc compiler bridge', 'caches/8.14.6/zinc-1.10.4_2.13.17_21', 'compiler-bridge.jar', []],
+] as const)('chooses one producer for a %s key', async (_, root, varying, fixed) => {
+  const unit = (origin: string) => ({
+    [root + '/' + varying]: origin,
+    ...Object.fromEntries(fixed.map((p) => [root + '/' + p, 'same'])),
+  });
+  const f = await completeFixture('gradle', 'choose-worker-directory'),
+    b = await completeArchive(f, 'B', unit('origin-b')),
+    a = await completeArchive(f, 'A', unit('origin-a'));
+  const result = await mergeWorkerArchives(f.store, [b, a], {
+    budget: f.budget,
+    ordinaryOrder: ['B', 'A'],
+    ordinaryPolicy: 'strict',
+  });
+  const nativeRoot = f.store.root.resolve(result.partitions[0].nativeRoot);
+  expect(await readFile(nativeRoot + '/' + root + '/' + varying, 'utf8')).toBe('origin-a');
+  expect(
+    (await facts(result))
+      .map((r) => r[1])
+      .filter((p) => typeof p === 'string' && p.startsWith(root + '/'))
+      .sort(),
+  ).toEqual(Object.keys(unit('')).sort());
+  expect(result.warnings.count).toBe(1);
+  await result.dispose();
+  expect(f.budget.retained).toBe(0);
+});
 it('keeps workspace strictness even when ordinary newer-mtime is enabled', async () => {
   const f = await completeFixture(),
     a = await completeArchive(f, 'A', transform({ x: 'winner' })),

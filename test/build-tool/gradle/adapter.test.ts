@@ -83,6 +83,8 @@ describe('GradleBuildToolAdapter', () => {
       'transforms-metadata',
       'kotlin-dsl',
       'groovy-dsl',
+      'dependencies-accessors',
+      'zinc-compiler-bridges',
       'build-cache',
       'wrapper-dists',
     ]);

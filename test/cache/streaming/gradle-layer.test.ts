@@ -39,7 +39,7 @@ import * as observations from '../../../src/cache/streaming/observation/observat
 
 const ARTIFACT = 'caches/modules-2/files-2.1/g/a/1/hash/a.jar';
 const METADATA = 'caches/modules-2/metadata-2.107/descriptors.bin';
-const SUPPORT = 'caches/resources-2/shared/resource';
+const SUPPORT = 'caches/modules-2/resources-2.1/12/hash/maven-metadata.xml';
 const fixtures: MetadataFixture[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();

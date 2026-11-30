@@ -30,30 +30,39 @@ and which parts cause corruption or non-determinism is the foundation of this ac
 | `caches/`        | Central repository for all cached resources                | Yes, selectively |
 | `daemon/`        | Registry and logs for long-running Gradle daemon processes | No               |
 | `wrapper/`       | Downloaded Gradle distributions and metadata               | Yes              |
-| `native/`        | Platform-specific native binaries (regenerated on demand)  | No               |
-| `notifications/` | Internal notification state                                | No               |
+| `native/`        | Platform-specific native libraries (regenerated on demand) | No               |
+| `notifications/` | Per-version marker that the welcome message was shown      | No               |
 
 ## Dependency store: `caches/modules-2/`
 
-**`files-2.1/`** — Content-addressable storage for external JAR and POM files. The path encodes
-the artifact coordinates and checksum of the file:
+**`files-2.1/`** — Storage for downloaded artifacts and descriptor files, such as JARs and POMs.
+The path encodes the artifact coordinates and the SHA-1 checksum of the file's content (leading
+zeros stripped):
 
 ```
-caches/modules-2/files-2.1/<group>/<module>/<version>/<checksum>/<filename>
+caches/modules-2/files-2.1/<group>/<module>/<version>/<sha1>/<filename>
 ```
 
-Because the path is derived solely from content, `files-2.1/` is fully portable across machines.
+Gradle only adds files to this store and never modifies them. The path contains no machine-specific
+parts, so `files-2.1/` is portable across machines.
 
 **`metadata-*/`** — Gradle's binary dependency-resolution cache. It records resolved module
 descriptors and dependencies, dynamic-version results, artifact-file references, missing modules
 or artifacts, repository identity, and cache timestamps used for expiry. Downloaded POM and Ivy
 files are stored separately in `files-2.1/`.
 
+**`resources-2.1/`** — Files that Gradle fetched by URL outside module resolution's artifact store,
+such as `maven-metadata.xml` listings for dynamic and snapshot versions. The layout is
+`<url-hash % 100>/<sha1>/<filename>`, and the `resource-at-url.bin` index in `metadata-*/` maps
+URLs to these files. Gradle only adds files here. When an index entry points to a missing file,
+Gradle discards the entry and fetches the resource again. The writable `module-support` partition
+captures this store.
+
 Dependency caches populated by Gradle 6.1 or later are relocatable, including metadata; see the
 [Gradle 6.1 release notes](https://github.com/gradle/gradle/blob/v6.1.0/subprojects/docs/src/docs/release/notes.md#gradles-dependency-cache-can-be-relocated).
 Gradle documents relative paths for both stores. Preserve the `caches/modules-<version>/` structure,
 use compatible cache formats, and omit `*.lock` and `gc.properties` when copying; see
-[Copying and reusing the cache](https://docs.gradle.org/current/userguide/dependency_caching.html#sec:copying_and_reusing_the_cache).
+[Copying and reusing the cache](https://docs.gradle.org/current/userguide/dependency_caching.html#sec:cache-copy).
 
 Mammoth caches artifact files in `dependency-artifacts` and resolution metadata in the separate,
 enabled-by-default `dependency-metadata` partition. In standalone mode, the current job owns
@@ -75,7 +84,9 @@ snapshot also copies and hashes the complete configured partition; a distributed
 uploads it in its worker envelope. Mammoth does not merge binary indexes or apply per-file timestamp
 GC to these snapshots. Gradle can clean its local copy, and its writer's next snapshot reflects that.
 Ordinary artifact GC continues independently, so retained metadata does not guarantee offline
-completeness. Different Gradle cache formats can coexist; use Gradle's compatibility table above.
+completeness. Different Gradle cache formats can coexist; Gradle's
+[cache version table](https://docs.gradle.org/current/userguide/dependency_caching.html#sec:cache-copy)
+lists which Gradle versions share a metadata format.
 
 See [Distributed multi-job builds](../../user/distributed-jobs/#gradle-metadata-writer) for writer
 configuration and skipped-writer examples.
@@ -94,7 +105,8 @@ Reuse depends on the transform's implementation and correctly declared inputs an
 
 The enabled `transforms-metadata` partition captures complete immutable workspaces
 under `caches/transforms-4/<32-hex-key>/` and
-`caches/<version>/transforms/<32-hex-key>/`. The shared store was used by Gradle 8.7;
+`caches/<version>/transforms/<32-hex-key>/`. The shared `transforms-4` store was used by
+Gradle 8.6 and 8.7;
 [Gradle 8.8's user-home services](https://github.com/gradle/gradle/blob/v8.8.0/platforms/software/dependency-management/src/main/java/org/gradle/api/internal/artifacts/DependencyManagementGradleUserHomeScopeServices.java)
 switch to the version-scoped store. Older `transforms-1`, `-2` and `-3` layouts,
 unknown roots and temporary workspace suffixes are skipped with bounded warnings.
@@ -111,8 +123,8 @@ whole units, as for the DSL workspace partitions.
 
 Transform output filenames are not cleanup markers: a nested `gc.properties` is
 preserved through worker artifacts and native base archives. A workspace containing
-mandatory-excluded output (such as `.lock`, configuration-cache or reserved Mammoth
-metadata descendants) is skipped as a whole. User includes/excludes that select only
+mandatory-excluded output (such as `.lock` files or reserved Mammoth metadata
+descendants) is skipped as a whole. User includes/excludes that select only
 part of an otherwise complete workspace fail capture. Known bookkeeping outside
 workspace roots is excluded; unknown/incomplete units never fall back to file capture.
 
@@ -139,15 +151,17 @@ and Maven families, including old opt-in/custom transform captures; there is no 
 
 ## Build cache: `caches/build-cache-1/`
 
-The Gradle build cache stores task output snapshots keyed by a hash of task inputs. When a task
-runs with `PathSensitivity.RELATIVE` or `NAME_ONLY`, the cache entry is portable across machines.
+The Gradle build cache stores task output snapshots keyed by a hash of task inputs. How file
+inputs contribute to that key depends on their
+[`PathSensitivity`](https://docs.gradle.org/current/javadoc/org/gradle/api/tasks/PathSensitivity.html).
+Only `ABSOLUTE` prevents sharing entries between different workspaces.
 
-| Sensitivity level | Key dependency                | Portable? |
-| ----------------- | ----------------------------- | --------- |
-| `ABSOLUTE`        | Full local file path          | No        |
-| `RELATIVE`        | Path relative to project root | Yes       |
-| `NAME_ONLY`       | Filename only                 | Yes       |
-| `NONE`            | File content only             | Yes       |
+| Sensitivity level | Key dependency                                   | Portable? |
+| ----------------- | ------------------------------------------------ | --------- |
+| `ABSOLUTE`        | Full local file path                             | No        |
+| `RELATIVE`        | Path relative to the root of its file collection | Yes       |
+| `NAME_ONLY`       | File and directory names only                    | Yes       |
+| `NONE`            | File content only                                | Yes       |
 
 `caches/build-cache-1/` is a good candidate for caching provided build authors have configured
 task inputs to be path-agnostic.
@@ -163,13 +177,101 @@ reject differing duplicates instead.
 ## Version-specific caches: `caches/<version>/`
 
 For each Gradle version used, a dedicated directory records the operational state of that build tool
-version. Some subtrees describe local execution state and are excluded:
+version. Mammoth captures the recognized workspace stores below it (`transforms/`, `kotlin-dsl/`,
+`groovy-dsl/`, `dependencies-accessors/`, `zinc-*/`). Other subtrees hold local indexes that Gradle rebuilds on demand and are not
+captured by the built-in partitions. Directory names use Gradle's camelCase spelling; they are
+the same in Gradle 8.14 and 9.x.
 
-| Pattern                               | Reason to exclude                                         |
-| ------------------------------------- | --------------------------------------------------------- |
-| `caches/[version]/execution-history/` | Stores local file-system timestamps and absolute paths    |
-| `caches/[version]/file-hashes/`       | Index of file content signatures, keyed by absolute paths |
-| `caches/[version]/java-compile/`      | Incremental compilation analysis data                     |
+| Path                                       | Contents                                                  |
+| ------------------------------------------ | --------------------------------------------------------- |
+| `caches/<version>/fileHashes/`             | File hash indexes and their lock                          |
+| `caches/<version>/file-changes/`           | `last-build.bin` marker used to judge timestamp accuracy  |
+| `caches/<version>/javaCompile/`            | Java class and JAR analysis databases and their lock      |
+| `caches/<version>/fileContent/`            | Annotation processor detection results and their lock     |
+| `caches/<version>/md-rule/`                | Results of cacheable component metadata rules             |
+| `caches/<version>/md-supplier/`            | Results of component metadata supplier rules, with expiry |
+| `caches/<version>/expanded/`               | Only a lock that coordinates archive extraction           |
+| `caches/<version>/jvms/`                   | Detected JVM metadata                                     |
+| `caches/<version>/workerMain/`             | `gradle-worker.jar` for worker processes                  |
+| `caches/<version>/generated-gradle-jars/`  | Generated Gradle API and TestKit JARs                     |
+| `caches/<version>/dependencies-accessors/` | Compiled version-catalog accessors (complete workspaces)  |
+| `caches/<version>/zinc-<z>_<s>_<j>/`       | Compiled Scala compiler bridge                            |
+| `caches/<version>/cc-keystore/`            | Configuration-cache key material (always excluded)        |
+
+The `.bin` files in these directories are Gradle indexed caches: single-file B-tree databases that
+Gradle updates in place. `md-rule/` and `md-supplier/` are such databases too, so they share the
+merge problem described for `javaCompile/` below. `expanded/` holds no data: extracted archive
+contents go to project-local temporary directories.
+
+### `fileHashes/`
+
+`fileHashes.bin` maps a file's absolute path to its content hash, recording the file's length and
+modification time with it. Gradle reuses an entry only while length and modification time are
+unchanged. The user-home copy covers files inside Gradle's global caches, such as downloaded
+dependency artifacts. Files in the project are tracked in the project's own
+`.gradle/<version>/fileHashes/`. `resourceHashesCache.bin` and
+`KotlinMetadataCompatibilityCache.bin` are keyed by content hashes instead of paths.
+
+Restored `fileHashes.bin` entries only hit when `GRADLE_USER_HOME` has the same absolute path and
+the restored files keep exactly the recorded length and modification time. The saving is
+rehashing those cached files. The databases grow with every hashed file and would be transferred in
+full on every change.
+
+### `javaCompile/`
+
+`classAnalysis.bin` maps the content hash of a class file to its analysis (referenced classes,
+constants and similar dependency information). `jarAnalysis.bin` maps the content hash of a
+classpath entry, such as a JAR, to the analysis of all its classes. The keys are content hashes,
+so unlike `fileHashes.bin` the entries are not tied to absolute paths.
+
+Gradle's incremental Java compiler uses this data. Incremental compilation is enabled by default.
+After every `JavaCompile` execution that compiles, including a full compile on a fresh runner,
+Gradle analyzes the output classes and snapshots the complete compile classpath. It stores the
+result in the task's `previous-compilation-data.bin` for the next incremental compile. Restored
+entries for unchanged dependency JARs can therefore save work even on fresh CI runners. Tasks
+restored from the build cache do not compile and do not use the analysis.
+
+The directory is still a poor fit for Mammoth:
+
+- Each file is one mutable database that every build rewrites in place. Independent workers
+  produce different whole files that cannot be merged; selecting one producer discards the
+  other workers' entries.
+- The files grow with every analyzed class and JAR and have no per-entry cleanup, so every
+  change transfers the complete file again. A medium-sized local user home can reach tens of
+  megabytes.
+
+A build that wants to measure the benefit can add a custom partition for
+`caches/*/javaCompile/**` with a single producer. Gradle logs
+`Created classpath snapshot for incremental compilation in …` at `--info` level, which shows
+the time the classpath analysis takes with and without the restored databases.
+
+### `dependencies-accessors/`
+
+Gradle generates Java accessors for version catalogs (`libs.…` in build scripts), compiles them
+and stores the result as an immutable workspace: `<40-hex-key>/` containing `metadata.bin`,
+`sources/` and `classes/`. The store is a fine-grained cache, like the Kotlin DSL stores, with
+locks and cleanup markers under `.internal/`. Gradle checks a workspace against its
+`metadata.bin` before reusing it, as for the Kotlin DSL workspaces below. A miss costs a source
+generation and a `javac` run for each distinct catalog. The `dependencies-accessors` partition
+captures complete workspaces, selects one producer per key and excludes the bookkeeping, as the
+Groovy DSL partition does. The Gradle 9.9.3 mixed-workspace integration test covers it.
+
+### `zinc-<zinc>_<scala>_<java>/`
+
+Gradle's Scala plugin compiles the Zinc compiler bridge from its source JAR once per combination
+of Zinc version, Scala version and Java major version, and stores it as `compiler-bridge.jar`
+in this directory. Scala 3 ships a precompiled bridge, but Gradle still creates the directory
+with only its lock. The JAR is small and produced in one step. The `zinc-compiler-bridges`
+partition captures each directory with a `compiler-bridge.jar` as one unit and selects one
+producer per directory, since independently compiled bridges are not guaranteed to be
+byte-identical. A directory without the JAR is not captured. No Scala build has been
+run against this partition yet; tests cover its layout.
+
+### Execution history
+
+Gradle's execution history (task and work-unit input/output fingerprints with timestamps) lives
+in the project cache directory, `<project>/.gradle/<version>/executionHistory/`, not in the
+Gradle user home. It is outside the scope of this action.
 
 ## Kotlin DSL workspaces
 
@@ -273,38 +375,107 @@ tested fixtures, with no general performance or universal compatibility claim.
 
 ## Journal and lock files
 
-**`caches/journal-1/file-access.bin`** — A B-Tree database tracking the last access time of each
-cache entry, used by Gradle's cleanup service. This file is local-only. Sharing it across machines
-can propagate corruption and is the most common cause of `CorruptedCacheException`.
+**`caches/journal-1/file-access.bin`** — An indexed cache that maps the absolute paths of cached
+files and directories to their last access time. Gradle's cache cleanup uses it to find unused
+entries. For a path without a journal entry, Gradle uses the later of the journal's creation time
+and the file's modification time. The journal is shared by all Gradle versions. It describes one
+machine's files by absolute path, so a restored copy would drive cleanup decisions with another
+machine's access times.
 
-**`*.lock` files** — Gradle uses lock files to coordinate access across processes. Lock files often
-contain the PID of the owning process. Restoring a stale lock file on a new runner causes Gradle to
-hang waiting for a process that does not exist.
+**`*.lock` files** — Gradle coordinates access across processes with operating-system file locks on
+these files. A lock file also stores the cache's lock state and information about the owner, such
+as its PID and the port Gradle uses to ask the owner to release the lock. A restored lock file holds
+no operating-system lock. Its stored state can mark a cache as not closed cleanly, and Gradle then
+deletes and recreates caches that have an initializer, such as `workerMain/` and `cc-keystore/`.
+Gradle creates lock files when it needs them, and its
+[cache-copy guidance](https://docs.gradle.org/current/userguide/dependency_caching.html#sec:cache-copy)
+says not to copy them.
 
 Both `journal-1/**` and `**/*.lock` are unconditional hard excludes in this action.
 
 ## Configuration cache
 
-The Gradle configuration cache saves the project configuration phase to disk. The encryption key
-for the configuration cache lives in `caches/*/cc-keystore`. Sharing this key material across
-runners is a security risk and is explicitly excluded.
+The Gradle configuration cache saves the result of the configuration phase in the project's
+`.gradle/configuration-cache/` directory, not in the Gradle user home. Entries can contain
+credentials and other values held in task state, and the system properties and environment
+variables read during configuration. Gradle encrypts the entries with a key from the keystore in
+`caches/<version>/cc-keystore/`, or from the `GRADLE_ENCRYPTION_KEY` environment variable. Anyone
+with both the entries and the key can read them; see Gradle's
+[configuration cache security considerations](https://docs.gradle.org/current/userguide/configuration_cache.html#config_cache:security).
+This action never transports the keystore.
 
-A significant vulnerability (CVE-2023-30853) showed that environment variables containing secrets
-could be inadvertently persisted into the configuration cache. Current best practice is to treat
-the entire configuration cache as local-only data.
+[CVE-2023-30853](https://nvd.nist.gov/vuln/detail/CVE-2023-30853) affected
+`gradle/gradle-build-action` before 2.4.2: it saved configuration-cache data, which can contain
+secrets, to the GitHub Actions cache. Treat configuration-cache entries and their key as
+local-only data.
+
+## Native libraries: `native/`
+
+Gradle loads native libraries through JNI: `native-platform` for process, terminal, file-system and
+system information, `gradle-fileevents` for file-system watching, and Jansi for console output.
+It extracts them from JARs in its distribution into `native/` the first time it needs them. The
+`org.gradle.native.dir` system property or environment variable moves this directory elsewhere.
+Observed layouts include:
+
+| Path                                  | Contents                                                |
+| ------------------------------------- | ------------------------------------------------------- |
+| `native/<id>/<platform>/`             | `native-platform` libraries, such as file-event support |
+| `native/<version>/<target-triple>/`   | `gradle-fileevents` libraries                           |
+| `native/jansi/<version>/<os>/<arch>/` | Jansi console libraries                                 |
+
+`<id>` is either a small number or a 64-hex-digit hash. `<platform>` names an OS and architecture,
+such as `linux-amd64` or `linux-amd64-ncurses6`. Each library has a `.lock` file next to it.
+
+The directory is not worth caching:
+
+- The libraries come from the Gradle distribution, which `wrapper/dists/` already caches.
+  Extracting them takes no network access and very little time.
+- The whole directory is small, typically a few megabytes.
+- Only the lowest directory level names the platform; hash-named roots do not say which
+  operating system they are for. Cache families are shared across operating systems and
+  architectures, so workers on Linux, Windows and macOS would mix their libraries in one
+  partition unless each platform uses its own `cache-key-prefix`.
+- Gradle does not always verify an existing library. For example, it copies the Jansi library
+  only when the file is missing. A restored library that is truncated or built for another
+  platform can make Gradle fail while starting, which costs more than extracting it again.
+
+## Directories created by plugins and builds
+
+Other tools also write to the Gradle user home:
+
+| Directory         | Written by                       | Contents                                                 |
+| ----------------- | -------------------------------- | -------------------------------------------------------- |
+| `nodejs/`         | Kotlin Gradle plugin (Kotlin/JS) | Extracted Node.js distributions with a `.hash` file each |
+| `yarn/`           | Kotlin Gradle plugin (Kotlin/JS) | Extracted Yarn distributions with a `.hash` file each    |
+| `kotlin-profile/` | Kotlin Gradle plugin statistics  | Usage-statistics files, pruned by count and age          |
+| `test-kit/` etc.  | Builds that configure TestKit    | Nested Gradle user homes used by functional tests        |
+
+The Kotlin Gradle plugin downloads the Node.js and Yarn archives through a Gradle Ivy repository,
+so the archives are stored in `caches/modules-2/files-2.1/` like other dependencies. It then
+extracts them into `nodejs/` and `yarn/` and skips the extraction while the archive hash matches
+the `.hash` file. Caching `files-2.1/` therefore already avoids the downloads; the extracted
+directories are large and quick to recreate.
+
+TestKit uses the test worker's temporary directory by default. A TestKit directory inside the
+Gradle user home exists only when a build sets it through `org.gradle.testkit.dir` or
+`GradleRunner.withTestKitDir()`. It is a complete second Gradle user home, including daemon
+state.
 
 ## Portability summary
 
 **Included by default, subject to the compatibility and content rules above:**
 
-| Pattern                                | Role                                     |
-| -------------------------------------- | ---------------------------------------- |
-| `caches/modules-2/files-2.1/**`        | Immutable external artifacts             |
-| `caches/jars-*/**`                     | Cached plugin JARs                       |
-| `caches/build-cache-1/**`              | Task output snapshots                    |
-| `wrapper/dists/**`                     | Downloaded Gradle distributions          |
-| `caches/transforms-4/<key>/**`         | Complete recognized transform workspaces |
-| `caches/<version>/transforms/<key>/**` | Complete recognized transform workspaces |
+| Pattern                                            | Role                                     |
+| -------------------------------------------------- | ---------------------------------------- |
+| `caches/modules-2/files-2.1/**`                    | Immutable external artifacts             |
+| `caches/jars-*/**`                                 | Instrumented build-logic JARs            |
+| `caches/build-cache-1/**`                          | Task output snapshots                    |
+| `wrapper/dists/**`                                 | Downloaded Gradle distributions          |
+| `caches/transforms-4/<key>/**`                     | Complete recognized transform workspaces |
+| `caches/<version>/transforms/<key>/**`             | Complete recognized transform workspaces |
+| `caches/modules-2/resources-*/**`                  | Resources fetched by URL                 |
+| `caches/<version>/dependencies-accessors/<key>/**` | Compiled version-catalog accessors       |
+| `caches/<version>/zinc-*/**`                       | Compiled Scala compiler bridges          |
 
 Compiled Kotlin DSL scripts and generated Gradle API JARs are also included by the
 `kotlin-dsl` partition; recognized Kotlin and Groovy workspaces use the complete-unit
@@ -312,21 +483,23 @@ transport above.
 
 **Always excluded:**
 
-| Pattern                     | Reason                                      |
-| --------------------------- | ------------------------------------------- |
-| `**/configuration-cache/**` | May contain secrets; volatile               |
-| `**/*.lock`                 | PID-bearing; causes hangs on restore        |
-| `caches/*/cc-keystore`      | Configuration-cache encryption key material |
-| `caches/journal-1/**`       | Local-only; propagates corruption           |
+| Pattern                | Reason                                      |
+| ---------------------- | ------------------------------------------- |
+| `**/*.lock`            | Local lock state and owner information      |
+| `caches/*/cc-keystore` | Configuration-cache encryption key material |
+| `caches/journal-1/**`  | Local access times keyed by absolute paths  |
 
 **Omitted by defaults, but configurable through custom partitions:**
 
-| Pattern                                 | Reason for default omission              |
-| --------------------------------------- | ---------------------------------------- |
-| `caches/[version]/execution-history/**` | Local execution history and timestamps   |
-| `caches/[version]/file-hashes/**`       | Local absolute-path indexes              |
-| `daemon/**`                             | Local PIDs and ephemeral logs            |
-| `native/**`                             | Platform-specific; regenerated on demand |
+| Pattern                           | Reason for default omission                    |
+| --------------------------------- | ---------------------------------------------- |
+| `caches/<version>/fileHashes/**`  | Indexes keyed by absolute paths and timestamps |
+| `caches/<version>/javaCompile/**` | Unmergeable mutable databases                  |
+| `caches/<version>/md-*/**`        | Unmergeable mutable databases                  |
+| `daemon/**`                       | Local PIDs and ephemeral logs                  |
+| `native/**`                       | Platform-specific; regenerated on demand       |
+| `nodejs/**`, `yarn/**`            | Extracted from archives already in `files-2.1` |
+| `kotlin-profile/**`               | Local usage statistics                         |
 
 Dependency metadata is cached separately as complete `dependency-metadata` snapshots under
 `caches/modules-2/metadata-*/**`. It is relocatable with compatible Gradle cache formats; locks and
@@ -334,5 +507,6 @@ Dependency metadata is cached separately as complete `dependency-metadata` snaps
 
 The optional [dependency layer](../../user/distributed-jobs/#gradle-dependency-layer) supports
 the `files-2.1` artifact directory and restored `metadata-*` directories under `modules-2`.
-Gradle selects the metadata layout it understands. Top-level JAR and resource stores stay in
-the writable `module-support` partition.
+Gradle selects the metadata layout it understands. The `jars-*` store and `modules-2/resources-*`
+stay in the writable `module-support` partition, so a worker using the layer fetches resources
+that its read-only metadata refers to again.

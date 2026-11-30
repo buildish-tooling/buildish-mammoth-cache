@@ -270,7 +270,8 @@ artifact-transform workspaces through base caches and same-run worker artifacts.
 This includes derived outputs of transforms that have not opted into Gradle's build
 cache. Workspaces contain output files and execution metadata; this feature does not
 serialize the configuration cache's configured task graph or include its encryption
-key. Existing configuration-cache and key exclusions remain enforced. _(documented)_
+key. Configuration-cache entries live in the project directory, outside the Gradle user
+home, and the key exclusion remains enforced. _(documented)_
 
 Transform outputs can contain private dependency contents or sensitive values written
 by build/plugin logic. Neither `@CacheableTransform` nor its absence establishes that

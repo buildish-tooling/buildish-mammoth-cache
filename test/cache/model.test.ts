@@ -103,6 +103,8 @@ describe('createCachePartitions', () => {
       'transforms-metadata',
       'kotlin-dsl',
       'groovy-dsl',
+      'dependencies-accessors',
+      'zinc-compiler-bridges',
       'build-cache',
       'wrapper-dists',
     ]);
@@ -116,7 +118,7 @@ describe('createCachePartitions', () => {
     ).toBe(true);
     expect(
       partitions.find((partition) => partition.id === 'module-support')?.relativeIncludeGlobs,
-    ).toEqual(['caches/jars-*/**', 'caches/resources-*/**']);
+    ).toEqual(['caches/jars-*/**', 'caches/modules-2/resources-*/**']);
     expect(partitions[0]?.relativeIncludeGlobs).toContain('caches/modules-2/files-2.1/**');
   });
 
@@ -176,6 +178,8 @@ describe('createCachePartitions', () => {
       'dependency-metadata',
       'transforms-metadata',
       'groovy-dsl',
+      'dependencies-accessors',
+      'zinc-compiler-bridges',
       'build-cache',
       'wrapper-dists',
       'custom-generated-jars',
@@ -267,7 +271,7 @@ it('preserves disjoint Gradle module coverage and single-writer metadata authori
   for (const [path, id, eligible] of [
     ['caches/modules-2/files-2.1/g/a/1/hash/a.jar', 'dependency-artifacts', 1],
     ['caches/jars-9/hash/plugin.jar', 'module-support', 0],
-    ['caches/resources-2/hash/resource', 'module-support', 0],
+    ['caches/modules-2/resources-2.1/12/hash/maven-metadata.xml', 'module-support', 0],
     ['caches/modules-2/metadata-2.107/descriptors.bin', 'dependency-metadata', 1],
   ] as const) {
     expect(model.owner(path)[0], path).toBe(id);
@@ -280,7 +284,7 @@ it('preserves disjoint Gradle module coverage and single-writer metadata authori
     });
   }
   for (const path of [
-    'caches/modules-2/resources-2/uncaptured',
+    'caches/resources-2/uncaptured',
     'caches/modules-3/files-9/g/a.jar',
     'caches/modules-2/files-3/g/a.jar',
     'caches/modules-3/metadata-9/descriptors.bin',
@@ -317,6 +321,41 @@ it('excludes Gradle fine-grained cleanup bookkeeping from the Kotlin DSL partiti
   );
 });
 
+it('owns version-catalog accessors and Zinc bridges without their bookkeeping', () => {
+  const hard = gradleAdapter.getHardCacheExcludeGlobs();
+  const model = resolveCacheModel(
+    {
+      buildToolId: 'gradle',
+      hardCacheExcludeGlobs: hard,
+      partitions: createCachePartitions([], gradleAdapter.getBuiltInPartitionPresets(), hard),
+    },
+    'layer-',
+    1,
+  );
+  const key = 'a'.repeat(40),
+    zinc = 'caches/8.14.6/zinc-1.10.4_2.13.17_21';
+  for (const [path, id] of [
+    [`caches/8.14.6/dependencies-accessors/${key}/metadata.bin`, 'dependencies-accessors'],
+    [`caches/9.9.2/dependencies-accessors/${key}/classes/L.class`, 'dependencies-accessors'],
+    [zinc + '/compiler-bridge.jar', 'zinc-compiler-bridges'],
+  ]) {
+    expect(model.owner(path)[0], path).toBe(id);
+  }
+  for (const path of [
+    'caches/8.14.6/dependencies-accessors/gc.properties',
+    'caches/9.9.2/dependencies-accessors/.internal/gc.properties',
+    `caches/9.9.2/dependencies-accessors/.internal/gc/${key}/soft.deleted`,
+  ]) {
+    expect(() => model.owner(path), path).toThrow('Unowned');
+  }
+  for (const path of [
+    `caches/9.9.2/dependencies-accessors/.internal/locks/${key}.lock`,
+    zinc + '/zinc-1.10.4_2.13.17_21.lock',
+  ]) {
+    expect(() => model.owner(path), path).toThrow('excluded');
+  }
+});
+
 it('rejects retired Gradle overrides and allows disabling both artifact replacements', () => {
   const presets = gradleAdapter.getBuiltInPartitionPresets(),
     hard = gradleAdapter.getHardCacheExcludeGlobs();
@@ -342,7 +381,7 @@ it('rejects retired Gradle overrides and allows disabling both artifact replacem
     'caches/modules-2/files-2.1/a.jar',
     'caches/modules-3/files-9/a.jar',
     'caches/jars-9/a.jar',
-    'caches/resources-2/a',
+    'caches/modules-2/resources-2.1/a',
   ]) {
     expect(() => model.owner(path), path).toThrow('Unowned');
   }

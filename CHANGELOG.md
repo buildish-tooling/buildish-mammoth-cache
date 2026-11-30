@@ -18,6 +18,18 @@ limitations under the License.
 
 ## Unreleased
 
+- Cache Gradle's `caches/modules-2/resources-*` store, such as `maven-metadata.xml` listings for
+  dynamic and snapshot versions, in the `module-support` partition. Its previous
+  `caches/resources-*/**` include matched no directory that Gradle creates, so restored dependency
+  metadata pointed to missing files and Gradle fetched them again. Only `module-support` starts
+  cold once; other partitions keep restoring.
+
+- Cache Gradle's compiled version-catalog accessors (`caches/<version>/dependencies-accessors/`)
+  in the new `dependencies-accessors` partition and compiled Scala compiler bridges
+  (`caches/<version>/zinc-*/`) in the new `zinc-compiler-bridges` partition. Both capture
+  complete directories and select one producer per directory. Existing partitions keep
+  restoring; custom partitions whose includes reach these directories start cold once.
+
 ## 0.8.3
 
 - Warn in a writable aggregator's prepare step and job summary when a single-writer partition,

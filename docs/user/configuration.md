@@ -396,7 +396,8 @@ workflows, skipped writers, fallback, and configuration compatibility.
 
 Each `cache-partitions` entry accepts `conflict-handling`: `default`,
 `choose-worker-directory`, or `choose-worker-entry`. Omission inherits the preset
-policy. The built-in Gradle `groovy-dsl`, `kotlin-dsl` and `transforms-metadata` partitions default to
+policy. The built-in Gradle `groovy-dsl`, `kotlin-dsl`, `transforms-metadata`, `dependencies-accessors`
+and `zinc-compiler-bridges` partitions default to
 `choose-worker-directory`; `build-cache` defaults to `choose-worker-entry`.
 Other built-ins and custom partitions default to strict handling. Explicit
 `default` clears an inherited selection policy.

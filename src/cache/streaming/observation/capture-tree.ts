@@ -473,7 +473,7 @@ export class CaptureTree {
       c.type === 'file' &&
       c.name === 'gc.properties' &&
       this.input.model.tuple[2] === 'gradle' &&
-      /^caches\/(?:modules-[^/]+\/(?:.*\/)?|transforms-[^/]+\/|[^/]+\/(?:kotlin-dsl|groovy-dsl|transforms)\/)gc\.properties$/u.test(
+      /^caches\/(?:modules-[^/]+\/(?:.*\/)?|transforms-[^/]+\/|[^/]+\/(?:kotlin-dsl|groovy-dsl|transforms|dependencies-accessors)\/)gc\.properties$/u.test(
         c.path,
       )
     );
