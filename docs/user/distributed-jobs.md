@@ -589,16 +589,26 @@ evict entries that only the omitted workers use.
 
 ## Sharing across Java versions, operating systems and architectures
 
-Gradle and Maven workers can share with an aggregator using another Java version, OS or architecture when their
-family inputs match. Platform information remains in producer diagnostics. Same-path different
-contents still conflict under strict policies, including inconsistent Maven directories. Equal
-ordinary worker files can coalesce across permission differences. Native base permissions depend
-on the restoring host and SDK. Windows cannot reconstruct Unix execute bits that were lost.
+Gradle and Maven workers can share with an aggregator using another Java version, OS or
+architecture when their family inputs match. Every job summary shows the producer's runner
+platform, so compare them to see whether a family mixes platforms. Same-path different contents
+still conflict under strict policies, including inconsistent Maven directories. Equal ordinary
+worker files can coalesce across permission differences. Native base permissions depend on the
+restoring host and SDK. Windows cannot reconstruct Unix execute bits that were lost, which matters
+for executables in cached task outputs.
+
+Dependency artifacts and metadata, Gradle's JAR and resource stores, compiled build scripts and
+wrapper distributions do not depend on the platform. Two cases do, and both come from build logic
+rather than from Mammoth:
+
+- Gradle build-cache entries of tasks whose outputs depend on the OS, architecture or JDK without
+  declaring it as a task input. A shared Gradle remote build cache has the same exposure.
+- Artifact transforms that produce platform-specific output, for example by unpacking the current
+  host's native libraries, without a platform parameter.
 
 Use a workflow input such as `cache-key-prefix: project-${{ runner.os }}-${{ runner.arch }}-` to
-isolate platforms, or include `${{ matrix.java }}` for explicit Java separation. All jobs in a sharing
-group must resolve the same prefix. Gradle task inputs
-must account for platform-sensitive outputs; Maven platform artifacts and environment-dependent
+isolate platforms, or include `${{ matrix.java }}` for explicit Java separation. All jobs in a
+sharing group must resolve the same prefix. Maven platform artifacts and environment-dependent
 local installs need distinct coordinates/classifiers or explicit namespace isolation.
 
 ## Gradle dependency layer

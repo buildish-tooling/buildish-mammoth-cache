@@ -308,9 +308,21 @@ async function runStreamingPostImpl(d: StreamingPostDependencies) {
     }
     const { role, context } = opened.store.codec.options;
     // Lets users match this contribution with the aggregator's merged-workers line.
+    let runner = '';
+    if (role === 'distributed-worker' && d.omittedIssueContext) {
+      try {
+        const platform = (await d.omittedIssueContext()).runner;
+        runner = platform ? `, ${escapeSummaryText(platform)}` : '';
+      } catch {
+        // The runner platform is informational and must not change the finalization outcome.
+      }
+    }
     const producer =
       role === 'distributed-worker'
-        ? ['', `- Producer: <code>${escapeSummaryText(context[4])}</code> (attempt ${context[5]})`]
+        ? [
+            '',
+            `- Producer: <code>${escapeSummaryText(context[4])}</code> (attempt ${context[5]}${runner})`,
+          ]
         : [];
     const sink = await emit(host, d, await loadReport(), [], result.outcome, [
       ...producer,

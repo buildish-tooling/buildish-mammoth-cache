@@ -373,7 +373,7 @@ async function runStreamingPrepareImpl(d: StreamingPrepareDependencies) {
     );
     host.setOutput('dependency-gc-due', result.dependencyGc!.due);
     await prepareSummary(d, result.restoreStatus, [
-      ...topologyLines(config, model, context[4], topology),
+      ...topologyLines(config, model, context[4], `${ci.runnerOs}/${ci.runnerArch}`, topology),
       ...notices.map((notice) => '- Warning: ' + escapeSummaryText(notice)),
     ]);
     if (tool === 'gradle' && !result.dependencyLayer) {
@@ -477,10 +477,16 @@ function topologyLines(
   config: NormalizedActionConfig,
   model: ReturnType<typeof cacheModel>,
   producer: string,
+  runner: string,
   topology: Topology,
 ): string[] {
   const aggregator = config.jobMode === 'distributed-aggregator' && !config.readOnly;
-  const lines = ['', `- Producer: ${code(producer)}`, `- Cache family: ${code(model.family)}`];
+  // The runner shows when one cache family mixes platforms; worker artifacts do not record it.
+  const lines = [
+    '',
+    `- Producer: ${code(producer)} (${escapeSummaryText(runner)})`,
+    `- Cache family: ${code(model.family)}`,
+  ];
   for (const p of model.partitions.filter((p) => p[3] === 'single-writer')) {
     const writer = p[4],
       fallback = topology.fallbacks.find((f) => f.partition === p[0]);

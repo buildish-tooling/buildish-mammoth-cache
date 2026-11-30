@@ -567,7 +567,13 @@ async function uploadWorker(
   await mkdir(worker.home + '/meta');
   await writeFile(worker.home + '/meta/index', 'resolved by ' + job);
   expect(
-    (await runStreamingPost({ ...worker.post, artifactBackend: async () => service.api })).outcome,
+    (
+      await runStreamingPost({
+        ...worker.post,
+        artifactBackend: async () => service.api,
+        omittedIssueContext: async () => ({ runner: 'linux/x64', jobUrl: null }),
+      })
+    ).outcome,
   ).toBe('worker-uploaded');
   return worker;
 }
@@ -577,7 +583,7 @@ it('an aggregator reports merged, ignored and other-family workers without a wri
     partitions = metadataPartitions('worker-a');
   const writer = await uploadWorker(service, 'worker-a', { 'cache-partitions': partitions });
   expect(writer.sink.publishSummary).toHaveBeenCalledWith(
-    expect.arrayContaining([`- Producer: ${code('worker-a')} (attempt 1)`]),
+    expect.arrayContaining([`- Producer: ${code('worker-a')} (attempt 1, linux/x64)`]),
   );
   await uploadWorker(service, 'worker-b', { 'cache-partitions': partitions });
   await uploadWorker(service, 'worker-c', {
@@ -606,7 +612,7 @@ it('an aggregator reports merged, ignored and other-family workers without a wri
   const summary = summaryLines(f);
   expect(summary).toEqual(
     expect.arrayContaining([
-      `- Producer: ${code('aggregator')}`,
+      `- Producer: ${code('aggregator')} (linux/x64)`,
       `- Partition ${code('meta')}: snapshot from ${code('worker-a')}`,
       `- Merged workers: ${code('worker-a')} (attempt 1)`,
       '- Not considered: worker artifacts from 1 other Mammoth cache family in this run',
@@ -643,7 +649,7 @@ it.each([
   });
   await runStreamingPrepare({ ...f.deps, reportSink: async () => f.sink });
   expect(summaryLines(f)).toEqual(
-    expect.arrayContaining([`- Producer: ${code(f.ci.jobName)}`, line]),
+    expect.arrayContaining([`- Producer: ${code(f.ci.jobName)} (linux/x64)`, line]),
   );
 });
 

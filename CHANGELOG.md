@@ -44,6 +44,11 @@ limitations under the License.
   `actions/cache`, or a self-hosted runner that kept the home. The error now links to the
   troubleshooting section of the released docs. The check itself is unchanged.
 
+- Show the runner platform, such as `linux/x64`, next to the producer name in every prepare
+  summary and in a worker's post summary, so summaries show when one cache family mixes
+  platforms. The distributed-jobs guide now names the cases in which sharing across platforms can
+  reuse wrong outputs, and no longer claims that worker artifacts record the producer platform.
+
 ## 0.8.2
 
 - Package a worker's contribution without checking each directory again after the post capture
