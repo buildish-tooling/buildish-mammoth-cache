@@ -354,6 +354,8 @@ For the requested final version `X.Y.Z`, prepare the source changes for review:
 2. Add `buildish-release-tooling/release-notes/X.Y.Z.md`. Use the preceding
    version's notes for structure and describe the changes in this release.
    Do not add a top-level heading; the release and page titles provide it.
+   Describe only the release itself; leave out instructions for candidate
+   reviewers, because the final release and the imported docs reuse the notes.
 3. Check that the version fields agree, the note describes the intended release,
    and the lockfile diff contains only the two version fields. Run
    `make release-workflow-test` and review the local diff.
