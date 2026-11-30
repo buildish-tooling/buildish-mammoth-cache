@@ -25,6 +25,14 @@ The action is available in two build-tool-specific variants that share most inpu
 - **Gradle** — `buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<sha>`
 - **Maven** — `buildish-tooling/buildish-mammoth-cache/actions/github/maven@<sha>`
 
+Most workflows set only a few of the basic inputs listed first in the matrix below. Start from a
+complete workflow instead of this reference:
+
+- one job per build: [Single-job builds](../single-job/);
+- parallel jobs that share one cache: [Distributed multi-job builds](../distributed-jobs/), whose
+  examples comment every aggregator setting;
+- shared values for several jobs: [`config-file`](#config-file).
+
 All inputs described in [Common inputs](#common-inputs) apply to both. Inputs described under
 [Gradle-only inputs](#gradle-only-inputs) or [Maven-only inputs](#maven-only-inputs) are accepted
 only by the corresponding action and ignored (or rejected) by the other.
@@ -228,11 +236,14 @@ Most workflows need only the basic inputs. Advanced inputs tune behavior or cove
 - Default: empty
 - Optional JSON array of cache partition overrides and custom partitions.
 - In `config-file`, this may also be a native YAML/JSON array instead of a serialized string.
-- Each object must contain:
+- Each object contains:
   - `id`: lowercase letters, numbers, and `-` only
-  - `includes`: array of cache-root-relative include globs
+  - `includes`: array of cache-root-relative include globs; required for custom partitions,
+    inherited from the preset when omitted on a built-in
   - `excludes`: optional array of cache-root-relative exclude globs
-- Overriding a built-in partition replaces its built-in include/exclude lists.
+  - optional `publication`, `writer`, `conflict-handling`, `read-only-layer` and
+    `purgeableGlobs`; see below and [Cache partitions](../cache-partitions/)
+- A supplied `includes` or `excludes` list replaces the built-in list.
 - Setting `includes: []` disables a built-in partition.
 - Custom partitions must have at least one include glob.
 - Hard safety excludes are always enforced even when a partition is overridden.
@@ -629,114 +640,3 @@ summary and finalize log report the exact key only after a successful publicatio
   local state and staging in a sibling `.mammoth.<id>` directory. The parent must
   be writable by the runner and the home and sibling must share a filesystem.
   Keep the sibling through post.
-
----
-
-## Distributed mode wiring example
-
-The snippets below show the minimum input wiring needed to connect two worker jobs to an
-aggregator. The `github-job-name` input gives each job a stable, human-readable name that is
-independent of matrix labeling; the aggregator's `dependent-jobs` must list exactly those names.
-
-See [Distributed Multi-Job Builds](../distributed-jobs/) for a full explanation of how the
-delta exchange works and for additional configuration options.
-
-### Gradle
-
-```yaml
-jobs:
-  worker-a:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
-        with: { distribution: temurin, java-version: '21' }
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
-        with:
-          job-mode: distributed-worker
-          github-job-name: worker-a # stable name used by the aggregator
-          cache-key-prefix: my-project-gradle-
-      - run: ./gradlew :module-a:build
-
-  worker-b:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
-        with: { distribution: temurin, java-version: '21' }
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
-        with:
-          job-mode: distributed-worker
-          github-job-name: worker-b
-          cache-key-prefix: my-project-gradle-
-      - run: ./gradlew :module-b:build
-
-  aggregator:
-    needs: [worker-a, worker-b]
-    if: ${{ always() && github.event_name != 'pull_request' && github.event_name != 'pull_request_target' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
-        with:
-          job-mode: distributed-aggregator
-          dependent-jobs: worker-a, worker-b # must match github-job-name on each worker
-          github-job-name: aggregator
-          cache-key-prefix: my-project-gradle-
-```
-
-### Maven
-
-```yaml
-jobs:
-  worker-a:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
-        with: { distribution: temurin, java-version: '21' }
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<commit-sha>
-        with:
-          job-mode: distributed-worker
-          github-job-name: worker-a
-          cache-key-prefix: my-project-maven-
-      - run: mvn -pl module-a verify
-
-  worker-b:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
-        with: { distribution: temurin, java-version: '21' }
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<commit-sha>
-        with:
-          job-mode: distributed-worker
-          github-job-name: worker-b
-          cache-key-prefix: my-project-maven-
-      - run: mvn -pl module-b verify
-
-  aggregator:
-    needs: [worker-a, worker-b]
-    if: ${{ always() && github.event_name != 'pull_request' && github.event_name != 'pull_request_target' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-      - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@<commit-sha>
-        with:
-          job-mode: distributed-aggregator
-          dependent-jobs: worker-a, worker-b
-          github-job-name: aggregator
-          cache-key-prefix: my-project-maven-
-```
