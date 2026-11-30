@@ -51,7 +51,12 @@ They do not replace your build and test jobs.
 
 Run Mammoth before Gradle's submission action so dependency resolution can use the restored cache
 and any provisioned wrapper JAR. Use `cache-provider: external` to leave Gradle User Home caching
-to Mammoth, and `cache-cleanup: never` to leave cleanup to Mammoth as well.
+to Mammoth, and `cache-cleanup: never` to leave cleanup to Mammoth as well. Without
+`cache-provider: external`, the action uses its default `enhanced` provider, which also caches
+Gradle User Home. That provider is the separately licensed `gradle-actions-caching` component
+bundled with the action. Gradle's
+[distribution and licensing guide](https://github.com/gradle/actions/blob/v6/DISTRIBUTION.md)
+states that the component is used only when enhanced caching is enabled.
 
 ```yaml
 name: Gradle dependency submission
@@ -73,7 +78,10 @@ jobs:
       - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<published-ref>
       - uses: gradle/actions/dependency-submission@v6
         with:
+          # Required: Mammoth owns Gradle User Home caching. Omitting this selects the
+          # separately licensed `enhanced` provider, which competes with Mammoth.
           cache-provider: external
+          # Required: Mammoth owns cache cleanup.
           cache-cleanup: never
           additional-arguments: --no-configuration-cache
           dependency-graph: generate-and-submit
