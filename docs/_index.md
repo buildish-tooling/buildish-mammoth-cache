@@ -71,15 +71,16 @@ graph LR
 
 ## Licensing and maintenance independence
 
-Mammoth's own code is [Apache-2.0 licensed](https://github.com/buildish-tooling/buildish-mammoth-cache/blob/main/LICENSE).
+Mammoth's own code is
+{{< buildish-component-link kind="source-file" path="LICENSE" label="Apache-2.0 licensed" >}}.
 The same license covers its cache orchestration in public and private repositories, including
 commercial builds. You can inspect and modify the implementation, maintain a fork, and redistribute
 it subject to the license conditions, including applicable license, notice and change-marking
 requirements. Using the caching implementation requires no separate Mammoth caching subscription.
 
 Bundled dependencies retain their own licenses and attribution requirements; consult the
-[distribution license inventory](https://github.com/buildish-tooling/buildish-mammoth-cache/blob/main/legal/github/LICENSE)
-and [notices](https://github.com/buildish-tooling/buildish-mammoth-cache/blob/main/legal/github/NOTICE)
+{{< buildish-component-link kind="source-file" path="legal/github/LICENSE" label="distribution license inventory" >}}
+and {{< buildish-component-link kind="source-file" path="legal/github/NOTICE" label="notices" >}}
 for the version you use. GitHub cache/artifact services keep their own terms, limits and charges.
 Downloaded JDKs, Gradle/Maven distributions and separately used build services also retain their
 applicable terms.
