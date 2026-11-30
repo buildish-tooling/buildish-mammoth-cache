@@ -125,6 +125,8 @@ jobs:
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
           # The same workers as in needs, by Mammoth producer name.
           dependent-jobs: worker-a, worker-b
+          # Recommended: explains missing workers in the job summary.
+          github-needs: ${{ toJSON(needs) }}
 ```
 
 Choosing an existing worker as the writer avoids an extra job. Because both workers are listed in
@@ -182,6 +184,8 @@ jobs:
         with:
           job-mode: distributed-aggregator
           dependent-jobs: worker-a, worker-b
+          # Recommended: explains missing workers in the job summary.
+          github-needs: ${{ toJSON(needs) }}
 ```
 
 ## Aggregator checklist
@@ -194,7 +198,9 @@ comment each of them.
 - `if: ${{ always() && ... }}` lets the aggregator merge valid contributions after worker
   failures. The event conditions skip pull requests, where an aggregator is a read-only no-op.
 - `dependent-jobs` lists the same workers by their Mammoth producer names: the job ID, or each
-  matrix cell's `github-job-name`. Leave out a metadata writer that may be skipped.
+  matrix cell's name. Leave out a metadata writer that may be skipped.
+- `github-needs: ${{ toJSON(needs) }}` is recommended. It lets the summary say whether a missing
+  worker was skipped, failed or uploaded nothing, and flags listed jobs outside `needs`.
 - Every job passes identical `cache-partitions` and cache-family inputs such as
   `cache-key-prefix`.
 
@@ -203,17 +209,24 @@ When contributions still go missing, compare the
 
 ## Matrix jobs
 
-Every cell of a matrix job runs with the same workflow job ID, and Mammoth's producer name defaults
-to that ID. Without an explicit name, the cells of a matrix job collide:
+Every cell of a matrix job runs with the same workflow job ID. Mammoth therefore names each cell
+`<job ID>-<matrix values>`, with the values in alphabetical order of their matrix keys, lowercased,
+and with other characters than letters, digits and `.` replaced by `-`. A matrix job `build` with
+`java-version: ['21', '25']` produces `build-21` and `build-25`. Structured values and names
+longer than 100 characters use a 12-character hash instead of the values. A job with a single
+cell keeps its job ID.
+
+List every cell name in the aggregator's `dependent-jobs`, and use one of them as the metadata
+`writer`. Keep the matrix job ID in the aggregator's `needs`. An explicit `github-job-name` takes
+precedence; give each cell its own value if you set it. Cells that end up with the same name
+collide:
 
 - If two cells upload an identical artifact name, the second upload is rejected. That worker warns
   that its upload is unconfirmed, and its contribution is lost without failing the job.
 - If the names differ, the aggregator finds several artifacts for one producer in the same attempt
   and fails with `Ambiguous raw worker artifacts`.
 
-Give each cell its own `github-job-name`, built from the matrix values, and list every resulting
-name in the aggregator's `dependent-jobs`. Keep the matrix job ID in the aggregator's `needs`. The
-following workflow is also available in the repository as
+The following workflow is also available in the repository as
 {{< buildish-component-link kind="source-file" path="examples/gradle-distributed-matrix.yml" label="examples/gradle-distributed-matrix.yml" >}}.
 
 <!-- Verbatim copy of examples/gradle-distributed-matrix.yml from its first key on. Update both together;
@@ -228,7 +241,7 @@ permissions:
 
 env:
   # Pass identical cache-partitions to every job; the writer names one matrix cell.
-  MAMMOTH_CACHE_PARTITIONS: '[{"id":"dependency-metadata","writer":"build-java-21"}]'
+  MAMMOTH_CACHE_PARTITIONS: '[{"id":"dependency-metadata","writer":"build-21"}]'
 
 jobs:
   build:
@@ -244,9 +257,8 @@ jobs:
           java-version: ${{ matrix.java-version }}
       - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<commit-sha>
         with:
+          # Each cell is named <job ID>-<matrix values>, here build-21 and build-25.
           job-mode: distributed-worker
-          # A distinct producer name per matrix cell.
-          github-job-name: build-java-${{ matrix.java-version }}
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
       - run: ./gradlew build
 
@@ -262,8 +274,10 @@ jobs:
         with:
           job-mode: distributed-aggregator
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
-          # Every cell's github-job-name, not the matrix job ID.
-          dependent-jobs: build-java-21, build-java-25
+          # Every cell's name, not the matrix job ID.
+          dependent-jobs: build-21, build-25
+          # Recommended: explains missing workers in the job summary.
+          github-needs: ${{ toJSON(needs) }}
 ```
 
 Mammoth does not expand a matrix into its cells. When you add or remove a matrix value, update
@@ -303,6 +317,7 @@ cache-partitions:
     job-mode: distributed-aggregator
     dependent-jobs: worker-a, worker-b
     config-file: .github/buildish-mammoth-gradle.yml
+    github-needs: ${{ toJSON(needs) }}
 ```
 
 ## Gradle metadata writer
@@ -310,9 +325,9 @@ cache-partitions:
 Gradle's `dependency-metadata` partition is enabled by default and uses `single-writer`
 publication. Choose one existing worker as its metadata writer and pass the **same** partition
 configuration to every worker and the aggregator. The writer is identified by Mammoth's producer
-job identity, which defaults to the workflow job ID. If you set `github-job-name` for a matrix or
-reusable workflow, use that exact identity for `writer` and `dependent-jobs` too. Matrix producers
-must have distinct identities; a writer designates one producer, not the entire matrix.
+job identity: the workflow job ID, a matrix cell's derived name (see [Matrix jobs](#matrix-jobs)),
+or an explicit `github-job-name`. Use that exact identity for `writer` and `dependent-jobs`. A
+writer designates one producer, not the entire matrix.
 
 Only that job's complete configured metadata set replaces the previous snapshot. Other workers'
 artifact downloads still aggregate normally; their local dependency-metadata updates do not.
@@ -398,6 +413,8 @@ jobs:
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
           # Required workers only; omitting the writer lets it be skipped.
           dependent-jobs: build
+          # Recommended: explains missing workers in the job summary.
+          github-needs: ${{ toJSON(needs) }}
 ```
 
 On a manual run with `run_metadata: false`, the aggregator still runs and imports the required
@@ -445,7 +462,8 @@ rules. See [restore admission failures](../troubleshooting/#restore-admission-fa
 
 **Job names must be unique within the workflow run.** Delta artifacts are identified by job name.
 Two worker jobs with the same name would produce the same artifact name and the aggregator would
-only see one of them. Matrix cells share their job ID; see [Matrix jobs](#matrix-jobs).
+only see one of them. Matrix cells get distinct names from their matrix values; see
+[Matrix jobs](#matrix-jobs).
 
 **Compare the job summaries when contributions go missing.** Every job's prepare summary shows its
 producer name, its cache family and who publishes each single-writer partition. A worker's post
@@ -523,9 +541,10 @@ Mammoth warns and excludes the mismatched evidence from sweep coverage. A snapsh
 outside the list can still supply usable activity. A subset passed to `dependent-jobs` is the subset
 the aggregator checks. An empty list cannot establish full coverage.
 
-Coverage uses Mammoth job names, which default to workflow job IDs. If you set `github-job-name`,
-use those exact names in `dependent-jobs`. Mammoth does not expand a matrix job name into its cells
-or infer which cells ran. Matrix contributions count by their distinct configured producer names.
+Coverage uses Mammoth job names: workflow job IDs, derived matrix cell names, or explicit
+`github-job-name` values. Use those exact names in `dependent-jobs`. Mammoth does not expand a
+matrix job ID into its cells or infer which cells ran. Matrix contributions count by their
+distinct producer names.
 
 With the defaults, GC is due three days after the last completed sweep. An aggregator can sweep
 with incomplete coverage after one more day, provided it can still prepare and publish under the

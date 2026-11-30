@@ -49,6 +49,21 @@ limitations under the License.
   platforms. The distributed-jobs guide now names the cases in which sharing across platforms can
   reuse wrong outputs, and no longer claims that worker artifacts record the producer platform.
 
+- Name each cell of a matrix job `<job ID>-<matrix values>` by default, for example `build-21`
+  and `build-25`, so matrix workers no longer need `github-job-name`. The new `github-matrix` and
+  `github-job-total` inputs default to the cell's matrix and the job's cell count and should be
+  left unset. An explicit `github-job-name` still takes precedence, and a job with one cell keeps
+  its job ID. **Behavior change:** a matrix job with several cells that has no `github-job-name`
+  now uses the derived names. Such a workflow previously worked only when a single cell ran
+  Mammoth; update its `dependent-jobs` and `writer` to the cell's derived name, shown in the job
+  summary.
+
+- Add the recommended `github-needs` aggregator input. Passing `${{ toJSON(needs) }}` lets the
+  aggregator report a missing worker as skipped, failed, cancelled or succeeded without an
+  artifact, warn when a job succeeded without uploading, and flag `dependent-jobs` entries that
+  match no job in `needs`. Selection and sweep coverage still follow `dependent-jobs`. All
+  distributed examples now set it.
+
 ## 0.8.2
 
 - Package a worker's contribution without checking each directory again after the post capture

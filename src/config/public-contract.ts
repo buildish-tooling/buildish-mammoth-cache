@@ -95,6 +95,11 @@ export type PublicActionInputContract = PublicActionInputContractBase &
     | {
         readonly property: null;
         readonly configFile: 'direct-only';
+        /**
+         * Expression default published in action metadata. Only direct-only inputs may have one,
+         * because config files cannot supply them, so the default masks no file value.
+         */
+        readonly metadataDefault?: string;
       }
   );
 
@@ -176,7 +181,17 @@ export const PUBLIC_ACTION_INPUTS = [
     tools: BOTH,
     tier: 'basic',
     configFile: 'direct-only',
-    description: 'Optional stable job-name override used for distributed artifact coordination.',
+    description:
+      'Optional stable job-name override used for distributed artifact coordination. Matrix cells get a distinct name from their matrix values by default.',
+  },
+  {
+    name: 'github-needs',
+    property: null,
+    tools: BOTH,
+    tier: 'basic',
+    configFile: 'direct-only',
+    description:
+      'Recommended for distributed aggregators: pass toJSON(needs) so missing workers are reported as skipped, failed or uploading nothing, and listed jobs outside needs are flagged.',
   },
   {
     name: 'cache-key-prefix',
@@ -392,6 +407,26 @@ export const PUBLIC_ACTION_INPUTS = [
     description: 'Optional repository default-branch override for reusable workflows.',
   },
   {
+    name: 'github-matrix',
+    property: null,
+    tools: BOTH,
+    tier: 'advanced',
+    configFile: 'direct-only',
+    metadataDefault: '${{ toJSON(matrix) }}',
+    description:
+      'Matrix values of this cell, used with github-job-total to derive a distinct job name per matrix cell. Leave the default.',
+  },
+  {
+    name: 'github-job-total',
+    property: null,
+    tools: BOTH,
+    tier: 'advanced',
+    configFile: 'direct-only',
+    metadataDefault: '${{ strategy.job-total }}',
+    description:
+      'Number of cells of this matrix job. A job with one cell keeps its job ID as name. Leave the default.',
+  },
+  {
     name: 'process-all-wrapper-files',
     property: 'processAllWrapperFiles',
     tools: GRADLE,
@@ -578,7 +613,10 @@ export function renderPublicActionContractReference(): string {
       .filter((input) => input.tier === tier)
       .map((input) => {
         const variants = input.tools.map(capitalize).join(', ');
-        const defaultValue = input.runtimeDefault ?? 'event-dependent or unset';
+        const defaultValue =
+          input.runtimeDefault ??
+          ('metadataDefault' in input ? input.metadataDefault : undefined) ??
+          'event-dependent or unset';
         const configFile = input.configFile === 'allowed' ? 'yes' : 'no';
         return `| \`${input.name}\` | ${variants} | \`${defaultValue}\` | ${configFile} | ${input.description} |`;
       });

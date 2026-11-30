@@ -30,6 +30,9 @@ export interface GitHubPlatformActionInputs {
   readonly githubJobNameInput: string;
   readonly githubRefNameInput: string;
   readonly githubDefaultBranchInput: string;
+  readonly githubMatrixInput: string;
+  readonly githubJobTotalInput: string;
+  readonly githubNeedsInput: string;
 }
 
 /** Reads GitHub provider inputs through names validated by the canonical action contract. */
@@ -49,5 +52,8 @@ export function readGitHubPlatformActionInputs(
     githubJobNameInput: read('github-job-name'),
     githubRefNameInput: read('github-ref-name'),
     githubDefaultBranchInput: read('github-default-branch'),
+    githubMatrixInput: read('github-matrix'),
+    githubJobTotalInput: read('github-job-total'),
+    githubNeedsInput: read('github-needs'),
   };
 }

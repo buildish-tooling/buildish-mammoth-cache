@@ -49,16 +49,17 @@ Most workflows need only the basic inputs. Advanced inputs tune behavior or cove
 
 #### Basic inputs
 
-| Input              | Action        | Default                    | Config file | Meaning                                                                                                                                                                      |
-| ------------------ | ------------- | -------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `config-file`      | Gradle, Maven | `event-dependent or unset` | no          | Optional workspace-relative JSON or YAML configuration file. Direct action inputs override file values; secrets and GitHub context inputs are direct-only.                   |
-| `cache-enabled`    | Gradle, Maven | `true`                     | yes         | Enables cache orchestration. Accepted values: true or false.                                                                                                                 |
-| `read-only`        | Gradle, Maven | `event-dependent or unset` | yes         | Disables cache and delta writes. Pull-request events default to true; repository config may make the policy stricter, but only a direct workflow input may lower that floor. |
-| `job-mode`         | Gradle, Maven | `standalone`               | yes         | Cache coordination mode: standalone, distributed-worker, distributed-aggregator, or prepare-only.                                                                            |
-| `dependent-jobs`   | Gradle, Maven | `event-dependent or unset` | yes         | Comma- or newline-separated worker job names consumed by a distributed aggregator.                                                                                           |
-| `github-job-name`  | Gradle, Maven | `event-dependent or unset` | no          | Optional stable job-name override used for distributed artifact coordination.                                                                                                |
-| `cache-key-prefix` | Gradle, Maven | `buildish-mammoth-cache-`  | yes         | Namespace prefix for action-owned cache families; build, partition, ref-lineage, and generation identity are appended automatically.                                         |
-| `cache-partitions` | Gradle, Maven | `event-dependent or unset` | yes         | JSON array of cache partition overrides and custom partitions. Hard safety exclusions remain non-overridable.                                                                |
+| Input              | Action        | Default                    | Config file | Meaning                                                                                                                                                                         |
+| ------------------ | ------------- | -------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config-file`      | Gradle, Maven | `event-dependent or unset` | no          | Optional workspace-relative JSON or YAML configuration file. Direct action inputs override file values; secrets and GitHub context inputs are direct-only.                      |
+| `cache-enabled`    | Gradle, Maven | `true`                     | yes         | Enables cache orchestration. Accepted values: true or false.                                                                                                                    |
+| `read-only`        | Gradle, Maven | `event-dependent or unset` | yes         | Disables cache and delta writes. Pull-request events default to true; repository config may make the policy stricter, but only a direct workflow input may lower that floor.    |
+| `job-mode`         | Gradle, Maven | `standalone`               | yes         | Cache coordination mode: standalone, distributed-worker, distributed-aggregator, or prepare-only.                                                                               |
+| `dependent-jobs`   | Gradle, Maven | `event-dependent or unset` | yes         | Comma- or newline-separated worker job names consumed by a distributed aggregator.                                                                                              |
+| `github-job-name`  | Gradle, Maven | `event-dependent or unset` | no          | Optional stable job-name override used for distributed artifact coordination. Matrix cells get a distinct name from their matrix values by default.                             |
+| `github-needs`     | Gradle, Maven | `event-dependent or unset` | no          | Recommended for distributed aggregators: pass toJSON(needs) so missing workers are reported as skipped, failed or uploading nothing, and listed jobs outside needs are flagged. |
+| `cache-key-prefix` | Gradle, Maven | `buildish-mammoth-cache-`  | yes         | Namespace prefix for action-owned cache families; build, partition, ref-lineage, and generation identity are appended automatically.                                            |
+| `cache-partitions` | Gradle, Maven | `event-dependent or unset` | yes         | JSON array of cache partition overrides and custom partitions. Hard safety exclusions remain non-overridable.                                                                   |
 
 #### Advanced inputs
 
@@ -83,6 +84,8 @@ Most workflows need only the basic inputs. Advanced inputs tune behavior or cove
 | `github-event-name`                     | Gradle, Maven | `event-dependent or unset`                    | no          | Optional triggering-event override for reusable workflows. Pass the trusted caller event.                                                                                                                                      |
 | `github-ref-name`                       | Gradle, Maven | `event-dependent or unset`                    | no          | Optional resolved-ref override for reusable workflows.                                                                                                                                                                         |
 | `github-default-branch`                 | Gradle, Maven | `event-dependent or unset`                    | no          | Optional repository default-branch override for reusable workflows.                                                                                                                                                            |
+| `github-matrix`                         | Gradle, Maven | `${{ toJSON(matrix) }}`                       | no          | Matrix values of this cell, used with github-job-total to derive a distinct job name per matrix cell. Leave the default.                                                                                                       |
+| `github-job-total`                      | Gradle, Maven | `${{ strategy.job-total }}`                   | no          | Number of cells of this matrix job. A job with one cell keeps its job ID as name. Leave the default.                                                                                                                           |
 | `process-all-wrapper-files`             | Gradle        | `false`                                       | yes         | Processes every matching Gradle wrapper properties file. Cannot be combined with wrapper-properties-files.                                                                                                                     |
 | `wrapper-properties-glob`               | Gradle        | `**/gradle/wrapper/gradle-wrapper.properties` | yes         | Repository-relative Gradle wrapper properties discovery glob.                                                                                                                                                                  |
 | `wrapper-properties-files`              | Gradle        | `event-dependent or unset`                    | yes         | Comma- or newline-separated explicit Gradle wrapper properties files relative to base-directory.                                                                                                                               |
@@ -198,8 +201,8 @@ Most workflows need only the basic inputs. Advanced inputs tune behavior or cove
 - Defaults to empty. Mammoth uses the list both to select ordinary worker envelopes and to check
   coverage for a complete periodic sweep. List every worker, including conditional ones; see
   [`allow-missing-dependent-jobs`](#allow-missing-dependent-jobs) for jobs that did not upload.
-- Use the workflow job IDs or the exact names supplied by `github-job-name`. An empty list cannot
-  establish full coverage. See [periodic GC in distributed jobs](../distributed-jobs/#periodic-gc).
+- Use the workflow job IDs, the derived names of matrix cells, or the exact names supplied by
+  `github-job-name`. An empty list cannot establish full coverage. See [periodic GC in distributed jobs](../distributed-jobs/#periodic-gc).
 
 ### `worker-artifact-retention-days`
 
@@ -379,9 +382,8 @@ cache-partitions:
 Omit `includes` and `excludes` to inherit the built-in patterns. Explicit lists replace the
 corresponding defaults; an empty include list disables a built-in. Custom partitions must supply
 nonempty includes and can opt into `publication: single-writer` with their own `writer`.
-A writer is a trimmed producer identity, including an explicit `github-job-name` when supplied.
-Matrix jobs must have distinct producer identities; see
-[Matrix jobs](../distributed-jobs/#matrix-jobs).
+A writer is a trimmed producer identity: the job ID, a matrix cell's derived name, or an explicit
+`github-job-name`; see [Matrix jobs](../distributed-jobs/#matrix-jobs).
 
 `writer` identifies an optional snapshot contribution. It does not make an entry in
 `dependent-jobs` optional. If a job is also listed there for ordinary artifacts, its envelope remains
@@ -445,15 +447,37 @@ to reject such conflicts instead. The exact unit rules, ordering and failure cas
 
 ### `github-job-name`
 
-- Default: unset (the action reads `GITHUB_JOB` from the runner environment)
-- **Reusable workflows and matrix jobs.** Assigns a stable, predictable job name for cache
-  coordination and artifact naming, independent of the GitHub Actions job key or matrix label.
-- Required for distributed matrix workers: every cell shares one `GITHUB_JOB`, so derive the name
-  from the matrix values. See [Matrix jobs](../distributed-jobs/#matrix-jobs).
+- Default: unset. The action uses `GITHUB_JOB`, and for a matrix job with more than one cell
+  `<GITHUB_JOB>-<matrix values>`; see [Matrix jobs](../distributed-jobs/#matrix-jobs).
+- **Reusable workflows.** Assigns a stable, predictable job name for cache coordination and
+  artifact naming, independent of the GitHub Actions job key or matrix label. In a matrix job,
+  give each cell its own value.
 - Example:
   ```yaml
   github-job-name: aggregator
   ```
+
+### `github-needs`
+
+- Default: unset. Recommended on distributed aggregators.
+- Pass `${{ toJSON(needs) }}`. GitHub does not allow `needs` in action defaults, so the workflow
+  must pass it.
+- Diagnostics only: selection and sweep coverage still follow `dependent-jobs`.
+- A listed job without a worker artifact is reported as skipped, failed, cancelled or "succeeded
+  without an artifact". A job that succeeded without an artifact usually lacks the Mammoth step
+  or uses another producer name, which produces a warning.
+- Listed jobs that match no job in `needs` are shown in the summary, and warned about when they
+  are missing. A name matches its job ID, or a job ID followed by `-`, as for matrix cells.
+- Example:
+  ```yaml
+  github-needs: ${{ toJSON(needs) }}
+  ```
+
+### `github-matrix` and `github-job-total`
+
+- Defaults: `${{ toJSON(matrix) }}` and `${{ strategy.job-total }}`. Leave them unset.
+- Give each cell of a matrix job with more than one cell a distinct producer name. An explicit
+  `github-job-name` takes precedence. See [Matrix jobs](../distributed-jobs/#matrix-jobs).
 
 ### `github-ref-name`
 

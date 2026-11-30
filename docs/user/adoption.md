@@ -76,8 +76,9 @@ gates or `read-only` inputs where needed. Give Mammoth sole cache ownership of e
 including disabling overlapping caching in setup actions while retaining their tool setup. Run
 Mammoth before any Gradle or Maven invocation in the job.
 
-In distributed mode, assign stable, unique producer names to matrix jobs. Align `github-job-name`,
-`dependent-jobs`, the metadata writer identity and the aggregator's `needs`, as in the
+In distributed mode, matrix cells get distinct producer names from their matrix values. Align
+`dependent-jobs`, the metadata writer identity and the aggregator's `needs` with those names, as
+in the
 [matrix example](../distributed-jobs/#matrix-jobs). Listed producers
 that do not upload an envelope are reported and prevent full sweep coverage, or fail aggregation
 with `allow-missing-dependent-jobs: false`. A skipped worker or a missing post upload, including after

@@ -34,7 +34,10 @@ inputs:
     description: Comma- or newline-separated worker job names consumed by a distributed aggregator.
     required: false
   github-job-name:
-    description: Optional stable job-name override used for distributed artifact coordination.
+    description: Optional stable job-name override used for distributed artifact coordination. Matrix cells get a distinct name from their matrix values by default.
+    required: false
+  github-needs:
+    description: 'Recommended for distributed aggregators: pass toJSON(needs) so missing workers are reported as skipped, failed or uploading nothing, and listed jobs outside needs are flagged.'
     required: false
   cache-key-prefix:
     description: Namespace prefix for action-owned cache families; build, partition, ref-lineage, and generation identity are appended automatically. Defaults to `buildish-mammoth-cache-`.
@@ -99,6 +102,14 @@ inputs:
   github-default-branch:
     description: 'Advanced: Optional repository default-branch override for reusable workflows.'
     required: false
+  github-matrix:
+    description: 'Advanced: Matrix values of this cell, used with github-job-total to derive a distinct job name per matrix cell. Leave the default.'
+    required: false
+    default: '${{ toJSON(matrix) }}'
+  github-job-total:
+    description: 'Advanced: Number of cells of this matrix job. A job with one cell keeps its job ID as name. Leave the default.'
+    required: false
+    default: '${{ strategy.job-total }}'
   process-all-wrapper-files:
     description: 'Advanced: Processes every matching Gradle wrapper properties file. Cannot be combined with wrapper-properties-files. Defaults to `false`.'
     required: false

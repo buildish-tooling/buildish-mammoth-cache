@@ -55,7 +55,13 @@ describe('canonical public action contract', () => {
       const expectedInputs = Object.fromEntries(
         getPublicActionInputs(buildTool).map((input) => [
           input.name,
-          { description: getActionMetadataDescription(input), required: false },
+          {
+            description: getActionMetadataDescription(input),
+            required: false,
+            ...('metadataDefault' in input && input.metadataDefault !== undefined
+              ? { default: input.metadataDefault }
+              : {}),
+          },
         ]),
       );
       const expectedOutputs = Object.fromEntries(
@@ -66,7 +72,7 @@ describe('canonical public action contract', () => {
       );
 
       // Metadata defaults reach the action as direct inputs and would mask config-file values,
-      // so defaults are published only in descriptions.
+      // so defaults are published only in descriptions, except for direct-only inputs.
       expect(descriptor.inputs).toEqual(expectedInputs);
       expect(descriptor.outputs).toEqual(expectedOutputs);
       // toEqual ignores key order; metadata lists basic inputs first, in contract order.

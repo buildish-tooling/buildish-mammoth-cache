@@ -67,3 +67,5 @@ jobs:
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
           # The same workers as in needs, by Mammoth producer name.
           dependent-jobs: worker-a, worker-b
+          # Recommended: explains missing workers in the job summary.
+          github-needs: ${{ toJSON(needs) }}

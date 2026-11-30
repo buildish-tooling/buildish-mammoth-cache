@@ -268,7 +268,12 @@ async function runStreamingPrepareImpl(d: StreamingPrepareDependencies) {
     }
     const model = cacheModel(adapter, config),
       notices: string[] = [],
-      topology: Topology = { discovery: null, missing: [], fallbacks: [] };
+      topology: Topology = {
+        discovery: null,
+        missing: [],
+        fallbacks: [],
+        results: ci.upstreamJobResults ?? null,
+      };
     const result = await prepareStreaming({
       ...options,
       maxDirectoryEntries: config.cacheMaxDirectoryEntries,
@@ -323,9 +328,17 @@ async function runStreamingPrepareImpl(d: StreamingPrepareDependencies) {
       },
       onMissingDependentJobs: (jobs) => {
         topology.missing = jobs;
+        const described = jobs.map((job) => {
+          const reason = missingReason(topology.results, job);
+          return reason ? `${job} (${reason})` : job;
+        });
         host.warning(
-          `Dependent jobs without a worker artifact: ${jobs.join(', ')}. The available workers are merged, but this run cannot reach full sweep coverage.`,
+          `Dependent jobs without a worker artifact: ${described.join(', ')}. The available workers are merged, but this run cannot reach full sweep coverage.`,
         );
+        for (const notice of missingJobNotices(topology.results, jobs)) {
+          host.warning(notice);
+          notices.push(notice);
+        }
       },
       onWorkerGenerationMismatch: (job) =>
         host.warning(
@@ -456,6 +469,75 @@ interface Topology {
   discovery: WorkerDiscoveryReport | null;
   missing: readonly string[];
   fallbacks: readonly SnapshotFallback[];
+  /** Results of the jobs in `needs`, when the workflow passes `github-needs`. */
+  results: Readonly<Record<string, string>> | null;
+}
+
+/**
+ * The `needs` entry a producer name belongs to: the job ID itself, or the longest job ID that
+ * starts the name followed by `-`, as for derived matrix cell names.
+ */
+function upstreamResult(
+  results: Readonly<Record<string, string>> | null,
+  name: string,
+): string | undefined {
+  if (!results) {
+    return undefined;
+  }
+  if (Object.hasOwn(results, name)) {
+    return results[name];
+  }
+  const job = Object.keys(results)
+    .filter((id) => name.startsWith(id + '-'))
+    .sort((a, b) => b.length - a.length)[0];
+  return job === undefined ? undefined : results[job];
+}
+
+function missingReason(
+  results: Readonly<Record<string, string>> | null,
+  name: string,
+): string | undefined {
+  if (!results) {
+    return undefined;
+  }
+  const result = upstreamResult(results, name);
+  switch (result) {
+    case undefined:
+      return 'not in needs';
+    case 'success':
+      return 'succeeded without an artifact';
+    case 'failure':
+      return 'failed';
+    default:
+      return result;
+  }
+}
+
+/** Missing jobs whose cause is a setup mistake rather than a skipped or failed job. */
+function missingJobNotices(
+  results: Readonly<Record<string, string>> | null,
+  jobs: readonly string[],
+): string[] {
+  if (!results) {
+    return [];
+  }
+  const notices: string[] = [];
+  const silent = jobs.filter((job) => upstreamResult(results, job) === 'success');
+  if (silent.length) {
+    notices.push(
+      `Dependent job${silent.length > 1 ? 's' : ''} ${silent.join(', ')} succeeded but uploaded no ` +
+        'worker artifact. Check that the job runs Mammoth with job-mode: distributed-worker and ' +
+        'that its producer name matches dependent-jobs.',
+    );
+  }
+  const outside = jobs.filter((job) => upstreamResult(results, job) === undefined);
+  if (outside.length) {
+    notices.push(
+      `Dependent jobs not in needs: ${outside.join(', ')}. The aggregator may start before ` +
+        'they upload. Add each job to needs, or start its producer name with its job ID.',
+    );
+  }
+  return notices;
 }
 
 function unmatchedProducersNotice(report: WorkerDiscoveryReport): string | undefined {
@@ -466,7 +548,7 @@ function unmatchedProducersNotice(report: WorkerDiscoveryReport): string | undef
   return (
     `${producers} worker producer${producers > 1 ? 's' : ''} in this cache family uploaded ` +
     'artifacts that match no requested job, so they were not merged. Check that dependent-jobs ' +
-    "lists every worker, using each matrix cell's github-job-name."
+    "lists every worker, using each matrix cell's producer name."
   );
 }
 
@@ -524,7 +606,28 @@ function topologyLines(
               : 'none'),
     );
     if (topology.missing.length) {
-      lines.push('- Listed but missing: ' + topology.missing.map(code).join(', '));
+      lines.push(
+        '- Listed but missing: ' +
+          topology.missing
+            .map((job) => {
+              const reason = missingReason(topology.results, job);
+              return reason ? `${code(job)} (${reason})` : code(job);
+            })
+            .join(', '),
+      );
+    }
+    if (topology.results === null) {
+      lines.push(
+        `- Job results: not passed; set ${code('github-needs: ${{ toJSON(needs) }}')} ` +
+          'to explain missing workers',
+      );
+    } else {
+      const outside = config.dependentJobs.filter(
+        (job) => upstreamResult(topology.results, job) === undefined,
+      );
+      if (outside.length) {
+        lines.push('- Listed but not in needs: ' + outside.map(code).join(', '));
+      }
     }
     const others = discovery?.unmatched?.otherFamilies ?? 0;
     if (others) {

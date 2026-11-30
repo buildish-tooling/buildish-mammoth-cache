@@ -82,6 +82,11 @@ export interface CiJobContext {
   readonly workspace: string;
   /** Absolute action checkout path, or `null` when the provider does not expose one. */
   readonly actionPath: string | null;
+  /**
+   * Results of the jobs this job waits for, by job ID, such as `success` or `skipped`, when the
+   * workflow passes them. Diagnostics only.
+   */
+  readonly upstreamJobResults?: Readonly<Record<string, string>> | null;
 }
 
 /**

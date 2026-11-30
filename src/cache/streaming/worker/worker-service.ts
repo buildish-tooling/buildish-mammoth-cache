@@ -178,8 +178,9 @@ export async function discoverWorkerArtifacts(
         'Ambiguous raw worker artifacts for ' +
           s.request.job +
           ': several workers uploaded under this producer name in the same attempt. ' +
-          'Matrix cells share their job ID; give each cell its own `github-job-name` and ' +
-          'list those names in `dependent-jobs`. See ' +
+          'Matrix cells get distinct names from their matrix values unless they share an ' +
+          'explicit `github-job-name`; give each cell its own name and list those names in ' +
+          '`dependent-jobs`. See ' +
           MATRIX_JOBS_DOCS_URL,
       );
     }
@@ -297,8 +298,8 @@ export class WorkerUploadUnconfirmed extends Error {
 function duplicateProducerHint(error: unknown): string | undefined {
   return error instanceof Error && /\(409\)/.test(error.message)
     ? 'The workflow run already has a worker artifact with this name, usually because matrix ' +
-        'cells share their job ID. Give each cell its own `github-job-name` and list those names ' +
-        'in `dependent-jobs`. See ' +
+        'cells share an explicit `github-job-name`. Give each cell its own name and list those ' +
+        'names in `dependent-jobs`. See ' +
         MATRIX_JOBS_DOCS_URL
     : undefined;
 }

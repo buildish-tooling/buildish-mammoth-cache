@@ -25,6 +25,7 @@ import {
 import { GradleBuildToolAdapter } from '../../src/build-tool/gradle/adapter';
 import { createCachePartitions } from '../../src/cache/model';
 import { fixtureCi } from '../support/ci-fixture';
+import { deriveMatrixJobName } from '../../src/ci/github/matrix-name';
 
 interface Workflow {
   env: { MAMMOTH_CACHE_PARTITIONS: string };
@@ -96,8 +97,14 @@ describe('distributed Gradle matrix example', () => {
     const writer = parseCachePartitionsInput(workflow.env.MAMMOTH_CACHE_PARTITIONS)[0]!.writer!;
     const build = workflow.jobs.build!;
     const worker = build.steps.find((step) => step.uses?.includes('/actions/github/gradle@'))!;
-    const names = build.strategy!.matrix['java-version'].map((version) =>
-      worker.with!['github-job-name']!.replace('${{ matrix.java-version }}', version),
+    const versions = build.strategy!.matrix['java-version'];
+    expect(worker.with?.['github-job-name']).toBeUndefined();
+    const names = versions.map((version) =>
+      deriveMatrixJobName(
+        'build',
+        JSON.stringify({ 'java-version': version }),
+        String(versions.length),
+      ),
     );
     expect(new Set(names).size).toBe(names.length);
     expect(names).toContain(writer);
@@ -105,18 +112,13 @@ describe('distributed Gradle matrix example', () => {
     const action = aggregator.steps.find((step) => step.uses?.includes('/actions/github/gradle@'))!;
     expect(aggregator.needs).toEqual(['build']);
     expect(aggregator.if).toContain('always()');
-    for (const [jobName, job] of [
-      ...names.map((name) => [name, worker] as const),
-      ['aggregator', action] as const,
-    ]) {
+    for (const job of [worker, action]) {
       expect(job.with?.['cache-partitions']).toBe('${{ env.MAMMOTH_CACHE_PARTITIONS }}');
       const source = {
         getInput: (key: string) =>
           key === 'cache-partitions'
             ? workflow.env.MAMMOTH_CACHE_PARTITIONS
-            : key === 'github-job-name' && job === worker
-              ? jobName
-              : (job.with?.[key] ?? ''),
+            : (job.with?.[key] ?? ''),
       };
       const config = normalizeGradleActionConfig(readGradleActionInputs(source), {
         phase: 'prepare',

@@ -167,25 +167,21 @@ being useful, or old cache entries are evicted before later jobs can reuse them.
    will report every missing or invalid configured worker rather than silently producing a broken
    cache. A successful writable worker uploads an explicit envelope even when it made no changes.
 
-4. **Give each matrix cell its own producer name.** All cells of a matrix job report the same job
-   key, for example `build`, so without `github-job-name` they publish under one producer name.
-   The aggregator then fails with `Ambiguous raw worker artifacts for build`, or a worker warns
+4. **List matrix cells by their names.** Each matrix cell is named
+   `<job ID>-<matrix values>`, for example `build-21` and `build-25` for a `build` job with
+   `java-version: ['21', '25']`, and the aggregator must list those names, not `build`. Each job
+   summary shows its producer name. Cells that share an explicit `github-job-name` collide: the
+   aggregator fails with `Ambiguous raw worker artifacts for <name>`, or a worker warns
    `Raw worker upload unconfirmed` because another cell already uploaded the same artifact name.
-   Both messages link to the matrix guidance. Set `github-job-name` from the matrix values on the
-   worker and list every resulting name on the aggregator; see
-   [Matrix jobs](../distributed-jobs/#matrix-jobs):
+   Both messages link to the [matrix guidance](../distributed-jobs/#matrix-jobs).
 
    ```yaml
-   # worker
-   - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<sha>
-     with:
-       job-mode: distributed-worker
-       github-job-name: build-java-${{ matrix.java-version }}
    # aggregator
    - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@<sha>
      with:
        job-mode: distributed-aggregator
-       dependent-jobs: build-java-21, build-java-25
+       dependent-jobs: build-21, build-25
+       github-needs: ${{ toJSON(needs) }}
    ```
 
 5. **Check rerun selection diagnostics.** The aggregator selects the newest unambiguous worker

@@ -24,6 +24,7 @@ from the entry points in [`gradle/`](gradle/README.md) and [`maven/`](maven/READ
 | -------------------------------------- | ----------------------------------------------------------------------------- |
 | [`provider.ts`](provider.ts)           | `CiJobContext` from runner environment and override inputs; API auth headers. |
 | [`action-inputs.ts`](action-inputs.ts) | Direct-only GitHub inputs (token, context overrides).                         |
+| [`matrix-name.ts`](matrix-name.ts)     | Distinct default job names for matrix cells from `toJSON(matrix)`.            |
 | [`host.ts`](host.ts)                   | `CompositeHost` over `@actions/core`.                                         |
 | [`report-sink.ts`](report-sink.ts)     | Log groups and step summary output.                                           |
 | [`cache.ts`](cache.ts)                 | `BaseCacheBackend` over `@actions/cache`, rooted at the cache root.           |

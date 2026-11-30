@@ -607,7 +607,7 @@ it('an aggregator reports merged, ignored and other-family workers without a wri
   const ignored =
     '1 worker producer in this cache family uploaded artifacts that match no requested job, ' +
     "so they were not merged. Check that dependent-jobs lists every worker, using each matrix cell's " +
-    'github-job-name.';
+    'producer name.';
   expect(f.warning).toHaveBeenCalledWith(ignored);
   const summary = summaryLines(f);
   expect(summary).toEqual(
@@ -617,9 +617,57 @@ it('an aggregator reports merged, ignored and other-family workers without a wri
       `- Merged workers: ${code('worker-a')} (attempt 1)`,
       '- Not considered: worker artifacts from 1 other Mammoth cache family in this run',
       '- Warning: ' + escapeSummaryText(ignored),
+      `- Job results: not passed; set ${code('github-needs: ${{ toJSON(needs) }}')} to explain missing workers`,
     ]),
   );
   expect(summary.some((line) => line.startsWith('- Cache family: <code>mammoth'))).toBe(true);
+}, 30_000);
+
+it('explains missing workers from the job results in needs', async () => {
+  const service = memoryArtifacts(),
+    partitions = metadataPartitions('worker-a');
+  await uploadWorker(service, 'worker-a', { 'cache-partitions': partitions });
+  const f = await fixture('gradle', {
+    'job-mode': 'distributed-aggregator',
+    'cache-partitions': partitions,
+    'dependent-jobs': 'worker-a, worker-b, build-25, lint',
+  });
+  await runStreamingPrepare({
+    ...f.deps,
+    ciProvider: {
+      ...f.deps.ciProvider,
+      context: {
+        ...f.ci,
+        jobName: 'aggregator',
+        upstreamJobResults: { 'worker-a': 'success', 'worker-b': 'skipped', build: 'success' },
+      },
+    },
+    artifactBackend: async () => service.api,
+    reportSink: async () => f.sink,
+  });
+  const silent =
+    'Dependent job build-25 succeeded but uploaded no worker artifact. Check that the job runs ' +
+    'Mammoth with job-mode: distributed-worker and that its producer name matches dependent-jobs.';
+  const outside =
+    'Dependent jobs not in needs: lint. The aggregator may start before they upload. ' +
+    'Add each job to needs, or start its producer name with its job ID.';
+  expect(f.warning).toHaveBeenCalledWith(
+    expect.stringContaining(
+      'Dependent jobs without a worker artifact: worker-b (skipped), ' +
+        'build-25 (succeeded without an artifact), lint (not in needs).',
+    ),
+  );
+  expect(f.warning).toHaveBeenCalledWith(silent);
+  expect(f.warning).toHaveBeenCalledWith(outside);
+  expect(summaryLines(f)).toEqual(
+    expect.arrayContaining([
+      `- Listed but missing: ${code('worker-b')} (skipped), ${code('build-25')} ` +
+        `(succeeded without an artifact), ${code('lint')} (not in needs)`,
+      `- Listed but not in needs: ${code('lint')}`,
+      '- Warning: ' + escapeSummaryText(silent),
+      '- Warning: ' + escapeSummaryText(outside),
+    ]),
+  );
 }, 30_000);
 
 it.each([

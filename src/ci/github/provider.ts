@@ -29,6 +29,7 @@ import { readFileSync } from 'node:fs';
 
 import type { CoreExecutionPhase } from '../../config/types';
 import type { CiJobContext, CiPlatformAdapter, HttpHeadersByHost } from '../types';
+import { deriveMatrixJobName } from './matrix-name';
 
 /** Injectable options for {@link createGitHubPlatform}. All fields are optional for testing. */
 export interface GitHubPlatformOptions {
@@ -50,6 +51,12 @@ export interface GitHubPlatformOptions {
   readonly githubRefNameInput?: string;
   /** Value of the `github-default-branch` action input. See {@link GitHubContextOptions.githubDefaultBranchInput}. */
   readonly githubDefaultBranchInput?: string;
+  /** Value of the `github-matrix` action input. See {@link GitHubContextOptions.githubMatrixInput}. */
+  readonly githubMatrixInput?: string;
+  /** Value of the `github-job-total` action input. See {@link GitHubContextOptions.githubJobTotalInput}. */
+  readonly githubJobTotalInput?: string;
+  /** Value of the `github-needs` action input. See {@link GitHubContextOptions.githubNeedsInput}. */
+  readonly githubNeedsInput?: string;
 }
 
 /**
@@ -68,6 +75,9 @@ export function createGitHubPlatform(options: GitHubPlatformOptions = {}): CiPla
     githubJobNameInput: options.githubJobNameInput,
     githubRefNameInput: options.githubRefNameInput,
     githubDefaultBranchInput: options.githubDefaultBranchInput,
+    githubMatrixInput: options.githubMatrixInput,
+    githubJobTotalInput: options.githubJobTotalInput,
+    githubNeedsInput: options.githubNeedsInput,
   });
   const executionUrls = createGitHubExecutionUrls(context, env, options.githubJobCheckRunId);
   const httpHeadersByHost = createGitHubHttpHeadersByHost(env, options.githubTokenInput);
@@ -130,6 +140,15 @@ export interface GitHubContextOptions {
    * `${{ github.event.repository.default_branch }}` from the caller.
    */
   readonly githubDefaultBranchInput?: string;
+  /**
+   * Value of the `github-matrix` action input, `toJSON(matrix)` by default. Together with
+   * `github-job-total` it gives each matrix cell a distinct default job name.
+   */
+  readonly githubMatrixInput?: string;
+  /** Value of the `github-job-total` action input, `strategy.job-total` by default. */
+  readonly githubJobTotalInput?: string;
+  /** Value of the `github-needs` action input: the workflow's `toJSON(needs)`, when passed. */
+  readonly githubNeedsInput?: string;
 }
 
 /**
@@ -158,6 +177,7 @@ export function createGitHubContext(options: GitHubContextOptions = {}): CiJobCo
   );
   const safeRefName = sanitizeRefName(refName);
   const isPullRequest = eventName === 'pull_request' || eventName === 'pull_request_target';
+  const job = env.GITHUB_JOB?.trim();
 
   return {
     eventName,
@@ -170,14 +190,44 @@ export function createGitHubContext(options: GitHubContextOptions = {}): CiJobCo
     isPullRequest,
     repository: env.GITHUB_REPOSITORY?.trim() || 'unknown/unknown',
     workflowName: env.GITHUB_WORKFLOW?.trim() || 'unknown-workflow',
-    jobName: options.githubJobNameInput?.trim() || env.GITHUB_JOB?.trim() || 'unknown-job',
+    jobName:
+      options.githubJobNameInput?.trim() ||
+      (job &&
+        deriveMatrixJobName(job, options.githubMatrixInput?.trim(), options.githubJobTotalInput)) ||
+      job ||
+      'unknown-job',
     runId: parseOptionalNumber(env.GITHUB_RUN_ID),
     runAttempt: parseOptionalNumber(env.GITHUB_RUN_ATTEMPT),
     sourceRevision: env.GITHUB_SHA?.trim() || null,
     tempDirectory: normalizeOptionalPath(env.RUNNER_TEMP),
     workspace: normalizeWorkspace(env.GITHUB_WORKSPACE),
     actionPath: normalizeOptionalPath(env.GITHUB_ACTION_PATH),
+    upstreamJobResults: parseNeedsResults(options.githubNeedsInput),
   };
+}
+
+/** Job results from `toJSON(needs)`; an absent or malformed value yields no diagnostics. */
+function parseNeedsResults(raw: string | undefined): Record<string, string> | null {
+  if (!raw?.trim()) {
+    return null;
+  }
+  let needs: unknown;
+  try {
+    needs = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof needs !== 'object' || needs === null || Array.isArray(needs)) {
+    return null;
+  }
+  const results: Record<string, string> = {};
+  for (const [job, value] of Object.entries(needs)) {
+    const result = (value as { result?: unknown } | null)?.result;
+    if (typeof result === 'string') {
+      results[job] = result;
+    }
+  }
+  return results;
 }
 
 function createGitHubExecutionUrls(

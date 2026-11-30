@@ -76,3 +76,5 @@ jobs:
           cache-partitions: ${{ env.MAMMOTH_CACHE_PARTITIONS }}
           # Required workers only; omitting the writer lets it be skipped.
           dependent-jobs: build
+          # Recommended: explains missing workers in the job summary.
+          github-needs: ${{ toJSON(needs) }}
