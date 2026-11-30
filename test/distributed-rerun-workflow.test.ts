@@ -47,8 +47,12 @@ it.each(['gradle', 'maven'])(
       }
     }
     const jobPrefix = tool === 'maven' ? 'maven_' : '';
-    expect(prefixes.size).toBe(4);
+    expect(prefixes.size).toBe(tool === 'gradle' ? 6 : 4);
     expect(prefixes.get(`${jobPrefix}workers`)).toBe(prefixes.get(`${jobPrefix}aggregator`));
+    if (tool === 'gradle') {
+      expect(prefixes.get('derived_workers')).toBe(prefixes.get('derived_aggregator'));
+      expect(prefixes.get('derived_workers')).not.toBe(prefixes.get('workers'));
+    }
     expect(prefixes.get(`${jobPrefix}pull_request_worker`)).toBe(
       prefixes.get(`${jobPrefix}pull_request_read_only`),
     );
@@ -191,7 +195,12 @@ it.each(['gradle', 'maven'])(
     for (const job of Object.values(workflow.jobs) as { env?: Record<string, string> }[]) {
       expect(JSON.stringify(job.env || {})).not.toContain('runner.');
     }
-    for (const name of ['workers', 'aggregator', 'standalone_cross_platform']) {
+    for (const name of [
+      'workers',
+      'aggregator',
+      'standalone_cross_platform',
+      ...(tool === 'gradle' ? ['derived_workers', 'derived_aggregator'] : []),
+    ]) {
       const steps = workflow.jobs[prefix + name].steps;
       const initialize = steps.findIndex(
         (step: { env?: Record<string, string> }) => step.env?.IT_CACHE_HOME,

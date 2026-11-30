@@ -40,6 +40,7 @@ type Job = {
   if?: string;
   outputs?: Record<string, string>;
   'timeout-minutes': number;
+  strategy?: unknown;
 };
 
 const workflow = async (tool: string) =>
@@ -61,7 +62,11 @@ it.each(['gradle', 'maven'])(
       const action = job.steps.findIndex((step) => step.uses === `./actions/github/${tool}`);
       expect(observe).toBeGreaterThanOrEqual(0);
       expect(action).toBeGreaterThan(observe);
-      expect(job.steps[observe]!.with!.job).toBe(job.steps[action]!.with!['github-job-name']);
+      // Without github-job-name, Mammoth names the job by its ID, or each matrix cell by its values.
+      expect(job.steps[observe]!.with!.job).toBe(
+        job.steps[action]!.with!['github-job-name'] ??
+          (job.strategy ? jobId + '-${{ matrix.java }}' : jobId),
+      );
       expect(
         job.steps.slice(0, action).some((step) => step.run?.includes('fixture.mjs empty')),
       ).toBe(true);

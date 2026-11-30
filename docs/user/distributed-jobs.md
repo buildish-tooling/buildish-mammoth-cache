@@ -216,6 +216,11 @@ and with other characters than letters, digits and `.` replaced by `-`. A matrix
 longer than 100 characters use a 12-character hash instead of the values. A job with a single
 cell keeps its job ID.
 
+Every key of the cell's matrix counts, including keys added by `include`. A value computed from an
+expression, such as an operating system chosen by a workflow input, changes the name when the
+expression's result changes. When the derived names are hashes or depend on such values, set
+`github-job-name` from the values that identify the cell instead.
+
 List every cell name in the aggregator's `dependent-jobs`, and use one of them as the metadata
 `writer`. Keep the matrix job ID in the aggregator's `needs`. An explicit `github-job-name` takes
 precedence; give each cell its own value if you set it. Cells that end up with the same name

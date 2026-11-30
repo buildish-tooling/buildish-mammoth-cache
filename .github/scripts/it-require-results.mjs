@@ -58,6 +58,8 @@ if (workflow === 'ci') {
     selected.set(job, writable);
   selected.set('standalone_cross_platform', native);
   if (workflow === 'gradle') {
+    selected.set('derived_workers', writable);
+    selected.set('derived_aggregator', writable);
     selected.set('layer_seed', native);
     selected.set('layered_workers', native);
   }
