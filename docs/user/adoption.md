@@ -36,8 +36,15 @@ buildish-tooling/buildish-mammoth-cache/actions/github/maven@*
 ```
 
 Pin the actions to full-length release commit SHAs in workflows, as the examples do; see
-[Pin a release](../getting-started/#pin-a-release). An allow-list entry that names a SHA instead of
-`@*` must be updated on every Mammoth upgrade.
+[Pin a release](../getting-started/#pin-a-release).
+
+To allow exactly one release instead, name its commit SHA. Such entries must be updated on every
+Mammoth upgrade:
+
+```text
+buildish-tooling/buildish-mammoth-cache/actions/github/gradle@{{< buildish-component-release field="commitSha" >}},
+buildish-tooling/buildish-mammoth-cache/actions/github/maven@{{< buildish-component-release field="commitSha" >}}
+```
 
 See GitHub's
 [allowing and blocking actions](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#allowing-select-actions-and-reusable-workflows-to-run)
