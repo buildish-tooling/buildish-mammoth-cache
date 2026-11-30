@@ -918,7 +918,13 @@ it.each([
         artifactBackend: artifacts,
         policy: { ...f.request.policy, role, access, restoreCleanup: 'prune-managed' },
       }),
-    ).rejects.toThrow('Managed cache path "data/prewarmed" already exists in partition "data"');
+    ).rejects.toThrow(
+      new RegExp(
+        'Managed cache path "data/prewarmed" already exists in partition "data"\\. ' +
+          'Another step probably populated this home before Mammoth, for example actions/setup-java .*' +
+          'troubleshooting/#restore-admission-failures',
+      ),
+    );
     expect(cache).not.toHaveBeenCalled();
     expect(artifacts).not.toHaveBeenCalled();
     expect(f.provision).not.toHaveBeenCalled();

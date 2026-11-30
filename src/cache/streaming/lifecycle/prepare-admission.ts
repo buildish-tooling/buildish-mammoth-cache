@@ -26,10 +26,17 @@ import { type WalkOptions, walkWork } from '../native/native-walk';
 import { parseComponent, parsePath } from '../codec/schema';
 import { directoryBreadthError } from '../codec/working-budget';
 import { joinPath } from '../codec/paths';
+import { RESTORE_ADMISSION_DOCS_URL } from '../../../util/docs-links';
 
 const remedy =
   'Run Mammoth before the build tool and other cache restores. ' +
-  'Use a fresh dedicated home or remove the conflicting workflow step and retry on a fresh runner.';
+  'Use a fresh dedicated home or remove the conflicting workflow step and retry on a fresh runner. ' +
+  `See ${RESTORE_ADMISSION_DOCS_URL}`;
+// The usual sources of existing managed files, named so users need not search the workflow.
+const likelyCause =
+  'Another step probably populated this home before Mammoth, for example actions/setup-java ' +
+  'with a cache input, gradle/actions/setup-gradle or actions/cache, or a self-hosted runner ' +
+  'kept it from an earlier job.';
 
 /** Read only the enabled partitions' projection, without opening payloads or creating an index. */
 export async function assertEmptyManagedArea(
@@ -65,7 +72,7 @@ export async function assertEmptyManagedArea(
       if (partition) {
         throw new Error(
           `Managed cache path ${JSON.stringify(relative)} already exists in partition ` +
-            `${JSON.stringify(partition[0])}. ${remedy}`,
+            `${JSON.stringify(partition[0])}. ${likelyCause} ${remedy}`,
         );
       }
       return;

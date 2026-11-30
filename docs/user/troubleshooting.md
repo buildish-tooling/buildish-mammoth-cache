@@ -293,8 +293,10 @@ It is never written to workflow summaries, log output, or post-action persisted 
 Run Mammoth before Gradle, Maven and any other step that restores or populates
 the same cache area. A conflict reports the path and enabled partition. Existing
 directories, excluded files and settings outside the enabled partition selection
-can remain. Mammoth leaves conflicting files in place. Remove the competing step
-and rerun with a fresh dedicated home. The same requirement applies to read-only
+can remain. Mammoth leaves conflicting files in place. Common competing steps are
+`actions/setup-java` with a `cache` input, `gradle/actions/setup-gradle` and
+`actions/cache` for the same home. On self-hosted runners the home can also remain
+from an earlier job. Remove the competing step and rerun with a fresh dedicated home. The same requirement applies to read-only
 jobs and to cache misses or an unavailable backend.
 
 On self-hosted runners, make the home unique per job invocation. For example,

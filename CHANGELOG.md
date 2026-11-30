@@ -39,6 +39,11 @@ limitations under the License.
   first, and advanced input descriptions start with "Advanced:". The configuration reference
   shows the two groups as separate tables. Input names, defaults and behavior are unchanged.
 
+- Name the likely cause when prepare finds files already present in a managed partition: another
+  step such as `actions/setup-java` with a `cache` input, `gradle/actions/setup-gradle` or
+  `actions/cache`, or a self-hosted runner that kept the home. The error now links to the
+  troubleshooting section of the released docs. The check itself is unchanged.
+
 ## 0.8.2
 
 - Package a worker's contribution without checking each directory again after the post capture

@@ -34,3 +34,8 @@ export function releasedDocsUrl(page: string): string {
 
 /** Released docs for distributed matrix jobs, which need distinct producer names. */
 export const MATRIX_JOBS_DOCS_URL = releasedDocsUrl('user/distributed-jobs/#matrix-jobs');
+
+/** Released troubleshooting for files that already exist in the managed cache area. */
+export const RESTORE_ADMISSION_DOCS_URL = releasedDocsUrl(
+  'user/troubleshooting/#restore-admission-failures',
+);
