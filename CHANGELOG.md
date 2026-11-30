@@ -22,6 +22,12 @@ limitations under the License.
   walked it. Each packaged file is still checked on its opened handle before and after its body
   is read.
 
+- Write worker artifacts in the new `worker-tar-v3` format. Control records between two files
+  share one archive member, and directories are no longer separate members, so a worker writes
+  and an aggregator reads far fewer TAR entries. Worker and aggregator jobs must use this
+  release together: an aggregator rejects artifacts in the other format. Base caches are
+  unaffected and stay valid.
+
 ## 0.8.1
 
 - Download worker artifacts concurrently in the aggregator, up to four at a time, and merge them

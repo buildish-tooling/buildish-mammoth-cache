@@ -17,7 +17,7 @@
 /**
  * Provider-neutral workflow-artifact backend. The distributed flow uses it to upload one
  * worker archive per worker job and to list and download them in the aggregator (see
- * `docs/architecture/delta-protocol.md#worker-tar-v2`). The GitHub implementation is
+ * `docs/architecture/delta-protocol.md#worker-tar-v3`). The GitHub implementation is
  * `ci/github/artifacts.ts`.
  */
 

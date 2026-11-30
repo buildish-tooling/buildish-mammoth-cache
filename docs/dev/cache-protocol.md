@@ -58,7 +58,7 @@ and [threat model](../../threat-model/).
 
 | Profile              | Transport and source of truth                                                                                                            |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `worker-tar-v2`      | One gzip-compressed TAR artifact; effective entry headers and bounded Mammoth controls are authoritative. No trailing per-file manifest. |
+| `worker-tar-v3`      | One gzip-compressed TAR artifact; effective entry headers and bounded Mammoth controls are authoritative. No trailing per-file manifest. |
 | `native-metadata-v2` | Cache SDK archive of the bounded identity descriptor `envelope.json` and literal native `payload/`; no per-file catalogue.               |
 | Generation record    | A small immutable record referencing complete partition objects; published last. No per-file or workspace-root inventory.                |
 
@@ -209,7 +209,7 @@ accepts a narrower format than a general-purpose TAR reader. The
 explains the underlying header, body padding and end blocks; Mammoth's stricter
 application rules below still apply.
 
-Accept effective regular-file type `0` and directory type `5` only. Reject links,
+Accept effective regular-file type `0` only. Reject directories, links,
 sparse files, devices, FIFOs, GNU long-name records and global PAX headers. Permit
 one bounded local PAX header immediately before a payload header, with only unique
 `path`, `size` and `mtime` keys. Reject unknown/repeated keys and extensions before
@@ -219,11 +219,9 @@ seconds. Emit local PAX only where required to express the effective value. No
 extension may rename an application control or change a pending metadata pairing.
 
 Payload names are `payload/aggregate/<path>` or
-`payload/snapshot/<partition>/<path>`. A directory header adds one terminal slash
-to its archive name; strip exactly that slash to obtain its logical path. Channel
-root directories therefore have archive names ending at their prefix slash. Reject
-other spelling aliases. Do not emit separate `payload/` prefix-container entries.
-Directory size is zero, mode is 493 (`0755`) and mtime is zero. Regular header mode
+`payload/snapshot/<partition>/<path>`. Reject other spelling aliases. Directories
+are carried by `dir-open` controls only, so there are no directory or `payload/`
+prefix-container entries. Regular header mode
 and mtime carry the source's portable values. UID/GID are zero; uname/gname/linkname
 are empty. Controls use mode 384 (`0600`), mtime zero and no extensions.
 
@@ -287,9 +285,9 @@ contract; passing a permissive library finish event is not a replacement.
 The first effective member is `.mammoth-meta/identity.json`, containing:
 
 ```text
-["identity",1,"worker-tar-v2","gzip",context,modelId,familyId,snapshotPartitions]
-["identity",2,"worker-tar-v2","gzip",context,modelId,familyId,snapshotPartitions,"incomplete-usage"]
-["identity",3,"worker-tar-v2","gzip",context,modelId,familyId,snapshotPartitions,
+["identity",1,"worker-tar-v3","gzip",context,modelId,familyId,snapshotPartitions]
+["identity",2,"worker-tar-v3","gzip",context,modelId,familyId,snapshotPartitions,"incomplete-usage"]
+["identity",3,"worker-tar-v3","gzip",context,modelId,familyId,snapshotPartitions,
  ["sweep-usage",exactGenerationKey,cutoffMs,capturedAtMs,availableAggregatePartitions]]
 context = [provider,repository,workflow,runId,jobName,attempt,revision,buildTool]
 ```
@@ -323,11 +321,16 @@ attempts, generation mismatches, and incomplete captures remain eligible for
 ordinary merge under the existing rules. A forced sweep imports qualified positive
 usage and preserves accepted upserts from all ordinary contributions.
 
-All intermediate controls have names `.mammoth-meta/<sequence>.json`, where sequence
-starts at 1 and increases by exactly 1, using decimal digits without leading zeros.
-Sequence counts controls, not payloads. There are no physical metadata-directory
-members. The final member is `.mammoth-meta/complete.json`. Control member names are
-validated from scalar sequence state; never retain a set of every control name.
+Numbered controls travel in control batches. A batch is one member of at most 65,536
+bytes holding one or more canonical records, each with its final LF, and nothing else.
+Its name is `.mammoth-meta/<sequence>.ndjson`, where sequence is that of its first
+record. Sequence starts at 1 and increases by exactly 1 per record, using decimal digits
+without leading zeros; it counts controls, not payloads or batches. A writer closes a
+batch before each payload member and may split one anywhere between records. The
+identity and complete records stand alone in their fixed members; a batch holds neither,
+and a fixed member holds nothing else. There are no physical metadata-directory members.
+The final member is `.mammoth-meta/complete.json`. Control member names are validated
+from scalar sequence state; never retain a set of every control name.
 
 Channel IDs are `0` for aggregate payload, `1` for aggregate usage, and `2 + i` for
 the `i`th declared snapshot partition. Channels appear once in that order, with
@@ -343,7 +346,7 @@ binding and digests are defined below.
 | Tuple                                                           | Meaning                                                                                                                                     |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `["channel-open",cid,purpose,partition]`                        | `purpose` is `aggregate`, `usage` or `snapshot`; partition is `null` for the first two, otherwise the declared snapshot ID.                 |
-| `["dir-open",cid,path]`                                         | Open a directory; payload channels require its directory TAR header immediately before this control. Usage has no TAR payload header.       |
+| `["dir-open",cid,path]`                                         | Open a directory. No channel has a TAR member for it.                                                                                       |
 | `["dir-close",cid,path]`                                        | Close the current directory after its files and subdirectories.                                                                             |
 | `["unit-open",cid,kind,root,scope]`                             | Begin a path/model-recognized complete unit. Scope is `direct` for Maven direct files, otherwise `subtree`.                                 |
 | `["file-meta",cid,ordinal,contentSha,partition]`                | Verify precisely the immediately preceding regular payload file. Ordinal is archive-wide, starts at 1 and increments once per payload file. |
@@ -361,9 +364,7 @@ component. Unit kinds are `maven-directory`, `artifact-transform`, `groovy`,
 validated model and build-tool classifier. A sender cannot invent a unit to bypass
 conflict handling. Kind and required markers are revalidated at close.
 
-A payload channel begins with its root directory header and `dir-open`; usage begins
-with `dir-open` for the empty root without a header. Each child directory header is
-immediately followed by its `dir-open`. Unit opens occur after the root's `dir-open`,
+Every channel begins with `dir-open` for its root. Unit opens occur after the root's `dir-open`,
 before its first managed file. A Maven unit closes after direct files and before
 child directories. A workspace unit closes after its complete subtree, immediately
 before that root's `dir-close`. Units do not overlap or nest within one channel;
@@ -373,13 +374,16 @@ for completeness validation; their channel itself is the complete partition.
 
 ### File metadata pairing
 
-The `worker-tar-v2` profile rejects `worker-tar-v1` identities and the former
-six-field file-meta tuple. There is no compatibility reader or nullable header hash.
-Identity keeps structural numeric version 1; the explicit profile selects this grammar.
-The worker profile also participates in family, cache-key and artifact-name identities.
+The `worker-tar-v3` grammar rejects `worker-tar-v1` and `worker-tar-v2` identities and
+the former six-field file-meta tuple. There is no compatibility reader or nullable header
+hash. The identity's numeric version selects its usage evidence; the explicit grammar name
+selects this member grammar. Worker and aggregator jobs of one workflow must run the same
+release. The family projection keeps the frozen field `worker-tar-v2`, which no longer
+names this grammar; see the [model/key contract](../native-base-protocol/#model-family-and-key-identities).
 
-For every regular payload member, the next effective member **must** be its numbered
-`file-meta` control, including for empty files and losing contributions. No other
+For every regular payload member, the next effective member **must** be a control batch
+whose first record is its numbered `file-meta` control, including for empty files and
+losing contributions. No other
 payload, directory/unit close or EOF may intervene. Approved preceding PAX is part
 of the effective payload header, not a second application entry. Controls are not
 payload files and do not recursively need metadata of their own.
@@ -390,7 +394,7 @@ The canonical effective header tuple is:
 ["header",cid,path,type,size,mode,mtimeMs]
 ```
 
-`type` is `file` or `directory`; `size` is the effective body length. Feed this
+`type` is always `file`; `size` is the effective body length. Feed this
 validated tuple to both channel and archive event accumulators; there is no
 standalone header hash. Check `contentSha` against SHA-256 of
 exactly the body bytes, excluding TAR padding. Derive partition ownership and unit
@@ -455,8 +459,8 @@ projection, full-path used member facts, and `["unit-end",kind,root]`.
 No content equivalence may be inferred from a usage-membership digest.
 
 `counts` is `[files,directories,units,used,bodyBytes]`, all `uint`. Files/bytes count
-regular payload bodies only. Directories count directory opens once, not both header
-and control; usage directories count in the usage channel. Units count explicit
+regular payload bodies only. Directories count directory opens; usage directories count
+in the usage channel. Units count explicit
 unit opens, including used-unit-open, not implicit single-file units. Used counts
 `used` records only. A subtree unit initializes its own directory count with its
 already-open root; a direct unit does not count that root. Unit counts include the
@@ -485,19 +489,18 @@ inside that same archive.
 
 ### Reader state machine
 
-| State             | Accepted next event                                                                  | Result                                                                          |
-| ----------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| Identity          | Fixed identity member                                                                | Validate expected context/model/family; enter channel boundary.                 |
-| Channel boundary  | Next numbered channel-open                                                           | Check channel declaration/order; initialize accumulators.                       |
-| Tree              | Expected directory header/open, file header, child close, permitted unit/usage event | Validate hierarchy and ordering; update bounded frames.                         |
-| File body         | Exactly the declared body length                                                     | Hash all bytes; stage only a provisional winner; enter metadata-required state. |
-| Metadata required | Next numbered file-meta only                                                         | Verify binding/hash/ownership/ordinal; finish file fact; return to tree.        |
-| Channel ending    | Channel-close after balanced root/unit closure                                       | Check counts/digest; record bounded summary; advance channel.                   |
-| Completion        | Fixed complete member after final channel                                            | Check identity bindings, final counts/sequence/digest; enter archive-end state. |
-| Archive end       | Required TAR ends and clean gzip EOF                                                 | Contribution may be accepted if native staging/activity checks also pass.       |
+| State             | Accepted next event                                                           | Result                                                                          |
+| ----------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Identity          | Fixed identity member                                                         | Validate expected context/model/family; enter channel boundary.                 |
+| Channel boundary  | Next numbered channel-open                                                    | Check channel declaration/order; initialize accumulators.                       |
+| Tree              | Expected directory open, file header, child close, permitted unit/usage event | Validate hierarchy and ordering; update bounded frames.                         |
+| File body         | Exactly the declared body length                                              | Hash all bytes; stage only a provisional winner; enter metadata-required state. |
+| Metadata required | Next numbered file-meta only                                                  | Verify binding/hash/ownership/ordinal; finish file fact; return to tree.        |
+| Channel ending    | Channel-close after balanced root/unit closure                                | Check counts/digest; record bounded summary; advance channel.                   |
+| Completion        | Fixed complete member after final channel                                     | Check identity bindings, final counts/sequence/digest; enter archive-end state. |
+| Archive end       | Required TAR ends and clean gzip EOF                                          | Contribution may be accepted if native staging/activity checks also pass.       |
 
-A directory header similarly requires its own next dir-open; it cannot satisfy a
-pending file-meta. Root paths, stack depth and the active unit determine legal opens
+Root paths, stack depth and the active unit determine legal opens
 and closes. Any other transition rejects the contribution. Readers must continue to
 EOF for every required input, including inputs that lost every payload decision.
 A parser must not accept a partial artifact because its selected files looked valid.
@@ -634,7 +637,7 @@ active `native-metadata-v2`, `generation-v4` and `local-v2` family cut. SDK obje
 contain only the bounded identity descriptor and literal native payload. Original
 metadata discovery feeds one active hierarchy and local metadata summary; no base
 body hashes, archived file lists or main/post per-file replay recipes survive.
-The `worker-tar-v2` profile still requires content SHA-256 checks, effective header
+The `worker-tar-v3` grammar still requires content SHA-256 checks, effective header
 facts in both channel and archive event digests, immediate `file-meta` pairing,
 conflict checks, validation of every losing contribution, late seals and clean
 archive EOF.
@@ -687,8 +690,8 @@ still apply. Real ENOSPC, service quota, timeout and I/O failures must preserve
 same-operation cleanup and retained-state guarantees; environmental capacity is not guaranteed by the format.
 
 Account for compressed archives, selected native staging, snapshots and operation-local
-metadata. One file-meta adds a TAR header, metadata body and padding per payload
-file. Measure both small-file parser CPU/uncompressed framing and compressed wire
+metadata. A payload file costs its TAR header, body padding and the control batch that
+starts with its file-meta; controls between two payload files share that batch. Measure both small-file parser CPU/uncompressed framing and compressed wire
 size; compression does not remove parser events. A virtual metadata model is not a
 full-pipeline no-swap guarantee. Qualify memory with representative co-resident
 build processes on public hosted runners; raising breadth does not authorize swapping.

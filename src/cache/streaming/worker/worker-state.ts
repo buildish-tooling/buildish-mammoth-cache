@@ -22,7 +22,7 @@
 
 import { z } from 'zod';
 import { add, Digest, equal, tuple, type Value } from '../codec/encoding';
-import { STREAMING_PROFILES } from '../codec/profiles';
+import { WORKER_TRANSPORT } from '../codec/profiles';
 import { keySchema } from '../codec/native-records';
 import type { ResolvedModel } from '../codec/model';
 import {
@@ -80,7 +80,7 @@ export interface WorkerContext {
 }
 
 const identityFields = [
-  z.literal(STREAMING_PROFILES.worker),
+  z.literal(WORKER_TRANSPORT),
   z.literal('gzip'),
   contextSchema,
   shaSchema,
@@ -240,7 +240,6 @@ export class WorkerState {
   private releaseReplay: (() => void) | null = null;
   private unit: UnitProjection | null = null;
   private closeRoot: string | null = null;
-  private pendingDirectory: string | null = null;
   private pendingFile: FileBinding | null = null;
   private completed = false;
   private requiredUnit: string | null = null;
@@ -320,7 +319,7 @@ export class WorkerState {
     return [
       'identity',
       incompleteUsage ? 2 : sweep ? 3 : 1,
-      STREAMING_PROFILES.worker,
+      WORKER_TRANSPORT,
       'gzip',
       this.options.context,
       this.options.model.id,
@@ -370,16 +369,14 @@ export class WorkerState {
     ];
   }
 
-  headerName(path: string, directory = false): string {
+  headerName(path: string): string {
     parsePath(path);
     const c = this.current();
     if (c.purpose === 'usage') {
       throw new Error('Payload in usage channel.');
     }
     return (
-      (c.purpose === 'aggregate' ? 'payload/aggregate/' : `payload/snapshot/${c.partition}/`) +
-      path +
-      (directory && path ? '/' : '')
+      (c.purpose === 'aggregate' ? 'payload/aggregate/' : `payload/snapshot/${c.partition}/`) + path
     );
   }
 
@@ -405,7 +402,6 @@ export class WorkerState {
   payloadHeader(header: WorkerTarHeader): void {
     if (
       this.completed ||
-      this.pendingDirectory !== null ||
       this.pendingFile ||
       this.closeRoot !== null ||
       this.requiredUnit !== null
@@ -422,13 +418,7 @@ export class WorkerState {
     if (!prefix || !header.name.startsWith(prefix)) {
       throw new Error('Invalid payload namespace/channel.');
     }
-    let path = header.name.slice(prefix.length);
-    if (header.type === 'directory' && path) {
-      if (!path.endsWith('/')) {
-        throw new Error('Missing directory slash.');
-      }
-      path = path.slice(0, -1);
-    }
+    const path = header.name.slice(prefix.length);
     parsePath(path);
     uintSchema.parse(header.size);
     uintSchema.parse(header.mtimeMs);
@@ -441,32 +431,23 @@ export class WorkerState {
       header.mode,
       header.mtimeMs,
     ];
-    if (header.type === 'directory') {
-      if (
-        header.size !== 0 ||
-        header.mode !== 493 ||
-        header.mtimeMs !== 0 ||
-        this.unit?.unit[2] === 'direct'
-      ) {
-        throw new Error('Invalid directory header/unit boundary.');
-      }
-      this.pendingDirectory = path;
-    } else {
-      modeSchema.parse(header.mode);
-      if (normalizeMode(this.options.model.tuple[2], path, header.mode) !== header.mode) {
-        throw new Error('Noncanonical launcher mode.');
-      }
-      c.tree.file(path);
-      this.requireFileUnit(path);
-      this.pendingFile = {
-        partition: this.ownership(path),
-        ordinal: (this.ordinal = add(this.ordinal)),
-        path,
-        size: header.size,
-        mode: header.mode,
-        time: header.mtimeMs,
-      };
+    if (header.type !== 'file') {
+      throw new Error('Directory member in a worker archive.');
     }
+    modeSchema.parse(header.mode);
+    if (normalizeMode(this.options.model.tuple[2], path, header.mode) !== header.mode) {
+      throw new Error('Noncanonical launcher mode.');
+    }
+    c.tree.file(path);
+    this.requireFileUnit(path);
+    this.pendingFile = {
+      partition: this.ownership(path),
+      ordinal: (this.ordinal = add(this.ordinal)),
+      path,
+      size: header.size,
+      mode: header.mode,
+      time: header.mtimeMs,
+    };
     this.releaseHeader = this.options.budget.holdRecord(Buffer.byteLength(header.name) + 128);
     this.events.update(fact);
     c.events.update(fact);
@@ -567,7 +548,6 @@ export class WorkerState {
     }
     if (
       (this.pendingFile && tag !== 'file-meta') ||
-      (this.pendingDirectory !== null && tag !== 'dir-open') ||
       (this.closeRoot !== null && (tag !== 'dir-close' || raw[2] !== this.closeRoot))
     ) {
       throw new Error('Missing immediate metadata/close.');
@@ -584,8 +564,7 @@ export class WorkerState {
         this.channel ||
         this.channelIndex !== this.identity[7].length + 2 ||
         this.unit ||
-        this.pendingFile ||
-        this.pendingDirectory !== null
+        this.pendingFile
       ) {
         throw new Error('Incomplete worker channels.');
       }
@@ -600,7 +579,7 @@ export class WorkerState {
     const c = controls[tag as keyof typeof controls].parse(value);
     this.sequence = add(this.sequence);
     if (c[0] === 'channel-open') {
-      if (this.channel || this.pendingFile || this.pendingDirectory !== null) {
+      if (this.channel || this.pendingFile) {
         throw new Error('Channel already open.');
       }
       equal(c.slice(1), this.declaration(this.channelIndex), 'channel declaration');
@@ -628,16 +607,6 @@ export class WorkerState {
       }
       switch (c[0]) {
         case 'dir-open': {
-          if (channel.purpose === 'usage') {
-            if (this.pendingDirectory !== null) {
-              throw new Error('Payload in usage.');
-            }
-          } else if (this.pendingDirectory !== c[2]) {
-            throw new Error('Missing immediate directory header.');
-          }
-          this.releaseHeader?.();
-          this.releaseHeader = null;
-          this.pendingDirectory = null;
           channel.tree.open(c[2]);
           channel.counts[1] = add(channel.counts[1]);
           if (this.unit) {

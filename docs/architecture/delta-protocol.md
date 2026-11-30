@@ -33,14 +33,16 @@ A failed or unconfirmed upload retains its immutable package at the reported
 path. A fresh workflow invocation follows normal producer discovery. An
 interrupted owner never resumes an earlier upload or publication.
 
-## Worker TAR-v2
+## Worker TAR-v3
 
 The artifact is a gzip-compressed TAR. An aggregate channel carries changed files
 and complete upsert units, a usage channel carries protection facts, and isolated
 snapshot channels carry designated writers' native contents. Empty directories
 inside selected units are explicit. Usage structure carries no file bodies.
 TAR headers and following file metadata establish path, size, permissions and
-content SHA-256. Final counts, event seals and EOF close the archive.
+content SHA-256. Control records between two files share one bounded member, and
+directories exist only as controls. Final counts, event seals and EOF close the
+archive.
 
 An aggregator validates every required stream, including losing file bodies. It
 stages only selected payloads. Invalid ownership, inconsistent units, missing

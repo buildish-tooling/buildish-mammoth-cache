@@ -86,18 +86,30 @@ export function byteSource(bytes: Buffer, chunk = 16384): Readable {
     { objectMode: false, highWaterMark: chunk },
   );
 }
-export function traceArchive(trace: Value[][]): Buffer {
+/**
+ * Encodes a vector trace. Consecutive control records share one batch named by its first
+ * sequence, as the writer groups them; `single` puts each record in its own batch instead.
+ */
+export function traceArchive(trace: Value[][], batching: 'grouped' | 'single' = 'grouped'): Buffer {
   const members: Buffer[] = [];
+  let batch: { first: number; records: Buffer[] } | null = null;
+  const flush = () => {
+    if (batch) {
+      members.push(
+        tarMember(`.mammoth-meta/${batch.first}.ndjson`, Buffer.concat(batch.records), {
+          mode: 384,
+        }),
+      );
+      batch = null;
+    }
+  };
   for (const w of trace) {
-    if (w[0] === 'file' || w[0] === 'directory') {
-      const t = (w[0] === 'file' ? w[2] : w[1]) as Value[],
+    if (w[0] === 'file') {
+      flush();
+      const t = w[2] as Value[],
         path = String(t[2]),
-        type = t[3] as 'file' | 'directory',
         time = Number(t[6]);
-      const name =
-        (t[1] === 0 ? 'payload/aggregate/' : 'payload/snapshot/metadata/') +
-        path +
-        (type === 'directory' && path ? '/' : '');
+      const name = (t[1] === 0 ? 'payload/aggregate/' : 'payload/snapshot/metadata/') + path;
       const pax: Buffer[] = [],
         needsPath = Buffer.byteLength(name) > 100 || Buffer.byteLength(name) !== name.length;
       if (needsPath) {
@@ -112,27 +124,28 @@ export function traceArchive(trace: Value[][]): Buffer {
         members.push(tarMember('PaxHeader', Buffer.concat(pax), { type: 'x' }));
       }
       members.push(
-        tarMember(
-          needsPath ? 'PaxFile' : name,
-          w[0] === 'file' ? Buffer.from(String(w[3]), 'hex') : Buffer.alloc(0),
-          {
-            type: type === 'directory' ? '5' : '0',
-            mode: Number(t[5]),
-            time: Math.floor(time / 1000),
-          },
-        ),
+        tarMember(needsPath ? 'PaxFile' : name, Buffer.from(String(w[3]), 'hex'), {
+          type: '0',
+          mode: Number(t[5]),
+          time: Math.floor(time / 1000),
+        }),
       );
+    } else if (w[0] === 'control') {
+      if (batching === 'single') {
+        flush();
+      }
+      batch ??= { first: Number(w[1]), records: [] };
+      batch.records.push(Buffer.from(JSON.stringify(w[2]) + '\n'));
     } else {
-      const value = w[0] === 'control' ? w[2] : w[1],
-        name =
-          w[0] === 'identity'
-            ? '.mammoth-meta/identity.json'
-            : w[0] === 'complete'
-              ? '.mammoth-meta/complete.json'
-              : `.mammoth-meta/${w[1]}.json`;
-      members.push(tarMember(name, Buffer.from(JSON.stringify(value) + '\n'), { mode: 384 }));
+      flush();
+      members.push(
+        tarMember(`.mammoth-meta/${String(w[0])}.json`, Buffer.from(JSON.stringify(w[1]) + '\n'), {
+          mode: 384,
+        }),
+      );
     }
   }
+  flush();
   return gzipSync(Buffer.concat([...members, ends]));
 }
 export async function* eventsFromTrace(trace: Value[][]): AsyncGenerator<WorkerEvent> {

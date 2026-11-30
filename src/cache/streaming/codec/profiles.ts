@@ -21,6 +21,9 @@
 
 // Protocol: docs/dev/native-base-protocol.md#model-family-and-key-identities
 export const STREAMING_PROFILES = {
+  // Frozen family field, no longer the worker grammar (see WORKER_TRANSPORT): worker archives
+  // never enter a base cache. Drop it from the family projection with the next
+  // CACHE_SCHEMA_VERSIONS bump, which starts caches cold anyway.
   worker: 'worker-tar-v2',
   native: 'native-metadata-v2',
   generation: 'generation-v4',
@@ -29,6 +32,13 @@ export const STREAMING_PROFILES = {
   unit: 'unit-policy-v1',
   glob: 'glob-policy-v1',
 } as const;
+
+/**
+ * The worker archive grammar named in each worker identity. Worker and aggregator jobs of one
+ * workflow run the same release; an aggregator rejects any other value.
+ */
+// Protocol: docs/dev/cache-protocol.md#member-grammar
+export const WORKER_TRANSPORT = 'worker-tar-v3';
 
 /**
  * Family id `mammoth-s1-<tool>-<sha>`. The projection hash is computed by the canonical

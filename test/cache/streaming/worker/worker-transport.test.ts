@@ -81,17 +81,17 @@ function w1Fixture(): { gzip: Buffer; expected: Expected[] } {
     expected: Expected[] = [];
   for (const w of trace) {
     let header: WorkerTarHeader, body: Buffer;
-    if (w[0] === 'file' || w[0] === 'directory') {
-      const t = w[0] === 'file' ? w[2] : w[1],
+    if (w[0] === 'file') {
+      const t = w[2],
         prefix = t[1] === 0 ? 'payload/aggregate/' : 'payload/snapshot/metadata/';
       header = {
-        name: prefix + t[2] + (t[3] === 'directory' && t[2] ? '/' : ''),
-        type: t[3],
+        name: prefix + t[2],
+        type: 'file',
         size: t[4],
         mode: t[5],
         mtimeMs: t[6],
       };
-      body = w[0] === 'file' ? Buffer.from(w[3], 'hex') : Buffer.alloc(0);
+      body = Buffer.from(w[3], 'hex');
     } else {
       const tuple = w[0] === 'control' ? w[2] : w[1];
       body = Buffer.from(JSON.stringify(tuple) + '\n');
@@ -127,7 +127,7 @@ function w1Fixture(): { gzip: Buffer; expected: Expected[] } {
     }
     members.push(
       tarMember(pathNeeded ? 'PaxHeader' : header.name, body, {
-        type: header.type === 'directory' ? '5' : '0',
+        type: '0',
         mode: header.mode,
         time: Math.floor(header.mtimeMs / 1000),
       }),
@@ -165,7 +165,7 @@ describe('worker transport completion', () => {
     async (chunk) => {
       const run = await readW1(w1.gzip, chunk);
       const result = await run.work;
-      expect(run.state()).toEqual({ index: 28, complete: true });
+      expect(run.state()).toEqual({ index: 24, complete: true });
       expect(result.uncompressedBytes).toBeGreaterThan(0n);
       expect(run.input.stats.closed).toBe(true);
     },
@@ -223,6 +223,20 @@ describe('worker transport completion', () => {
     await expect(readWorkerTransport(source(gzipSync(raw)).stream, drain)).rejects.toThrow(
       'padding',
     );
+  });
+  it('rejects a directory member before delivering it', async () => {
+    const raw = Buffer.concat([
+      tarMember('payload/aggregate/d/', Buffer.alloc(0), { type: '5', mode: 493 }),
+      ends,
+    ]);
+    let delivered = false;
+    await expect(
+      readWorkerTransport(source(gzipSync(raw)).stream, async (entry) => {
+        delivered = true;
+        await drain(entry);
+      }),
+    ).rejects.toThrow('Directory member');
+    expect(delivered).toBe(false);
   });
   it('keeps abort-listener subscriptions constant across completed entries', async () => {
     const raw = Buffer.concat([

@@ -23,7 +23,7 @@ limitations under the License.
 ## Status and shared types
 
 This is the incompatible, unreleased metadata-only native base protocol selected by
-the current source. The worker transport remains `worker-tar-v2`. All cooperating
+the current source. The worker transport is `worker-tar-v3`. All cooperating
 jobs use the same family. Prior worker-profile and native-tree/generation/local formats start cold;
 there is no old-base reader, manifest bridge or resumed old namespace execution.
 
@@ -88,6 +88,10 @@ lineageId = H("lineage", ["ref",resolvedRef])
 
 `cacheKeyPrefix` is the exact configured namespace string; `cacheSchemaVersion` is
 the positive cache-schema value of the build tool (`CACHE_SCHEMA_VERSIONS`).
+The literal `"worker-tar-v2"` is a frozen field, not the worker grammar: worker
+archives never enter a base cache, and the grammar is named in each worker identity
+([member grammar](../cache-protocol/#member-grammar)). Remove the field with the next
+`cacheSchemaVersion` bump, which starts every cache cold anyway.
 `familyPolicy` is `"retain-dependencies"` or `"default"`. The family does not contain
 `modelId`, so partition rows can change without changing the family or any lineage
 key.

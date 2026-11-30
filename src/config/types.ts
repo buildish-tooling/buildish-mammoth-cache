@@ -59,6 +59,9 @@ export type JobMode = (typeof JOB_MODES)[number];
  * Internal base-cache identity schema per build tool. Bump a tool's version whenever its global
  * compatibility semantics change; a layout change of one cache surface bumps only that
  * surface's `layoutVersion` (`src/cache/unit-surfaces.ts`).
+ *
+ * A bump starts every base cache cold: drop the frozen `worker` field from the family
+ * projection then (`STREAMING_PROFILES` in `src/cache/streaming/codec/profiles.ts`).
  */
 export const CACHE_SCHEMA_VERSIONS = { gradle: 10, maven: 10 } as const;
 

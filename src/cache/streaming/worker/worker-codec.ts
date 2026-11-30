@@ -26,7 +26,14 @@ import { Readable, type Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createGzip } from 'node:zlib';
 import { pack } from '../../../../build/patched-tar-stream/index.js';
-import { add, decodeRecord, encodeRecord, tuple, type Value } from '../codec/encoding';
+import {
+  add,
+  decodeRecord,
+  encodeRecord,
+  RECORD_BYTES,
+  tuple,
+  type Value,
+} from '../codec/encoding';
 import { readWorkerTransport, type WorkerTarHeader } from './worker-transport';
 import {
   WorkerState,
@@ -78,53 +85,65 @@ export async function readWorkerArchive(
             if (at !== bytes.length) {
               throw new Error('Truncated control body.');
             }
-            const value = decodeRecord(bytes),
-              name =
-                state.sequence === 0 && tuple(value)[0] === 'identity'
-                  ? '.mammoth-meta/identity.json'
-                  : tuple(value)[0] === 'complete'
-                    ? '.mammoth-meta/complete.json'
-                    : `.mammoth-meta/${add(state.sequence)}.json`;
-            if (header.name !== name) {
+            // Identity and complete stand alone; a batch is named by its first sequence.
+            const fixed =
+              header.name === '.mammoth-meta/identity.json'
+                ? 'identity'
+                : header.name === '.mammoth-meta/complete.json'
+                  ? 'complete'
+                  : null;
+            if (!fixed && header.name !== `.mammoth-meta/${add(state.sequence)}.ndjson`) {
               throw new Error('Wrong control member sequence/name.');
             }
-            await state.control(value);
-            await options.event?.(value, transportSignal);
+            let start = 0,
+              records = 0;
+            while (start < bytes.length) {
+              const end = bytes.indexOf(10, start) + 1;
+              if (!end) {
+                throw new Error('Invalid bounded record framing.');
+              }
+              const value = decodeRecord(bytes.subarray(start, end)),
+                tag = tuple(value)[0];
+              if (fixed ? tag !== fixed || records : tag === 'identity' || tag === 'complete') {
+                throw new Error('Wrong control member sequence/name.');
+              }
+              await state.control(value);
+              await options.event?.(value, transportSignal);
+              start = end;
+              records++;
+            }
+            if (!records) {
+              throw new Error('Empty control member.');
+            }
           } finally {
             release();
           }
         } else {
           state.payloadHeader(header);
-          if (header.type === 'directory') {
-            for await (const _ of body) {
-              void _;
-            }
-          } else {
-            const file = state.file,
-              digest = createHash('sha256');
-            let bytes = 0;
-            const observed = (async function* () {
-              for await (const chunk of body) {
-                bytes = add(bytes, chunk.length);
-                if (bytes > header.size) {
-                  throw new Error('Payload length mismatch.');
-                }
-                digest.update(chunk);
-                yield chunk;
+          const file = state.file,
+            digest = createHash('sha256');
+          let bytes = 0;
+          const observed = (async function* () {
+            for await (const chunk of body) {
+              bytes = add(bytes, chunk.length);
+              if (bytes > header.size) {
+                throw new Error('Payload length mismatch.');
               }
-            })();
-            await options.consumeFile(
-              {
-                path: file.path,
-                partition: file.partition,
-                ordinal: file.ordinal,
-                header,
-                body: observed,
-              },
-              transportSignal,
-            );
-            state.body(digest.digest('hex'), bytes);
-          }
+              digest.update(chunk);
+              yield chunk;
+            }
+          })();
+          await options.consumeFile(
+            {
+              path: file.path,
+              partition: file.partition,
+              ordinal: file.ordinal,
+              header,
+              body: observed,
+            },
+            transportSignal,
+          );
+          state.body(digest.digest('hex'), bytes);
         }
       },
       { signal },
@@ -192,9 +211,10 @@ export async function writeWorkerArchive(
   if (external?.aborted) {
     outside();
   }
-  let state: WorkerState;
+  let state: WorkerState, releaseBatch: () => void;
   try {
     state = new WorkerState(options, signal);
+    releaseBatch = options.budget.holdRecord(RECORD_BYTES);
   } catch (error) {
     external?.removeEventListener('abort', outside);
     destination.destroy();
@@ -215,15 +235,38 @@ export async function writeWorkerArchive(
   let iterator: AsyncIterator<WorkerEvent> | undefined,
     pendingNext = false,
     completed = false;
+  // Numbered controls between two payload members share one member of at most RECORD_BYTES.
+  let batch: Buffer[] = [],
+    batched = 0,
+    first = 0;
   async function control(value: Value): Promise<void> {
     await state.control(value);
-    const name =
-      tuple(value)[0] === 'identity'
-        ? '.mammoth-meta/identity.json'
-        : tuple(value)[0] === 'complete'
-          ? '.mammoth-meta/complete.json'
-          : `.mammoth-meta/${state.sequence}.json`;
-    const bytes = encodeRecord(value);
+    const bytes = encodeRecord(value),
+      tag = tuple(value)[0];
+    if (tag === 'identity' || tag === 'complete') {
+      await flush();
+      await member(`.mammoth-meta/${tag}.json`, bytes);
+      return;
+    }
+    if (batched + bytes.length > RECORD_BYTES) {
+      await flush();
+    }
+    if (!batch.length) {
+      first = state.sequence;
+    }
+    batch.push(bytes);
+    batched += bytes.length;
+  }
+  async function flush(): Promise<void> {
+    if (!batch.length) {
+      return;
+    }
+    const bytes = Buffer.concat(batch, batched);
+    batch = [];
+    batched = 0;
+    await member(`.mammoth-meta/${first}.ndjson`, bytes);
+  }
+  async function member(name: string, bytes: Buffer): Promise<void> {
     if (options.work) {
       options.work.controlMembers = add(options.work.controlMembers);
       options.work.controlBodyBytes = add(options.work.controlBodyBytes, bytes.length);
@@ -258,26 +301,9 @@ export async function writeWorkerArchive(
         case 'channel-close':
           await control(state.channelCloseTuple());
           break;
-        case 'dir-open': {
-          if (state.purpose !== 'usage') {
-            const name = state.headerName(e.path, true),
-              header: WorkerTarHeader = { name, type: 'directory', size: 0, mode: 493, mtimeMs: 0 };
-            state.payloadHeader(header);
-            await withAbort(
-              new Promise<void>((resolve, reject) => {
-                const sink = archive.entry(
-                  { name, type: 'directory', mode: 493, mtime: new Date(0) },
-                  Buffer.alloc(0),
-                  (error) => (error ? reject(error) : resolve()),
-                );
-                sink.on('error', () => {});
-              }),
-              signal,
-            );
-          }
+        case 'dir-open':
           await control(['dir-open', state.cid, e.path]);
           break;
-        }
         case 'dir-close':
           await control(['dir-close', state.cid, e.path]);
           break;
@@ -300,6 +326,7 @@ export async function writeWorkerArchive(
           break;
         }
         case 'file': {
+          await flush();
           await withAbort(e.assertStable(signal), signal);
           const name = state.headerName(e.path),
             header: WorkerTarHeader = {
@@ -387,6 +414,7 @@ export async function writeWorkerArchive(
         await output;
       } finally {
         try {
+          releaseBatch();
           await state.dispose();
         } finally {
           external?.removeEventListener('abort', outside);

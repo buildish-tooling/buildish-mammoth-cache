@@ -145,21 +145,24 @@ Unit comparison SHA-256: `b133a1fe7444c45a6546f31fd3c6baf124ad702b3ca85d37c68753
 ### Complete application trace
 
 Documentation wrappers have these meanings: `["identity",tuple]` is the fixed
-identity member, `["control",sequence,tuple]` is its numbered control, directory
-wraps one effective directory header, `["file",ordinal,header,bodyHex]` is a regular
-payload, and `["complete",tuple]` is the fixed final member. Each file is followed
-by its required file-meta control; each directory header is followed by dir-open.
-No wrapper bytes enter event digests. After complete, require the TAR ends and
-clean single-member gzip end, as specified by the wire contract.
+identity member, `["control",sequence,tuple]` is one numbered control record,
+`["file",ordinal,header,bodyHex]` is a regular payload, and `["complete",tuple]` is
+the fixed final member. Each file is followed by its required file-meta control.
+The `worker-tar-v3` archive has no directory members. No wrapper bytes enter event
+digests. After complete, require the TAR ends and clean single-member gzip end, as
+specified by the wire contract.
+
+The trace fixes records, not their grouping into control batches. The reference
+writer groups this trace into the members `identity.json`, `1.ndjson` (controls 1-5),
+the first file, `6.ndjson` (control 6), the second file, `7.ndjson` (controls 7-20)
+and `complete.json`. Any other grouping that follows the
+[member grammar](../cache-protocol/#member-grammar) has the same digests.
 
 ```text
-["identity",["identity",1,"worker-tar-v2","gzip",["github","example/repo","ci","42","A",1,"rev-1","maven"],"e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996",["metadata"]]]
+["identity",["identity",1,"worker-tar-v3","gzip",["github","example/repo","ci","42","A",1,"rev-1","maven"],"e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996",["metadata"]]]
 ["control",1,["channel-open",0,"aggregate",null]]
-["directory",["header",0,"","directory",0,493,0]]
 ["control",2,["dir-open",0,""]]
-["directory",["header",0,"repository","directory",0,493,0]]
 ["control",3,["dir-open",0,"repository"]]
-["directory",["header",0,"repository/g","directory",0,493,0]]
 ["control",4,["dir-open",0,"repository/g"]]
 ["control",5,["unit-open",0,"maven-directory","repository/g","direct"]]
 ["file",1,["header",0,"repository/g/a","file",0,420,0],""]
@@ -170,32 +173,31 @@ clean single-member gzip end, as specified by the wire contract.
 ["control",9,["dir-close",0,"repository/g"]]
 ["control",10,["dir-close",0,"repository"]]
 ["control",11,["dir-close",0,""]]
-["control",12,["channel-close",0,[2,3,1,0,3],"7ef7f5566a5d956bf8fe0df6209b1f89b40f4c40b70f36167907c8bd27641029"]]
+["control",12,["channel-close",0,[2,3,1,0,3],"34db00a2154448773feca97c2ea81e244ebfadff7203c68ce8af76786082d91c"]]
 ["control",13,["channel-open",1,"usage",null]]
 ["control",14,["dir-open",1,""]]
 ["control",15,["dir-close",1,""]]
 ["control",16,["channel-close",1,[0,1,0,0,0],"215cb7b9bfd211b0897b1a79f7e04ea8fd346e3b06a213c3e54e5332dd93568b"]]
 ["control",17,["channel-open",2,"snapshot","metadata"]]
-["directory",["header",2,"","directory",0,493,0]]
 ["control",18,["dir-open",2,""]]
 ["control",19,["dir-close",2,""]]
-["control",20,["channel-close",2,[0,1,0,0,0],"6960e472161ba0ff6c10644640b2c35bf61c5c7935bd83cd2a24d979925f5d20"]]
-["complete",["complete",1,20,2,[2,5,1,0,3],[[0,"aggregate",null,[2,3,1,0,3],"7ef7f5566a5d956bf8fe0df6209b1f89b40f4c40b70f36167907c8bd27641029"],[1,"usage",null,[0,1,0,0,0],"215cb7b9bfd211b0897b1a79f7e04ea8fd346e3b06a213c3e54e5332dd93568b"],[2,"snapshot","metadata",[0,1,0,0,0],"6960e472161ba0ff6c10644640b2c35bf61c5c7935bd83cd2a24d979925f5d20"]],"048e47c1c0d2e5c3af1a98dc18d82190c659d51ea11946eadaba3120cc33b51a"]]
+["control",20,["channel-close",2,[0,1,0,0,0],"daa406c22667f0b626eef3d4d642862f3288aea3822392a6b4165e08018037b4"]]
+["complete",["complete",1,20,2,[2,5,1,0,3],[[0,"aggregate",null,[2,3,1,0,3],"34db00a2154448773feca97c2ea81e244ebfadff7203c68ce8af76786082d91c"],[1,"usage",null,[0,1,0,0,0],"215cb7b9bfd211b0897b1a79f7e04ea8fd346e3b06a213c3e54e5332dd93568b"],[2,"snapshot","metadata",[0,1,0,0,0],"daa406c22667f0b626eef3d4d642862f3288aea3822392a6b4165e08018037b4"]],"e6784dbf12654174b41a4723409e01a5fa196107b3319b3103d2d7a7ebc23b6f"]]
 ```
 
 ### Expected channel and final values
 
 | Channel       | Counts        | Event SHA-256                                                      |
 | ------------- | ------------- | ------------------------------------------------------------------ |
-| 0 (aggregate) | `[2,3,1,0,3]` | `7ef7f5566a5d956bf8fe0df6209b1f89b40f4c40b70f36167907c8bd27641029` |
+| 0 (aggregate) | `[2,3,1,0,3]` | `34db00a2154448773feca97c2ea81e244ebfadff7203c68ce8af76786082d91c` |
 | 1 (usage)     | `[0,1,0,0,0]` | `215cb7b9bfd211b0897b1a79f7e04ea8fd346e3b06a213c3e54e5332dd93568b` |
-| 2 (snapshot)  | `[0,1,0,0,0]` | `6960e472161ba0ff6c10644640b2c35bf61c5c7935bd83cd2a24d979925f5d20` |
+| 2 (snapshot)  | `[0,1,0,0,0]` | `daa406c22667f0b626eef3d4d642862f3288aea3822392a6b4165e08018037b4` |
 
 Total counts: `[2,5,1,0,3]`; last control sequence: `20`; last payload ordinal: `2`.
 
-Final worker-events SHA-256: `048e47c1c0d2e5c3af1a98dc18d82190c659d51ea11946eadaba3120cc33b51a`.
+Final worker-events SHA-256: `e6784dbf12654174b41a4723409e01a5fa196107b3319b3103d2d7a7ebc23b6f`.
 
-Raw SHA-256 of canonical complete body including LF: `056a8bd4528cfa688bc91626a064ecb045e93f9aea3b1785b979c742f8a9920a`.
+Raw SHA-256 of canonical complete body including LF: `6540828f20939ee67087243ad8d4937a24188aa2fbf40ff0cb200de6b755ee83`.
 
 ## W0: no payload files and no contributed snapshot
 
@@ -206,29 +208,28 @@ is not invented by the decoder; caller-side required/optional writer policy stil
 applies. The complete effective trace is:
 
 ```text
-["identity",["identity",1,"worker-tar-v2","gzip",["github","example/repo","ci","42","A",1,"rev-1","maven"],"e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996",[]]]
+["identity",["identity",1,"worker-tar-v3","gzip",["github","example/repo","ci","42","A",1,"rev-1","maven"],"e8aa85638c5a93c13d1acface8b2384e353f71f7a724115f0d143780b665f04c","mammoth-s1-maven-466b0f535613b051d7bed2839b065148f6bdd8e7dbad7be8a64309304b5af996",[]]]
 ["control",1,["channel-open",0,"aggregate",null]]
-["directory",["header",0,"","directory",0,493,0]]
 ["control",2,["dir-open",0,""]]
 ["control",3,["dir-close",0,""]]
-["control",4,["channel-close",0,[0,1,0,0,0],"677790bf6b15798f7e27668a6b97714c330fef67c01d1f8cc20141f6c379fe0f"]]
+["control",4,["channel-close",0,[0,1,0,0,0],"3f6d4af04d7ce5eeb5c12709cf9a75a68e78de930605e33bcdb71e1551198fd1"]]
 ["control",5,["channel-open",1,"usage",null]]
 ["control",6,["dir-open",1,""]]
 ["control",7,["dir-close",1,""]]
 ["control",8,["channel-close",1,[0,1,0,0,0],"215cb7b9bfd211b0897b1a79f7e04ea8fd346e3b06a213c3e54e5332dd93568b"]]
-["complete",["complete",1,8,0,[0,2,0,0,0],[[0,"aggregate",null,[0,1,0,0,0],"677790bf6b15798f7e27668a6b97714c330fef67c01d1f8cc20141f6c379fe0f"],[1,"usage",null,[0,1,0,0,0],"215cb7b9bfd211b0897b1a79f7e04ea8fd346e3b06a213c3e54e5332dd93568b"]],"cabe325e686d027bcc739d19de0db5ae513eb13eaf4df0f3bf67ef22f81033a1"]]
+["complete",["complete",1,8,0,[0,2,0,0,0],[[0,"aggregate",null,[0,1,0,0,0],"3f6d4af04d7ce5eeb5c12709cf9a75a68e78de930605e33bcdb71e1551198fd1"],[1,"usage",null,[0,1,0,0,0],"215cb7b9bfd211b0897b1a79f7e04ea8fd346e3b06a213c3e54e5332dd93568b"]],"3ae86d97a1b114c419701af7e33b1493a9e8a968c0a0c3e3602418ce302d4a2d"]]
 ```
 
 | Channel       | Counts        | Event SHA-256                                                      |
 | ------------- | ------------- | ------------------------------------------------------------------ |
-| 0 (aggregate) | `[0,1,0,0,0]` | `677790bf6b15798f7e27668a6b97714c330fef67c01d1f8cc20141f6c379fe0f` |
+| 0 (aggregate) | `[0,1,0,0,0]` | `3f6d4af04d7ce5eeb5c12709cf9a75a68e78de930605e33bcdb71e1551198fd1` |
 | 1 (usage)     | `[0,1,0,0,0]` | `215cb7b9bfd211b0897b1a79f7e04ea8fd346e3b06a213c3e54e5332dd93568b` |
 
 Total counts: `[0,2,0,0,0]`; last control sequence: `8`; last payload ordinal: `0`.
 
-Final worker-events SHA-256: `cabe325e686d027bcc739d19de0db5ae513eb13eaf4df0f3bf67ef22f81033a1`.
+Final worker-events SHA-256: `3ae86d97a1b114c419701af7e33b1493a9e8a968c0a0c3e3602418ce302d4a2d`.
 
-Raw SHA-256 of canonical complete body including LF: `641ed08ba5a1d76d637300a21f23ee2a5e75caf5054014bb76c8678271901e4e`.
+Raw SHA-256 of canonical complete body including LF: `16a5d640255f6928232d6f2468dc3d0c8aa9dd85ec328a8122682651c72f7b57`.
 
 ## Ordinary-file reduction vectors
 
@@ -283,6 +284,10 @@ must still have complete body/hash/seal verification.
 | W1 omit control 6 (file 1 metadata), deliver the next file header                   | Metadata-required state, before accepting/advancing the pending file.               |
 | W1 control 6 has ordinal 2 or file 2's contentSha                                   | Exact pairing/binding check.                                                        |
 | W1 use worker-tar-v2 identity or six-field file-meta                                | Profile/tuple arity admission rejects before a valid contribution.                  |
+| W1 deliver a directory member, for example `payload/aggregate/repository/`          | Strict member type check; `worker-tar-v3` has regular payload files only.           |
+| W1 name the batch with controls 7-20 `8.ndjson`                                     | Control member name check, from the scalar sequence before its first record.        |
+| W1 put the complete record in the last batch, or a second record in `identity.json` | Fixed members hold exactly their one record; batches hold neither.                  |
+| W1 an empty batch, or a batch whose last record lacks its final LF                  | Bounded record framing, before any record of that batch is accepted.                |
 | W1 change a valid header time, preserve stale channel/archive seals                 | Header remains bound in both accumulators even without standalone header SHA.       |
 | W1 replace body `616263` with `616264`, retain file-meta                            | Body hash mismatch immediately at its metadata, even when that file loses.          |
 | W1 mutate unit count/bodyBytes or final eventSha                                    | Unit or final seal check; provisional staging does not authorize installation.      |

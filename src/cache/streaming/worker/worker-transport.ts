@@ -29,7 +29,7 @@ export const WORKER_TRANSPORT_CHUNK_BYTES = 64 * 1024;
 const QUEUE_BYTES = 16 * 1024;
 export interface WorkerTarHeader {
   readonly name: string;
-  readonly type: 'file' | 'directory';
+  readonly type: 'file';
   readonly size: number;
   readonly mode: number;
   readonly mtimeMs: number;
@@ -220,7 +220,10 @@ export async function readWorkerTransport(
     });
     body.on('error', () => {});
     consumerTask = (async () => {
-      if ((header.type !== 'file' && header.type !== 'directory') || header.mtimeMs === undefined) {
+      if (header.type === 'directory') {
+        throw new Error('Directory member in a worker archive.');
+      }
+      if (header.type !== 'file' || header.mtimeMs === undefined) {
         throw new Error('Missing strict worker header facts.');
       }
       const portable: WorkerTarHeader = {

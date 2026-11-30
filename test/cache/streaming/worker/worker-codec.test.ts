@@ -51,6 +51,7 @@ import {
   workerTrace,
 } from '../protocol-fixtures';
 import { WorkingBudget } from '../../../../src/cache/streaming/codec/working-budget';
+import { ends, tarMember } from '../tar-fixtures';
 
 function expected(): WorkerContext {
   return {
@@ -122,8 +123,8 @@ it.each(
 
 describe('independent literal worker vectors', () => {
   for (const [name, sha] of [
-    ['W0', 'cabe325e686d027bcc739d19de0db5ae513eb13eaf4df0f3bf67ef22f81033a1'],
-    ['W1', '048e47c1c0d2e5c3af1a98dc18d82190c659d51ea11946eadaba3120cc33b51a'],
+    ['W0', '3ae86d97a1b114c419701af7e33b1493a9e8a968c0a0c3e3602418ce302d4a2d'],
+    ['W1', 'e6784dbf12654174b41a4723409e01a5fa196107b3319b3103d2d7a7ebc23b6f'],
   ] as const) {
     it(
       'reads ' + name + ' literal headers/controls and independently derives all seals',
@@ -146,7 +147,7 @@ describe('independent literal worker vectors', () => {
       );
       const actual = await read(output.bytes);
       const controls = trace
-        .filter((w) => w[0] !== 'file' && w[0] !== 'directory')
+        .filter((w) => w[0] !== 'file')
         .map((w) => (w[0] === 'control' ? w[2] : w[1]));
       expect(actual.seen).toEqual(controls);
       expect(actual.result.eventSha).toBe(sha);
@@ -160,6 +161,7 @@ it.each([
   'wrong-content',
   'old-arity',
   'old-profile',
+  'v2-profile',
   'body-tamper',
   'unit-count',
   'final-seal',
@@ -189,6 +191,9 @@ it.each([
   }
   if (mutation === 'old-profile') {
     (trace[0][1] as Value[])[2] = 'worker-tar-v1';
+  }
+  if (mutation === 'v2-profile') {
+    (trace[0][1] as Value[])[2] = 'worker-tar-v2';
   }
   if (mutation === 'body-tamper') {
     trace.find((w) => w[0] === 'file' && w[1] === 2)![3] = '616264';
@@ -233,6 +238,167 @@ it('does not accept a valid application seal before a late gzip failure', async 
     }),
   ).rejects.toThrow('CRC');
   expect(complete).toBe(true);
+});
+// Protocol: docs/dev/cache-protocol-vectors.md#invalid-framing-and-binding-vectors
+describe('control batches', () => {
+  const record = (value: Value) => Buffer.from(JSON.stringify(value) + '\n');
+  const control = (name: string, body: Buffer) => tarMember(name, body, { mode: 384 });
+  // W0 has no payload files: identity.json, 1.ndjson with controls 1-8 and complete.json.
+  function w0(members: (identity: Buffer, controls: Buffer[], complete: Buffer) => Buffer[]) {
+    const trace = workerTrace('W0');
+    return gzipSync(
+      Buffer.concat([
+        ...members(
+          record(trace[0][1]),
+          trace.slice(1, -1).map((w) => record(w[2])),
+          record(trace.at(-1)![1]),
+        ),
+        ends,
+      ]),
+    );
+  }
+  it('reads any grouping of the same records to the same seals', async () => {
+    for (const name of ['W0', 'W1'] as const) {
+      const grouped = await read(traceArchive(workerTrace(name))),
+        single = await read(traceArchive(workerTrace(name), 'single'));
+      expect(single.result.eventSha).toBe(grouped.result.eventSha);
+      expect(single.seen).toEqual(grouped.seen);
+    }
+    const valid = await read(
+      w0((identity, controls, complete) => [
+        control('.mammoth-meta/identity.json', identity),
+        control('.mammoth-meta/1.ndjson', Buffer.concat(controls)),
+        control('.mammoth-meta/complete.json', complete),
+      ]),
+    );
+    expect(valid.result.counts).toEqual([0, 2, 0, 0, 0]);
+  });
+  it.each([
+    [
+      'a batch not named by its first sequence',
+      (i: Buffer, c: Buffer[], e: Buffer) => [
+        control('.mammoth-meta/identity.json', i),
+        control('.mammoth-meta/2.ndjson', Buffer.concat(c)),
+        control('.mammoth-meta/complete.json', e),
+      ],
+      'sequence/name',
+    ],
+    [
+      'one record per v2 control member',
+      (i: Buffer, c: Buffer[], e: Buffer) => [
+        control('.mammoth-meta/identity.json', i),
+        ...c.map((body, n) => control(`.mammoth-meta/${n + 1}.json`, body)),
+        control('.mammoth-meta/complete.json', e),
+      ],
+      'sequence/name',
+    ],
+    [
+      'the complete record inside the last batch',
+      (i: Buffer, c: Buffer[], e: Buffer) => [
+        control('.mammoth-meta/identity.json', i),
+        control('.mammoth-meta/1.ndjson', Buffer.concat([...c, e])),
+      ],
+      'sequence/name',
+    ],
+    [
+      'a second record in identity.json',
+      (i: Buffer, c: Buffer[], e: Buffer) => [
+        control('.mammoth-meta/identity.json', Buffer.concat([i, c[0]])),
+        control('.mammoth-meta/2.ndjson', Buffer.concat(c.slice(1))),
+        control('.mammoth-meta/complete.json', e),
+      ],
+      'sequence/name',
+    ],
+    [
+      'an empty batch',
+      (i: Buffer, c: Buffer[], e: Buffer) => [
+        control('.mammoth-meta/identity.json', i),
+        control('.mammoth-meta/1.ndjson', Buffer.concat(c)),
+        control('.mammoth-meta/9.ndjson', Buffer.alloc(0)),
+        control('.mammoth-meta/complete.json', e),
+      ],
+      'Empty control member',
+    ],
+    [
+      'a last record without its final LF',
+      (i: Buffer, c: Buffer[], e: Buffer) => [
+        control('.mammoth-meta/identity.json', i),
+        control('.mammoth-meta/1.ndjson', Buffer.concat(c).subarray(0, -1)),
+        control('.mammoth-meta/complete.json', e),
+      ],
+      'record framing',
+    ],
+  ])('rejects %s', async (_name, members, message) => {
+    const options = expected();
+    await expect(read(w0(members), options)).rejects.toThrow(message);
+    expect(options.budget.retained).toBe(0);
+    expect((options.membership as FixtureMembership).disposed).toBe(true);
+  });
+  // Controls between two payload files share one bounded member, however many directories
+  // and usage rows a channel has.
+  async function members(files: number, used: number) {
+    async function* events(): AsyncGenerator<WorkerEvent> {
+      yield { type: 'channel-open' };
+      yield { type: 'dir-open', path: '' };
+      for (let n = 0; n < files; n++) {
+        const dir = 'shared/d' + String(n).padStart(4, '0');
+        for (const path of ['shared', dir].slice(n ? 1 : 0)) {
+          yield { type: 'dir-open', path };
+        }
+        yield {
+          type: 'file',
+          path: dir + '/f',
+          size: 1,
+          mode: 420,
+          mtimeMs: 0,
+          bytes: (async function* () {
+            yield Buffer.from('x');
+          })(),
+          assertStable: guard,
+        };
+        yield { type: 'dir-close', path: dir };
+      }
+      if (files) {
+        yield { type: 'dir-close', path: 'shared' };
+      }
+      yield { type: 'dir-close', path: '' };
+      yield { type: 'channel-close' };
+      yield { type: 'channel-open' };
+      yield { type: 'dir-open', path: '' };
+      for (let n = 0; n < used; n++) {
+        yield { type: 'used', name: 'u' + String(n).padStart(4, '0') + 'x'.repeat(200) };
+      }
+      yield { type: 'dir-close', path: '' };
+      yield { type: 'channel-close' };
+    }
+    const options = simple(),
+      work = { tarBytes: 0, controlMembers: 0, controlBodyBytes: 0 },
+      out = await write({ ...options, snapshots: [], assertStable: guard, work }, events());
+    const names: string[] = [];
+    const raw = gunzipSync(out.bytes);
+    for (let at = 0; at + 512 <= raw.length && raw[at];) {
+      const size = parseInt(raw.toString('ascii', at + 124, at + 136), 8) || 0;
+      names.push(raw.toString('utf8', at, at + 100).split('\0')[0]);
+      expect(size).toBeLessThanOrEqual(65536);
+      at += 512 + Math.ceil(size / 512) * 512;
+    }
+    const decoded = await read(out.bytes, simple());
+    expect(decoded.result.counts[0]).toBe(files);
+    expect(options.budget.retained).toBe(0);
+    return { names, work };
+  }
+  it('writes one batch per payload gap and splits a batch only at its byte bound', async () => {
+    const small = await members(10, 0),
+      large = await members(40, 0);
+    // identity, complete, each file and the batch before it, and the trailing batch.
+    expect(small.names).toHaveLength(2 + 2 * 10 + 1);
+    expect(large.names.length - small.names.length).toBe(2 * 30);
+    expect(large.names.filter((n) => n.endsWith('/')).length).toBe(0);
+    // About 70,000 bytes of usage rows need two batches, not one member per row.
+    const usage = await members(0, 330);
+    expect(usage.work.controlBodyBytes).toBeGreaterThan(65536);
+    expect(usage.names.filter((n) => n.endsWith('.ndjson'))).toHaveLength(2);
+  });
 });
 it('detects changed/truncated caller-owned upsert membership evidence', async () => {
   const spool = new FixtureMembership();
@@ -561,10 +727,14 @@ it('reader independently rejects upsert/usage overlap before the now-invalid tra
     const size = parseInt(raw.toString('ascii', at + 124, at + 136), 8) || 0;
     const name = raw.toString('utf8', at, at + 100).split('\0')[0];
     if (name.startsWith('.mammoth-meta/')) {
-      const tuple = JSON.parse(raw.toString('utf8', at + 512, at + 512 + size));
-      if (tuple[0] === 'used') {
+      const body = raw.toString('utf8', at + 512, at + 512 + size),
+        records = body.split('\n');
+      const index = records.findIndex((record) => record.startsWith('["used",'));
+      if (index >= 0) {
+        const tuple = JSON.parse(records[index]);
         tuple[2] = 'a';
-        const replacement = Buffer.from(JSON.stringify(tuple) + '\n');
+        records[index] = JSON.stringify(tuple);
+        const replacement = Buffer.from(records.join('\n'));
         expect(replacement.length).toBe(size);
         replacement.copy(raw, at + 512);
         changed = true;
@@ -910,7 +1080,7 @@ it('rejects a missing workspace wrapper on the independent reader path', async (
       [
         'identity',
         1,
-        'worker-tar-v2',
+        'worker-tar-v3',
         'gzip',
         options.context,
         options.model.id,
@@ -922,7 +1092,6 @@ it('rejects a missing workspace wrapper on the independent reader path', async (
   ];
   let sequence = 1;
   for (const path of ['', 'caches', 'caches/8.10', 'caches/8.10/transforms', workspace]) {
-    trace.push(['directory', ['header', 0, path, 'directory', 0, 493, 0]]);
     trace.push(['control', ++sequence, ['dir-open', 0, path]]);
   }
   trace.push(['control', sequence + 1, ['dir-close', 0, workspace]]);
@@ -1049,7 +1218,7 @@ it('rejects unknown Gradle layouts in imported archives rather than applying loc
       [
         'identity',
         1,
-        'worker-tar-v2',
+        'worker-tar-v3',
         'gzip',
         [...options.context],
         options.model.id,
@@ -1060,7 +1229,6 @@ it('rejects unknown Gradle layouts in imported archives rather than applying loc
     ['control', 1, ['channel-open', 0, 'aggregate', null]],
   ];
   for (const [i, path] of ['', 'caches', 'caches/transforms-3'].entries()) {
-    trace.push(['directory', ['header', 0, path, 'directory', 0, 493, 0]]);
     trace.push(['control', i + 2, ['dir-open', 0, path]]);
   }
   trace.push(['file', 0, ['header', 0, 'caches/transforms-3/body', 'file', 0, 420, 0], '']);
@@ -1125,8 +1293,8 @@ it.each(['channel', 'archive'] as const)(
           if (collecting) {
             rows.push(control);
           }
-        } else if (collecting && (wrapped[0] === 'file' || wrapped[0] === 'directory')) {
-          rows.push(wrapped[0] === 'file' ? wrapped[2] : wrapped[1]);
+        } else if (collecting && wrapped[0] === 'file') {
+          rows.push(wrapped[2]);
         }
       }
       ((trace.at(-1)![1] as Value[])[5] as Value[][])[0][4] = sha;
@@ -1172,9 +1340,10 @@ it('writes and reads empty and nonempty files with zero standalone header-domain
     expect(bodyStreamsStarted).toBe(2);
     expect(bodyBytes).toBe(3);
     const controls = workerTrace('W1')
-      .filter((row) => row[0] !== 'file' && row[0] !== 'directory')
+      .filter((row) => row[0] !== 'file')
       .map((row) => (row[0] === 'control' ? row[2] : row[1]));
-    expect(work.controlMembers).toBe(controls.length);
+    // identity.json, 1.ndjson, 6.ndjson, 7.ndjson and complete.json.
+    expect(work.controlMembers).toBe(5);
     expect(work.controlBodyBytes).toBe(
       controls.reduce<number>((sum, row) => sum + Buffer.byteLength(JSON.stringify(row)) + 1, 0),
     );

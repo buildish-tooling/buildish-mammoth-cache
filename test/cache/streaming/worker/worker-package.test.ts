@@ -76,7 +76,9 @@ it.each([false, true])(
       },
     });
     expect(bodyBytes).toBe(7);
-    expect(controls).toBe(archive.work.controlMembers);
+    // Identity, complete and one batch before, between and after the two files.
+    expect(archive.work.controlMembers).toBe(5);
+    expect(controls).toBeGreaterThan(archive.work.controlMembers);
     await writeFile(
       path.join(f.root, 'd/a'),
       'source changes after freezing do not change retries',
