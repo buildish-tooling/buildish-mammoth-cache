@@ -60,7 +60,11 @@ describe('unit-surface table', () => {
           '^' +
             n
               .split('/')
-              .map((s) => (s === '<version>' ? '[0-9][^/]*' : s.replace('*', '[^/]+')))
+              .map((s) =>
+                s === '<version>'
+                  ? '[0-9][^/]*'
+                  : s.replace(/[.+?^${}()|[\]\\]/gu, '\\$&').replaceAll('*', '[^/]+'),
+              )
               .join('/') +
             '(?:/|$)',
           'u',

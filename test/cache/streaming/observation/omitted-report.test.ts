@@ -84,7 +84,7 @@ describe('createOmittedSummaryLines', () => {
     const row = markdown.find((line) => line.startsWith('| <code>p'))!;
     // Three unescaped cell separators plus the outer pipes.
     expect(row.replaceAll('\\|', '').split('|')).toHaveLength(5);
-    expect(row).not.toMatch(/<\/code><script>|<script>/u);
+    expect(row).not.toMatch(/<\/code><script>|<script>/iu);
     expect(row).toContain('\\<script\\>');
     expect(row).toContain('\\*y\\*\\[z\\]\\(u\\)');
   });
