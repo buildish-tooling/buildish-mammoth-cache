@@ -469,6 +469,14 @@ rules. See [restore admission failures](../troubleshooting/#restore-admission-fa
 Two worker jobs with the same name would produce the same artifact name and the aggregator would
 only see one of them. Matrix cells share their job ID; see [Matrix jobs](#matrix-jobs).
 
+**Compare the job summaries when contributions go missing.** Every job's prepare summary shows its
+producer name, its cache family and who publishes each single-writer partition. A worker's post
+summary repeats its producer name with the attempt it uploaded. The aggregator lists the workers
+it merged with their attempts and the listed jobs it found no artifact for. It warns when workers
+in its cache family uploaded artifacts that match no requested job. It also notes worker artifacts
+from other Mammoth cache families in the same run, which is expected when jobs use different
+`cache-key-prefix` values or build tools.
+
 **The aggregator must declare `needs` for every consumed worker and optional metadata writer.** This ensures all deltas are uploaded
 before the aggregator starts and consumes them during prepare.
 

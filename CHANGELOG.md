@@ -28,6 +28,13 @@ limitations under the License.
   or the partition stays empty. The documentation already described this warning, but it was
   not emitted.
 
+- Show each job's producer name, cache family and single-writer partition ownership in its
+  prepare summary, and a worker's producer name and attempt in its post summary. An aggregator's
+  summary also lists the merged workers with their attempts and the listed jobs without an
+  artifact. The aggregator warns when artifacts in its cache family match no requested job, and
+  notes worker artifacts from other Mammoth cache families. Worker selection is unchanged.
+  Summary warnings are now escaped list items.
+
 ## 0.8.2
 
 - Package a worker's contribution without checking each directory again after the post capture

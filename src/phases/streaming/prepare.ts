@@ -49,7 +49,9 @@ import {
   prepareStreaming,
   type SnapshotFallback,
   type StreamingPrepareResult,
+  type WorkerDiscoveryReport,
 } from '../../cache/streaming/prepare';
+import { escapeSummaryText } from '../../util/html';
 import { dependencyGcSchedule } from '../../cache/streaming/lifecycle/dependency-gc-schedule';
 import { MetadataBaseRestore } from '../../cache/streaming/metadata/metadata-base-restore';
 import type { MetadataGeneration } from '../../cache/streaming/metadata/metadata-base-records';
@@ -265,7 +267,8 @@ async function runStreamingPrepareImpl(d: StreamingPrepareDependencies) {
       return { outcome: 'disabled' as const };
     }
     const model = cacheModel(adapter, config),
-      notices: string[] = [];
+      notices: string[] = [],
+      topology: Topology = { discovery: null, missing: [], fallbacks: [] };
     const result = await prepareStreaming({
       ...options,
       maxDirectoryEntries: config.cacheMaxDirectoryEntries,
@@ -303,16 +306,27 @@ async function runStreamingPrepareImpl(d: StreamingPrepareDependencies) {
         }
       },
       allowMissingDependentJobs: config.allowMissingDependentJobs,
+      onWorkerDiscovery: (report) => {
+        topology.discovery = report;
+        const notice = unmatchedProducersNotice(report);
+        if (notice) {
+          host.warning(notice);
+          notices.push(notice);
+        }
+      },
       onSnapshotFallbacks: (fallbacks) => {
+        topology.fallbacks = fallbacks;
         for (const notice of fallbacks.map(snapshotFallbackNotice)) {
           host.warning(notice);
           notices.push(notice);
         }
       },
-      onMissingDependentJobs: (jobs) =>
+      onMissingDependentJobs: (jobs) => {
+        topology.missing = jobs;
         host.warning(
           `Dependent jobs without a worker artifact: ${jobs.join(', ')}. The available workers are merged, but this run cannot reach full sweep coverage.`,
-        ),
+        );
+      },
       onWorkerGenerationMismatch: (job) =>
         host.warning(
           `Worker '${job}' observed a different cache generation. Its usage does not qualify for periodic GC.`,
@@ -358,7 +372,10 @@ async function runStreamingPrepareImpl(d: StreamingPrepareDependencies) {
       result.restoreStatus,
     );
     host.setOutput('dependency-gc-due', result.dependencyGc!.due);
-    await prepareSummary(d, result.restoreStatus, notices);
+    await prepareSummary(d, result.restoreStatus, [
+      ...topologyLines(config, model, context[4], topology),
+      ...notices.map((notice) => '- Warning: ' + escapeSummaryText(notice)),
+    ]);
     if (tool === 'gradle' && !result.dependencyLayer) {
       host.setOutput('gradle-ro-dep-cache', '');
     }
@@ -434,10 +451,90 @@ function snapshotFallbackNotice(f: SnapshotFallback): string {
   );
 }
 
+/** What an aggregator's prepare observed about its producers, for the job summary. */
+interface Topology {
+  discovery: WorkerDiscoveryReport | null;
+  missing: readonly string[];
+  fallbacks: readonly SnapshotFallback[];
+}
+
+function unmatchedProducersNotice(report: WorkerDiscoveryReport): string | undefined {
+  const producers = report.unmatched?.producers ?? 0;
+  if (!producers) {
+    return undefined;
+  }
+  return (
+    `${producers} worker producer${producers > 1 ? 's' : ''} in this cache family uploaded ` +
+    'artifacts that match no requested job, so they were not merged. Check that dependent-jobs ' +
+    "lists every worker, using each matrix cell's github-job-name."
+  );
+}
+
+const code = (text: string) => '<code>' + escapeSummaryText(text) + '</code>';
+
+/** Identities users must align across jobs, and what an aggregator merged. */
+function topologyLines(
+  config: NormalizedActionConfig,
+  model: ReturnType<typeof cacheModel>,
+  producer: string,
+  topology: Topology,
+): string[] {
+  const aggregator = config.jobMode === 'distributed-aggregator' && !config.readOnly;
+  const lines = ['', `- Producer: ${code(producer)}`, `- Cache family: ${code(model.family)}`];
+  for (const p of model.partitions.filter((p) => p[3] === 'single-writer')) {
+    const writer = p[4],
+      fallback = topology.fallbacks.find((f) => f.partition === p[0]);
+    const source = config.readOnly
+      ? writer === null
+        ? 'no writer configured'
+        : `writer ${code(writer)}`
+      : config.jobMode === 'standalone'
+        ? 'published by this job'
+        : writer === producer
+          ? aggregator
+            ? "this aggregator's own snapshot (named writer)"
+            : 'this job uploads its snapshot (named writer)'
+          : writer === null
+            ? aggregator
+              ? "this aggregator's own snapshot (no writer configured)"
+              : 'published by the aggregator (no writer configured)'
+            : fallback
+              ? fallback.previous
+                ? `previous snapshot kept (writer ${code(writer)} absent)`
+                : `empty (writer ${code(writer)} absent, no previous snapshot)`
+              : aggregator
+                ? `snapshot from ${code(writer)}`
+                : `written by ${code(writer)}`;
+    lines.push(`- Partition ${code(p[0])}: ${source}`);
+  }
+  if (aggregator) {
+    const discovery = topology.discovery;
+    lines.push(
+      discovery === null
+        ? '- Merged workers: none requested (dependent-jobs is empty)'
+        : '- Merged workers: ' +
+            (discovery.selected.length
+              ? discovery.selected.map((s) => `${code(s.job)} (attempt ${s.attempt})`).join(', ')
+              : 'none'),
+    );
+    if (topology.missing.length) {
+      lines.push('- Listed but missing: ' + topology.missing.map(code).join(', '));
+    }
+    const others = discovery?.unmatched?.otherFamilies ?? 0;
+    if (others) {
+      lines.push(
+        `- Not considered: worker artifacts from ${others} other Mammoth cache ` +
+          `famil${others > 1 ? 'ies' : 'y'} in this run`,
+      );
+    }
+  }
+  return lines;
+}
+
 async function prepareSummary(
   d: StreamingPrepareDependencies,
   outcome: string,
-  notices: readonly string[] = [],
+  details: readonly string[] = [],
 ) {
   const assert = () => {
     d.signal?.throwIfAborted();
@@ -452,7 +549,7 @@ async function prepareSummary(
     '## Mammoth cache prepare',
     `Mode: ${d.config.jobMode}; read-only: ${d.config.readOnly}.`,
     `Base cache: ${outcome}.`,
-    ...notices,
+    ...details,
   ]);
   assert();
 }

@@ -42,6 +42,7 @@ import {
 } from '../../../src/build-tool/gradle/build-result-capture-scripts';
 import { JOB_PREPARE_FAILED_STATE } from '../../../src/guard/job-single-run';
 import { memoryArtifacts } from './memory-artifact-fixture';
+import { escapeSummaryText } from '../../../src/util/html';
 import { fixture, captureLines, setGenerationSweepAt } from './provider-composition-fixtures';
 
 it.each(['maven', 'gradle'] as const)(
@@ -475,7 +476,9 @@ it.each([
     expect(notices).toHaveLength(1);
     expect(notices[0]).toMatch(writerNoticePattern);
     expect(notices[0]).toContain(`(for example "${example}")`);
-    expect(f.sink.publishSummary).toHaveBeenCalledWith(expect.arrayContaining([notices[0]]));
+    expect(f.sink.publishSummary).toHaveBeenCalledWith(
+      expect.arrayContaining(['- Warning: ' + escapeSummaryText(notices[0])]),
+    );
   },
 );
 
@@ -500,6 +503,9 @@ it.each([
   ).toEqual([]);
 });
 
+const code = (text: string) => '<code>' + escapeSummaryText(text) + '</code>';
+const summaryLines = (f: Awaited<ReturnType<typeof fixture>>) =>
+  (f.sink.publishSummary.mock.calls[0] as unknown as [readonly string[]])[0];
 const fallbackNotices = (f: Awaited<ReturnType<typeof fixture>>) =>
   f.warning.mock.calls.map(([line]) => line).filter((line) => /^Writer '/.test(line));
 
@@ -514,7 +520,10 @@ it('an aggregator warns and summarizes when a named writer contributes nothing o
       'No previous snapshot exists, so the partition stays empty.',
   ]);
   expect(f.sink.publishSummary).toHaveBeenCalledWith(
-    expect.arrayContaining([fallbackNotices(f)[0]]),
+    expect.arrayContaining([
+      '- Warning: ' + escapeSummaryText(fallbackNotices(f)[0]),
+      `- Partition ${code('meta')}: empty (writer ${code('worker-a')} absent, no previous snapshot)`,
+    ]),
   );
 });
 
@@ -545,23 +554,36 @@ it('an aggregator reports that it keeps the previous snapshot of an absent named
   ]);
 });
 
-it('an aggregator does not warn when the named writer contributed its snapshot', async () => {
-  const service = memoryArtifacts(),
-    partitions = metadataPartitions('worker-a');
-  const worker = await fixture('gradle', {
-    'job-mode': 'distributed-worker',
-    'cache-partitions': partitions,
-  });
-  const workerDeps = {
+async function uploadWorker(
+  service: ReturnType<typeof memoryArtifacts>,
+  job: string,
+  inputs: Record<string, string>,
+) {
+  const worker = await fixture('gradle', { 'job-mode': 'distributed-worker', ...inputs });
+  await runStreamingPrepare({
     ...worker.deps,
-    ciProvider: { ...worker.deps.ciProvider, context: { ...worker.ci, jobName: 'worker-a' } },
-  };
-  await runStreamingPrepare(workerDeps);
+    ciProvider: { ...worker.deps.ciProvider, context: { ...worker.ci, jobName: job } },
+  });
   await mkdir(worker.home + '/meta');
-  await writeFile(worker.home + '/meta/index', 'resolved');
+  await writeFile(worker.home + '/meta/index', 'resolved by ' + job);
   expect(
     (await runStreamingPost({ ...worker.post, artifactBackend: async () => service.api })).outcome,
   ).toBe('worker-uploaded');
+  return worker;
+}
+
+it('an aggregator reports merged, ignored and other-family workers without a writer fallback', async () => {
+  const service = memoryArtifacts(),
+    partitions = metadataPartitions('worker-a');
+  const writer = await uploadWorker(service, 'worker-a', { 'cache-partitions': partitions });
+  expect(writer.sink.publishSummary).toHaveBeenCalledWith(
+    expect.arrayContaining([`- Producer: ${code('worker-a')} (attempt 1)`]),
+  );
+  await uploadWorker(service, 'worker-b', { 'cache-partitions': partitions });
+  await uploadWorker(service, 'worker-c', {
+    'cache-partitions': partitions,
+    'cache-key-prefix': 'other-family-',
+  });
 
   const f = await fixture('gradle', {
     'job-mode': 'distributed-aggregator',
@@ -572,10 +594,58 @@ it('an aggregator does not warn when the named writer contributed its snapshot',
     ...f.deps,
     ciProvider: { ...f.deps.ciProvider, context: { ...f.ci, jobName: 'aggregator' } },
     artifactBackend: async () => service.api,
+    reportSink: async () => f.sink,
   });
   expect(fallbackNotices(f)).toEqual([]);
-  expect(await readFile(f.home + '/meta/index', 'utf8')).toBe('resolved');
-}, 20_000);
+  expect(await readFile(f.home + '/meta/index', 'utf8')).toBe('resolved by worker-a');
+  const ignored =
+    '1 worker producer in this cache family uploaded artifacts that match no requested job, ' +
+    "so they were not merged. Check that dependent-jobs lists every worker, using each matrix cell's " +
+    'github-job-name.';
+  expect(f.warning).toHaveBeenCalledWith(ignored);
+  const summary = summaryLines(f);
+  expect(summary).toEqual(
+    expect.arrayContaining([
+      `- Producer: ${code('aggregator')}`,
+      `- Partition ${code('meta')}: snapshot from ${code('worker-a')}`,
+      `- Merged workers: ${code('worker-a')} (attempt 1)`,
+      '- Not considered: worker artifacts from 1 other Mammoth cache family in this run',
+      '- Warning: ' + escapeSummaryText(ignored),
+    ]),
+  );
+  expect(summary.some((line) => line.startsWith('- Cache family: <code>mammoth'))).toBe(true);
+}, 30_000);
+
+it.each([
+  [
+    'aggregator without requests',
+    { 'job-mode': 'distributed-aggregator' },
+    undefined,
+    '- Merged workers: none requested (dependent-jobs is empty)',
+  ],
+  ['standalone', {}, 'worker-a', `- Partition ${code('meta')}: published by this job`],
+  [
+    'worker that is not the writer',
+    { 'job-mode': 'distributed-worker' },
+    'worker-a',
+    `- Partition ${code('meta')}: written by ${code('worker-a')}`,
+  ],
+  [
+    'read-only job',
+    { 'read-only': 'true' },
+    'worker-a',
+    `- Partition ${code('meta')}: writer ${code('worker-a')}`,
+  ],
+] as const)('summarizes the topology of a %s', async (_name, inputs, writer, line) => {
+  const f = await fixture('gradle', {
+    ...inputs,
+    'cache-partitions': metadataPartitions(writer),
+  });
+  await runStreamingPrepare({ ...f.deps, reportSink: async () => f.sink });
+  expect(summaryLines(f)).toEqual(
+    expect.arrayContaining([`- Producer: ${code(f.ci.jobName)}`, line]),
+  );
+});
 
 it.each(['base', 'read-only', 'worker', 'disabled'] as const)(
   'selects Gradle capture only after prepare admission, preserving %s ordinary-hook behavior',

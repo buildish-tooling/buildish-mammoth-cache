@@ -65,6 +65,16 @@ export async function freezeWorkerArtifact(
   const name = workerArtifactName(store.codec.options.model, store.codec.options.context, view);
   return FrozenWorkerArchive.package(store, view, name, budget, options);
 }
+/** Distinct unmatched producers in this family, and distinct other Mammoth families. */
+export interface UnmatchedWorkerArtifacts {
+  readonly producers: number;
+  readonly otherFamilies: number;
+}
+
+// `<family>-w<producer hash>-a<attempt>-d<decision>.tar.gz`, see `workerArtifactName`.
+const WORKER_ARTIFACT_NAME =
+  /^(mammoth-s1-(?:gradle|maven)-[a-f0-9]{64})-w([a-f0-9]{64})-a[1-9][0-9]*-d[a-f0-9]{64}\.tar\.gz$/;
+
 // Protocol: docs/dev/cache-protocol.md#worker-artifact-names-and-discovery.
 // Eligibility/ambiguity follows delta/discovery.ts: greatest attempt <= selected
 // execution attempt, optional ONLY when no candidate exists. A required producer is skipped
@@ -79,6 +89,8 @@ export async function discoverWorkerArtifacts(
     readonly scope?: ArtifactLookupScope;
     readonly signal?: AbortSignal;
     readonly allowMissingRequired?: boolean;
+    /** Reports listed worker artifacts that no request matched; never affects selection. */
+    readonly onUnmatched?: (unmatched: UnmatchedWorkerArtifacts) => void;
   } = {},
 ): Promise<readonly SelectedWorkerArtifact[]> {
   if (requests.length > 16) {
@@ -116,12 +128,16 @@ export async function discoverWorkerArtifacts(
   });
   const artifacts = await backend.listArtifacts({ latest: false, scope });
   signal.throwIfAborted();
+  const unmatchedProducers = new Set<string>(),
+    otherFamilies = new Set<string>();
   for (const artifact of artifacts) {
+    let matched = false;
     for (const s of state) {
       const attempt = workerArtifactAttempt(artifact.name, s.prefix);
       if (attempt === null) {
         continue;
       }
+      matched = true;
       s.candidate = true;
       if (attempt > execution[5]) {
         continue;
@@ -134,6 +150,20 @@ export async function discoverWorkerArtifacts(
         s.ambiguous = true;
       }
     }
+    const foreign = matched ? null : WORKER_ARTIFACT_NAME.exec(artifact.name);
+    if (foreign) {
+      if (foreign[1] === model.family) {
+        unmatchedProducers.add(foreign[2]!);
+      } else {
+        otherFamilies.add(foreign[1]!);
+      }
+    }
+  }
+  if (unmatchedProducers.size || otherFamilies.size) {
+    options.onUnmatched?.({
+      producers: unmatchedProducers.size,
+      otherFamilies: otherFamilies.size,
+    });
   }
   const result: SelectedWorkerArtifact[] = [];
   for (const s of state) {

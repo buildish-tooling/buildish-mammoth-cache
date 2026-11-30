@@ -58,7 +58,11 @@ import { InstallScratch } from './install/install-scratch';
 import type { CarriedTree } from './install/install-carried';
 import { freezeMetadataInstallPlan } from './install/install-plan';
 import { executeInstall } from './install/install-execute';
-import { discoverWorkerArtifacts, acquireWorkerArtifacts } from './worker/worker-service';
+import {
+  discoverWorkerArtifacts,
+  acquireWorkerArtifacts,
+  type UnmatchedWorkerArtifacts,
+} from './worker/worker-service';
 import type { DownloadedWorkerArchive } from './worker/worker-download';
 import { mergeWorkerArchives, type WorkerMergeResult } from './worker/worker-merge';
 import { ordinaryOrder } from './codec/reduction';
@@ -118,6 +122,8 @@ export interface StreamingPrepareRequest extends LifecycleOptions, LayerInputs {
   /** Lets an aggregator proceed without dependent jobs that uploaded no artifact. */
   readonly allowMissingDependentJobs?: boolean;
   readonly onMissingDependentJobs?: (jobs: readonly string[]) => void;
+  /** Reporting only: the selected worker artifacts and listed artifacts no request matched. */
+  readonly onWorkerDiscovery?: (report: WorkerDiscoveryReport) => void;
   /** Single-writer partitions whose named writer contributed nothing, so the base view carries. */
   readonly onSnapshotFallbacks?: (fallbacks: readonly SnapshotFallback[]) => void;
   readonly saveAnchor: (anchor: string) => void;
@@ -132,6 +138,11 @@ export interface StreamingPrepareRequest extends LifecycleOptions, LayerInputs {
   ) => Promise<void>;
   readonly now?: () => number;
   readonly fail?: Failpoint;
+}
+
+export interface WorkerDiscoveryReport {
+  readonly selected: readonly { readonly job: string; readonly attempt: number }[];
+  readonly unmatched: UnmatchedWorkerArtifacts | null;
 }
 
 export interface SnapshotFallback {
@@ -371,12 +382,18 @@ export async function prepareStreaming(
         throw new Error('Required artifact backend is missing.');
       }
       const backend = await request.artifactBackend();
+      let unmatched: UnmatchedWorkerArtifacts | null = null;
       const selected = await timed(options, 'worker discovery', () =>
         discoverWorkerArtifacts(backend, request.model, request.context, requests, {
           signal,
           allowMissingRequired: request.allowMissingDependentJobs,
+          onUnmatched: (u) => (unmatched = u),
         }),
       );
+      request.onWorkerDiscovery?.({
+        selected: selected.map((s) => ({ job: s.context[4], attempt: s.context[5] })),
+        unmatched,
+      });
       // A missing job contributes nothing, and its authoritative snapshots fall back to the base.
       // It stays in the required set, so it still prevents full sweep coverage.
       const missing = [...required].filter(

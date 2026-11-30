@@ -35,6 +35,7 @@
  */
 
 import { timed } from '../../util/timing';
+import { escapeSummaryText } from '../../util/html';
 import { hostTiming } from '../../host/timing';
 import {
   decideSingleRunFinalizeExecution,
@@ -305,7 +306,16 @@ async function runStreamingPostImpl(d: StreamingPostDependencies) {
     } catch {
       // Omitted-file diagnostics must not change the finalization outcome.
     }
-    const sink = await emit(host, d, await loadReport(), [], result.outcome, omittedSummary);
+    const { role, context } = opened.store.codec.options;
+    // Lets users match this contribution with the aggregator's merged-workers line.
+    const producer =
+      role === 'distributed-worker'
+        ? ['', `- Producer: <code>${escapeSummaryText(context[4])}</code> (attempt ${context[5]})`]
+        : [];
+    const sink = await emit(host, d, await loadReport(), [], result.outcome, [
+      ...producer,
+      ...omittedSummary,
+    ]);
     try {
       if (sink && omitted?.files) {
         sink.publishLogGroup(OMITTED_LOG_GROUP, createOmittedLogLines(omitted), (line) =>
