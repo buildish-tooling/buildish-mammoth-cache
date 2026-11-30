@@ -45,7 +45,11 @@ import { createCachePartitions } from '../../cache/model';
 import { resolveCacheModel, lineageId, invocationId } from '../../cache/streaming/codec/model';
 import { lineagePrefix } from '../../cache/streaming/codec/native-records';
 import { contextSchema } from '../../cache/streaming/codec/schema';
-import { prepareStreaming, type StreamingPrepareResult } from '../../cache/streaming/prepare';
+import {
+  prepareStreaming,
+  type SnapshotFallback,
+  type StreamingPrepareResult,
+} from '../../cache/streaming/prepare';
 import { dependencyGcSchedule } from '../../cache/streaming/lifecycle/dependency-gc-schedule';
 import { MetadataBaseRestore } from '../../cache/streaming/metadata/metadata-base-restore';
 import type { MetadataGeneration } from '../../cache/streaming/metadata/metadata-base-records';
@@ -260,7 +264,8 @@ async function runStreamingPrepareImpl(d: StreamingPrepareDependencies) {
       }
       return { outcome: 'disabled' as const };
     }
-    const model = cacheModel(adapter, config);
+    const model = cacheModel(adapter, config),
+      notices: string[] = [];
     const result = await prepareStreaming({
       ...options,
       maxDirectoryEntries: config.cacheMaxDirectoryEntries,
@@ -298,6 +303,12 @@ async function runStreamingPrepareImpl(d: StreamingPrepareDependencies) {
         }
       },
       allowMissingDependentJobs: config.allowMissingDependentJobs,
+      onSnapshotFallbacks: (fallbacks) => {
+        for (const notice of fallbacks.map(snapshotFallbackNotice)) {
+          host.warning(notice);
+          notices.push(notice);
+        }
+      },
       onMissingDependentJobs: (jobs) =>
         host.warning(
           `Dependent jobs without a worker artifact: ${jobs.join(', ')}. The available workers are merged, but this run cannot reach full sweep coverage.`,
@@ -328,6 +339,7 @@ async function runStreamingPrepareImpl(d: StreamingPrepareDependencies) {
     const writerNotice = unassignedWriterNotice(config, model.partitions);
     if (writerNotice) {
       host.warning(writerNotice);
+      notices.push(writerNotice);
     }
     for (const [key, value] of Object.entries(provisioning?.additionalOutputs ?? {})) {
       host.setOutput(key, value);
@@ -346,7 +358,7 @@ async function runStreamingPrepareImpl(d: StreamingPrepareDependencies) {
       result.restoreStatus,
     );
     host.setOutput('dependency-gc-due', result.dependencyGc!.due);
-    await prepareSummary(d, result.restoreStatus, writerNotice ? [writerNotice] : []);
+    await prepareSummary(d, result.restoreStatus, notices);
     if (tool === 'gradle' && !result.dependencyLayer) {
       host.setOutput('gradle-ro-dep-cache', '');
     }
@@ -410,6 +422,15 @@ function unassignedWriterNotice(
     `${ids.join(', ')}. This aggregator publishes its own snapshot, which changes only if this ` +
     "job runs the build tool itself; workers' updates are not published. " +
     `Set the same "writer" (for example "${example}") on the cache-partitions entry in every job.`
+  );
+}
+
+function snapshotFallbackNotice(f: SnapshotFallback): string {
+  return (
+    `Writer '${f.writer}' contributed no snapshot for single-writer partition '${f.partition}'. ` +
+    (f.previous
+      ? 'The previous snapshot is published unchanged.'
+      : 'No previous snapshot exists, so the partition stays empty.')
   );
 }
 

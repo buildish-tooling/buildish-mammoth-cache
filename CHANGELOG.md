@@ -23,6 +23,11 @@ limitations under the License.
   publishes its own snapshot, which does not pick up workers' updates. The documentation already
   described this warning, but it was not emitted.
 
+- Warn in a writable aggregator's prepare step and job summary when a named single-writer
+  `writer` contributed no snapshot, and say whether the previous snapshot is published unchanged
+  or the partition stays empty. The documentation already described this warning, but it was
+  not emitted.
+
 ## 0.8.2
 
 - Package a worker's contribution without checking each directory again after the post capture

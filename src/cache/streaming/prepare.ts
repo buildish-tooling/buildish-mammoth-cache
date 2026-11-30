@@ -118,6 +118,8 @@ export interface StreamingPrepareRequest extends LifecycleOptions, LayerInputs {
   /** Lets an aggregator proceed without dependent jobs that uploaded no artifact. */
   readonly allowMissingDependentJobs?: boolean;
   readonly onMissingDependentJobs?: (jobs: readonly string[]) => void;
+  /** Single-writer partitions whose named writer contributed nothing, so the base view carries. */
+  readonly onSnapshotFallbacks?: (fallbacks: readonly SnapshotFallback[]) => void;
   readonly saveAnchor: (anchor: string) => void;
   readonly cacheBackend: () => Promise<BaseCacheBackend>;
   readonly artifactBackend?: () => Promise<WorkflowArtifactBackend>;
@@ -130,6 +132,13 @@ export interface StreamingPrepareRequest extends LifecycleOptions, LayerInputs {
   ) => Promise<void>;
   readonly now?: () => number;
   readonly fail?: Failpoint;
+}
+
+export interface SnapshotFallback {
+  readonly partition: string;
+  readonly writer: string;
+  /** False when no previous snapshot was restored, so the partition starts empty. */
+  readonly previous: boolean;
 }
 
 export type PrepareRestoreStatus =
@@ -392,7 +401,8 @@ export async function prepareStreaming(
       !(await hasPotentialOverlayChanges(store, store.root.path, '', options));
     const selectedJobs = new Set(downloads.map((download) => download.context[4]));
     // Pins already refer to the exact materialized base BEFORE extras or worker overlays.
-    const fallback = new Map<string, MetadataSnapshot>();
+    const fallback = new Map<string, MetadataSnapshot>(),
+      fallbacks: SnapshotFallback[] = [];
     for (const entry of restored.entries) {
       const partition = request.model.partitions.find((p) => p[0] === entry[1])!;
       if (
@@ -428,6 +438,14 @@ export async function prepareStreaming(
       }
       snapshots.add(snapshot);
       fallback.set(entry[1], snapshot);
+      fallbacks.push({
+        partition: entry[1],
+        writer: partition[4]!,
+        previous: entry[2] === 'available' || entry[2] === 'empty',
+      });
+    }
+    if (fallbacks.length) {
+      request.onSnapshotFallbacks?.(fallbacks);
     }
     if (downloads.length) {
       merged = await timed(options, 'shared worker validation and merge', () =>

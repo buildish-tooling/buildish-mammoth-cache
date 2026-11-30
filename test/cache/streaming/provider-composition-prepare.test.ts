@@ -500,6 +500,83 @@ it.each([
   ).toEqual([]);
 });
 
+const fallbackNotices = (f: Awaited<ReturnType<typeof fixture>>) =>
+  f.warning.mock.calls.map(([line]) => line).filter((line) => /^Writer '/.test(line));
+
+it('an aggregator warns and summarizes when a named writer contributes nothing on a miss', async () => {
+  const f = await fixture('gradle', {
+    'job-mode': 'distributed-aggregator',
+    'cache-partitions': metadataPartitions('worker-a'),
+  });
+  await runStreamingPrepare({ ...f.deps, reportSink: async () => f.sink });
+  expect(fallbackNotices(f)).toEqual([
+    "Writer 'worker-a' contributed no snapshot for single-writer partition 'meta'. " +
+      'No previous snapshot exists, so the partition stays empty.',
+  ]);
+  expect(f.sink.publishSummary).toHaveBeenCalledWith(
+    expect.arrayContaining([fallbackNotices(f)[0]]),
+  );
+});
+
+it('an aggregator reports that it keeps the previous snapshot of an absent named writer', async () => {
+  const partitions = metadataPartitions('worker-a');
+  const publisher = await fixture('gradle', { 'cache-partitions': partitions });
+  await runStreamingPrepare(publisher.deps);
+  await mkdir(publisher.home + '/meta');
+  await writeFile(publisher.home + '/meta/index', 'resolved');
+  const published = await runStreamingPost({
+    ...publisher.post,
+    lifecycle: publisher.deps.lifecycle,
+  });
+  expect(published.outcome).toBe('published');
+
+  const f = await fixture('gradle', {
+    'job-mode': 'distributed-aggregator',
+    'cache-partitions': partitions,
+  });
+  await runStreamingPrepare({
+    ...f.deps,
+    cacheBackend: async () => publisher.sdk.backend,
+    reportSink: async () => f.sink,
+  });
+  expect(fallbackNotices(f)).toEqual([
+    "Writer 'worker-a' contributed no snapshot for single-writer partition 'meta'. " +
+      'The previous snapshot is published unchanged.',
+  ]);
+});
+
+it('an aggregator does not warn when the named writer contributed its snapshot', async () => {
+  const service = memoryArtifacts(),
+    partitions = metadataPartitions('worker-a');
+  const worker = await fixture('gradle', {
+    'job-mode': 'distributed-worker',
+    'cache-partitions': partitions,
+  });
+  const workerDeps = {
+    ...worker.deps,
+    ciProvider: { ...worker.deps.ciProvider, context: { ...worker.ci, jobName: 'worker-a' } },
+  };
+  await runStreamingPrepare(workerDeps);
+  await mkdir(worker.home + '/meta');
+  await writeFile(worker.home + '/meta/index', 'resolved');
+  expect(
+    (await runStreamingPost({ ...worker.post, artifactBackend: async () => service.api })).outcome,
+  ).toBe('worker-uploaded');
+
+  const f = await fixture('gradle', {
+    'job-mode': 'distributed-aggregator',
+    'cache-partitions': partitions,
+    'dependent-jobs': 'worker-a',
+  });
+  await runStreamingPrepare({
+    ...f.deps,
+    ciProvider: { ...f.deps.ciProvider, context: { ...f.ci, jobName: 'aggregator' } },
+    artifactBackend: async () => service.api,
+  });
+  expect(fallbackNotices(f)).toEqual([]);
+  expect(await readFile(f.home + '/meta/index', 'utf8')).toBe('resolved');
+}, 20_000);
+
 it.each(['base', 'read-only', 'worker', 'disabled'] as const)(
   'selects Gradle capture only after prepare admission, preserving %s ordinary-hook behavior',
   async (mode) => {
