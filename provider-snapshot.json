@@ -6,7 +6,7 @@
       "type": "git-tags",
       "displayName": "Mammoth Cache Git tags",
       "baseUrl": "https://github.com/buildish-tooling/buildish-mammoth-cache",
-      "fetchedAt": "2026-11-30T20:09:10.328283+00:00"
+      "fetchedAt": "2026-11-30T20:09:22.299520+00:00"
     }
   ],
   "records": [
@@ -405,13 +405,35 @@
       "releaseNotes": {
         "path": "release-notes/0.8.2.md"
       }
+    },
+    {
+      "provider": "mammoth-cache-tags",
+      "kind": "released",
+      "componentSlug": "mammoth-cache",
+      "artifactKey": "mammoth-cache",
+      "version": "0.8.3",
+      "tag": "v0.8.3",
+      "commitSha": "65ddd064c5808439f62d090138655ac6eb59dffb",
+      "externalId": "git:buildish-mammoth-cache:v0.8.3",
+      "externalUrl": "https://github.com/buildish-tooling/buildish-mammoth-cache/releases/tag/v0.8.3",
+      "releaseLine": "0.8",
+      "publicationState": "published",
+      "publishedAt": "2026-11-30T19:59:44Z",
+      "docsSource": {
+        "repository": "https://github.com/buildish-tooling/buildish-mammoth-cache",
+        "root": "docs",
+        "ref": "65ddd064c5808439f62d090138655ac6eb59dffb"
+      },
+      "releaseNotes": {
+        "path": "release-notes/0.8.3.md"
+      }
     }
   ],
   "artifacts": [
     {
       "componentSlug": "mammoth-cache",
       "artifactKey": "mammoth-cache",
-      "latestStable": "0.8.2",
+      "latestStable": "0.8.3",
       "releaseLines": [
         {
           "key": "0.1",
@@ -443,7 +465,7 @@
         },
         {
           "key": "0.8",
-          "latest": "0.8.2"
+          "latest": "0.8.3"
         }
       ]
     }
