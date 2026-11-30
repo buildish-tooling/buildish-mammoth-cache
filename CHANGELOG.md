@@ -18,6 +18,8 @@ limitations under the License.
 
 ## Unreleased
 
+## 0.8.2
+
 - Package a worker's contribution without checking each directory again after the post capture
   walked it. Each packaged file is still checked on its opened handle before and after its body
   is read.

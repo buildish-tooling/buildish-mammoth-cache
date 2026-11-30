@@ -1,6 +1,6 @@
 {
   "name": "buildish-mammoth-cache",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "scripts": {
     "test": "vitest run",
     "clean": "node -e \"for (const path of [\\\"dist\\\",\\\"coverage\\\",\\\"build/test-runs\\\"]) { require(\\\"fs\\\").rmSync(path, { recursive: true, force: true }); }\"",
