@@ -18,6 +18,8 @@ limitations under the License.
 
 ## Unreleased
 
+## 0.8.4
+
 - Cache Gradle's `caches/modules-2/resources-*` store, such as `maven-metadata.xml` listings for
   dynamic and snapshot versions, in the `module-support` partition. Its previous
   `caches/resources-*/**` include matched no directory that Gradle creates, so restored dependency
