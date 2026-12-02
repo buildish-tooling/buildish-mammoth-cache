@@ -64,6 +64,11 @@ export interface CiJobContext {
   readonly defaultBranch: string;
   /** Whether the current execution originates from a pull request event. */
   readonly isPullRequest: boolean;
+  /**
+   * Whether the job runs on a self-hosted runner, which may keep the workspace and build-tool
+   * state for later jobs. Absent when the provider does not report it.
+   */
+  readonly selfHostedRunner?: boolean;
   /** Repository slug in `owner/name` form. */
   readonly repository: string;
   /** Workflow display name as exposed by the provider. */

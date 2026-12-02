@@ -51,7 +51,8 @@ import {
   type StreamingPrepareResult,
   type WorkerDiscoveryReport,
 } from '../../cache/streaming/prepare';
-import { escapeSummaryText } from '../../util/html';
+import { createHtmlLink, escapeSummaryText } from '../../util/html';
+import { SELF_HOSTED_RUNNERS_DOCS_URL } from '../../util/docs-links';
 import { dependencyGcSchedule } from '../../cache/streaming/lifecycle/dependency-gc-schedule';
 import { MetadataBaseRestore } from '../../cache/streaming/metadata/metadata-base-restore';
 import type { MetadataGeneration } from '../../cache/streaming/metadata/metadata-base-records';
@@ -73,7 +74,7 @@ import {
 } from '../../guard/job-single-run';
 import type { LifecycleOptions } from '../../cache/streaming/lifecycle/lifecycle-options';
 import type { BuildToolAdapter, BuildToolProvisioning } from '../../build-tool/types';
-import type { CiPlatformAdapter } from '../../ci';
+import type { CiJobContext, CiPlatformAdapter } from '../../ci';
 import type { NormalizedActionConfig } from '../../config/types';
 import type {
   HostStateStore,
@@ -659,8 +660,24 @@ async function prepareSummary(
     `Mode: ${d.config.jobMode}; read-only: ${d.config.readOnly}.`,
     `Base cache: ${outcome}.`,
     ...details,
+    ...selfHostedPullRequestNote(d.ciProvider.context),
   ]);
   assert();
+}
+
+/**
+ * Read-only mode keeps a pull-request build from saving the shared cache, but a persistent
+ * self-hosted runner keeps its workspace and build-tool state for later jobs.
+ */
+function selfHostedPullRequestNote(ci: CiJobContext): string[] {
+  return ci.isPullRequest && ci.selfHostedRunner
+    ? [
+        '- Note: this pull-request build runs on a self-hosted runner. Unless the runner is ' +
+          'ephemeral or dedicated to untrusted builds, state left in the workspace or the build ' +
+          'tool home is visible to later jobs. ' +
+          createHtmlLink(SELF_HOSTED_RUNNERS_DOCS_URL, 'Runner isolation guidance'),
+      ]
+    : [];
 }
 
 /**

@@ -42,7 +42,8 @@ import {
 } from '../../../src/build-tool/gradle/build-result-capture-scripts';
 import { JOB_PREPARE_FAILED_STATE } from '../../../src/guard/job-single-run';
 import { memoryArtifacts } from './memory-artifact-fixture';
-import { escapeSummaryText } from '../../../src/util/html';
+import { escapeHtml, escapeSummaryText } from '../../../src/util/html';
+import { SELF_HOSTED_RUNNERS_DOCS_URL } from '../../../src/util/docs-links';
 import { fixture, captureLines, setGenerationSweepAt } from './provider-composition-fixtures';
 
 it.each(['maven', 'gradle'] as const)(
@@ -508,6 +509,34 @@ const summaryLines = (f: Awaited<ReturnType<typeof fixture>>) =>
   (f.sink.publishSummary.mock.calls[0] as unknown as [readonly string[]])[0];
 const fallbackNotices = (f: Awaited<ReturnType<typeof fixture>>) =>
   f.warning.mock.calls.map(([line]) => line).filter((line) => /^Writer '/.test(line));
+
+it.each([
+  ['pull request on a self-hosted runner', true, true, true],
+  ['push on a self-hosted runner', false, true, false],
+  ['pull request on a GitHub-hosted runner', true, false, false],
+] as const)(
+  'self-hosted runner note for %s',
+  async (_name, isPullRequest, selfHostedRunner, expected) => {
+    const f = await fixture('gradle');
+    await runStreamingPrepare({
+      ...f.deps,
+      ciProvider: {
+        ...f.deps.ciProvider,
+        context: { ...f.ci, isPullRequest, selfHostedRunner },
+      },
+      reportSink: async () => f.sink,
+    });
+    const notes = summaryLines(f).filter((line) => line.startsWith('- Note: '));
+    if (expected) {
+      expect(notes).toHaveLength(1);
+      expect(notes[0]).toContain(
+        `<a href="${escapeHtml(SELF_HOSTED_RUNNERS_DOCS_URL)}">Runner isolation guidance</a>`,
+      );
+    } else {
+      expect(notes).toEqual([]);
+    }
+  },
+);
 
 it('an aggregator warns and summarizes when a named writer contributes nothing on a miss', async () => {
   const f = await fixture('gradle', {

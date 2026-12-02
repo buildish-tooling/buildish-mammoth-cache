@@ -39,3 +39,6 @@ export const MATRIX_JOBS_DOCS_URL = releasedDocsUrl('user/distributed-jobs/#matr
 export const RESTORE_ADMISSION_DOCS_URL = releasedDocsUrl(
   'user/troubleshooting/#restore-admission-failures',
 );
+
+/** Released security guidance for state that persistent self-hosted runners keep between jobs. */
+export const SELF_HOSTED_RUNNERS_DOCS_URL = releasedDocsUrl('user/security/#self-hosted-runners');

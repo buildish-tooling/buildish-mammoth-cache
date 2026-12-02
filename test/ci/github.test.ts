@@ -186,6 +186,25 @@ describe('createGitHubContext', () => {
     expect(context.jobName).toBe('worker_a');
   });
 
+  it.each([
+    ['self-hosted', true],
+    ['github-hosted', false],
+    [undefined, false],
+  ])('reports RUNNER_ENVIRONMENT=%s as selfHostedRunner=%s', (runnerEnvironment, expected) => {
+    const context = createGitHubContext({
+      env: {
+        GITHUB_EVENT_NAME: 'pull_request',
+        GITHUB_REPOSITORY: 'buildish-tooling/buildish',
+        GITHUB_WORKFLOW: 'CI',
+        GITHUB_JOB: 'check',
+        ...(runnerEnvironment ? { RUNNER_ENVIRONMENT: runnerEnvironment } : {}),
+      },
+      eventPayload: { repository: { default_branch: 'main' } },
+    });
+
+    expect(context.selfHostedRunner).toBe(expected);
+  });
+
   it('normalizes runner metadata into cache-safe values', () => {
     const context = createGitHubContext({
       env: {

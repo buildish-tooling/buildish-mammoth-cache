@@ -18,6 +18,12 @@ limitations under the License.
 
 ## Unreleased
 
+- Add a note to the prepare step's job summary when a `pull_request` or `pull_request_target`
+  build runs on a self-hosted runner. Read-only mode stops such builds from saving the shared
+  cache, but a persistent runner keeps workspace and build-tool state for later jobs. The note
+  links to new security guidance on runner isolation and on Gradle's configuration cache and
+  isolated projects.
+
 ## 0.8.4
 
 - Cache Gradle's `caches/modules-2/resources-*` store, such as `maven-metadata.xml` listings for

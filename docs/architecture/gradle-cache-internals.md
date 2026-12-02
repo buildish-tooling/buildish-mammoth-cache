@@ -439,7 +439,8 @@ required `GRADLE_ENCRYPTION_KEY` secret shared by all jobs, and handling for ent
 credentials. A hit skips only the configuration phase, after Gradle has checked the recorded
 inputs, which saves little in most builds. Gradle recommends
 [read-only mode](https://docs.gradle.org/current/userguide/configuration_cache_enabling.html#config_cache:usage:read_only)
-on ephemeral CI runners instead.
+on ephemeral CI runners instead. For workflow guidance, see
+[Gradle configuration cache and isolated projects](../../user/security/#configuration-cache).
 
 ## Native libraries: `native/`
 

@@ -130,6 +130,58 @@ because all PR builds fall back to it via the restore key chain.
   generation becomes the newest entry. Treat cache write access with the same sensitivity as push
   access.
 
+### Gradle configuration cache and isolated projects {#configuration-cache}
+
+Enabling Gradle's configuration cache, or isolated projects, which turns the configuration cache
+on, does not change who controls the build code a job runs. It does add files that can hold
+secrets:
+
+- Configuration-cache entries live in the project's `.gradle/configuration-cache/` directory.
+  They can contain values read during configuration, such as environment variables, system
+  properties and credentials held in task state.
+- The entries are encrypted with a key from the Gradle user home's `caches/<version>/cc-keystore/`
+  directory, or from the `GRADLE_ENCRYPTION_KEY` environment variable. Anyone with both the
+  entries and the key can read them.
+
+This action never caches `.gradle/` directories of the project, and always excludes the keystore
+(see [Hard cache safety exclusions](#hard-cache-safety-exclusions)). Other workflow steps can still
+move these files off the runner:
+
+- Do not upload the project's `.gradle/` directory or the whole workspace with
+  `actions/upload-artifact`, including in "upload on failure" debugging steps.
+- Do not combine this action with another step that caches the Gradle user home, such as
+  `actions/cache` on `~/.gradle` or the `cache: gradle` input of `actions/setup-java`. Such a step
+  can save the keystore.
+- Do not define `GRADLE_ENCRYPTION_KEY` as a repository or organization secret. It is needed
+  only to share entries between machines; a shared key makes any leaked entry readable.
+- Read secrets lazily in build logic, for example with `providers.environmentVariable(...)` wired
+  into a task property, instead of reading their values during configuration.
+- In `workflow_run` workflows, which run with secrets, do not download a pull-request build's
+  workspace or `.gradle/` directory.
+
+On ephemeral runners, entries are rarely reused because every job starts from a fresh checkout.
+Gradle's configuration-cache
+[read-only mode](https://docs.gradle.org/current/userguide/configuration_cache_enabling.html#config_cache:usage:read_only)
+avoids storing entries that no later build loads.
+
+### Self-hosted runners and pull requests {#self-hosted-runners}
+
+Ephemeral GitHub-hosted runners discard the workspace and the build tool's user home after each
+job. Persistent self-hosted runners keep them, so state written by one job is visible to later
+jobs on the same runner:
+
+- Gradle configuration-cache entries and their key, which may contain secrets from trusted jobs.
+- Init scripts, wrapper distributions, dependencies and Maven local-repository content, which a
+  pull-request build could modify for a later trusted build.
+
+Read-only mode stops pull-request builds from saving the shared cache, but it does not protect
+state that stays on the runner. This action is not a sandbox for build code. Run pull-request
+builds and trusted builds with secrets on separate runners, or use ephemeral or just-in-time
+runners, or remove the workspace and the build tool's user home between jobs.
+
+When this action runs for a `pull_request` or `pull_request_target` event on a self-hosted runner,
+its prepare step adds a note to the job summary that links to this section.
+
 ### Hard cache safety exclusions
 
 The following paths are excluded from every active partition unconditionally and cannot be overridden.

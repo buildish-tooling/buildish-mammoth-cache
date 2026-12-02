@@ -188,6 +188,7 @@ export function createGitHubContext(options: GitHubContextOptions = {}): CiJobCo
     runnerArch: normalizeRunnerArch(env.RUNNER_ARCH),
     defaultBranch,
     isPullRequest,
+    selfHostedRunner: env.RUNNER_ENVIRONMENT?.trim() === 'self-hosted',
     repository: env.GITHUB_REPOSITORY?.trim() || 'unknown/unknown',
     workflowName: env.GITHUB_WORKFLOW?.trim() || 'unknown-workflow',
     jobName:
