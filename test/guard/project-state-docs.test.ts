@@ -81,7 +81,9 @@ describe('project-state documentation', () => {
     const securityPolicy = await readFile('SECURITY.md', 'utf8');
 
     expect(homepage).not.toMatch(/Pre-release status|does not have a published release yet/u);
-    expect(homepage).toMatch(/\]\(releases\/\d+\.\d+\.\d+\/user\/getting-started\/\)/u);
+    expect(homepage).toContain(
+      '](releases/{{< buildish-component-version >}}/user/getting-started/)',
+    );
     expect(homepage).toContain('kind="docs"');
     expect(homepage).not.toMatch(/Bounded cache growth|Save\\ndelta/u);
     expect(securityPolicy).not.toMatch(/has not published a release/u);
