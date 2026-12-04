@@ -68,7 +68,7 @@
     "@typescript-eslint/parser": "8.74.0",
     "@vitest/coverage-v8": "5.1.2",
     "esbuild": "0.28.2",
-    "eslint": "10.15.0",
+    "eslint": "10.16.0",
     "eslint-config-prettier": "10.1.9",
     "eslint-plugin-regexp": "3.3.3",
     "gts": "7.0.0",
