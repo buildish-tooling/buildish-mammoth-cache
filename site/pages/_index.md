@@ -29,7 +29,7 @@ juggling, and unchanged standalone runs publish no duplicate generation.
 ---
 
 {{< buildish-button appearance="primary" >}}
-[Read the {{< buildish-component-version >}} getting-started guide](releases/0.2.2/user/getting-started/)
+[Read the {{< buildish-component-version >}} getting-started guide](releases/{{< buildish-component-version >}}/user/getting-started/)
 {{< /buildish-button >}}
 
 {{< buildish-component-link kind="docs" label="Release documentation" appearance="primary" >}}
