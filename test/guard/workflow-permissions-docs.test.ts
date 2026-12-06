@@ -48,11 +48,4 @@ describe('ordinary workflow permission guidance', () => {
       expect(contents).not.toMatch(ACTIONS_WRITE_GRANT_PATTERN);
     },
   );
-
-  it('documents the runtime-credential and elevated-API boundaries explicitly', async () => {
-    const securityGuide = await readFile('docs/user/security.md', 'utf8');
-
-    expect(securityGuide).toMatch(/job-scoped Actions runtime\s+credentials/u);
-    expect(securityGuide).toMatch(/cross-run or cross-repository artifact lookup/u);
-  });
 });

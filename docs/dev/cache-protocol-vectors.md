@@ -25,7 +25,9 @@ limitations under the License.
 These **normative vectors** accompany the [worker wire contract](../cache-protocol/).
 They fix expected bytes and hashes independently of an implementation's round trip.
 Later conformance-test comments must cite `docs/dev/cache-protocol-vectors.md` and
-the relevant heading so changed fixtures remain tied to this contract.
+the relevant heading so changed fixtures remain tied to this contract. Tests locate
+vector blocks by the ID prefix of their heading, such as `W0:` or `M2:`, so keep
+those IDs stable when rewording headings.
 They do not demonstrate that a production TAR parser, SDK adapter or lifecycle has
 passed qualification. Changes to the contract must update/review these vectors too.
 Later conformance tests must compare both encoder and independently structured
@@ -408,7 +410,7 @@ These are record fragments, not a valid empty unit: exactly one matching directo
 insert and its full source evidence are mandatory, as specified in the
 [local install contract](../cache-lifecycle-protocol/#install-batches-and-recovery).
 
-## Metadata-only base and local pin
+## M2: metadata-only base and local pin
 
 These vectors describe the metadata-only reader/writer/handoff profiles.
 Worker TAR grammar remains v2; family v2 and generation-v4 change the family and all
