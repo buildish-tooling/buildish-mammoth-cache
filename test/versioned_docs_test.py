@@ -1111,10 +1111,11 @@ class VersionedDocsScriptsTest(unittest.TestCase):
         self.assertEqual(
             readme.read_text(),
             f"# Intro\n\n{manage.README_START}\n\n"
-            f"{manage.readme_block('0.1.3', sha)}\n\n{manage.README_END}\n\nTail\n",
+            f"{manage.readme_block('0.1.3', sha, False)}\n\n{manage.README_END}\n\nTail\n",
         )
         self.assertIn(f"gradle@{sha} # v0.1.3", readme.read_text())
         self.assertIn(f"maven@{sha} # v0.1.3", readme.read_text())
+        self.assertNotIn("migration guide", readme.read_text())
         commit(source)
         commit(source / "docs/releases")
         # A repeated import leaves an up-to-date README untouched.
@@ -1130,6 +1131,31 @@ class VersionedDocsScriptsTest(unittest.TestCase):
         commit(source / "docs/releases")
         run(source, "import", "--version", "0.1.2")
         self.assertEqual(readme.read_text(), pinned)
+
+    def test_readme_links_migration_guide_only_from_releases_containing_it(
+        self,
+    ) -> None:
+        source = self.source
+        manage = load_manage()
+        readme = source / "README.md"
+        readme.write_text(f"{manage.README_START}\n{manage.README_END}\n")
+        (source / "docs/user").mkdir()
+        (source / manage.MIGRATION_GUIDE).write_text("guide\n")
+        release(source, "0.1.4", "new docs\n")
+        run(source, "checkout", "--create")
+        run(source, "import")
+        self.assertIn(
+            "[migration guide](https://buildish.org/components/mammoth-cache/"
+            "releases/0.1.4/user/migration/)",
+            readme.read_text(),
+        )
+        commit(source)
+        commit(source / "docs/releases")
+        (source / manage.MIGRATION_GUIDE).unlink()
+        release(source, "0.1.5", "no guide\n")
+        run(source, "import")
+        self.assertIn("# v0.1.5", readme.read_text())
+        self.assertNotIn("migration guide", readme.read_text())
 
     def test_readme_without_markers_is_untouched_and_malformed_fails_early(
         self,

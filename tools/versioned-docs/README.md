@@ -149,7 +149,8 @@ Commit and publish only with separate authorization.
 
 Import also pins the source checkout's `README.md` quick start to the inventory's
 `latestStable`. It rewrites the block between the `latest-release` markers with the
-`uses:` refs for both Actions, at that release's recorded tag commit. A README without
+`uses:` refs for both Actions, at that release's recorded tag commit. When that commit
+contains `docs/user/migration.md`, the block also links the release's migration guide. A README without
 markers is left alone. Malformed markers fail the import before any docs are written.
 The README change is unstaged in the source checkout; review and commit it on the source
 branch separately.

@@ -37,6 +37,9 @@ juggling, and unchanged standalone runs publish no duplicate generation.
 _Docs cover workflow usage, configuration, cache-partition behaviour, security notes, and
 maintenance guidance._
 
+Switching from `setup-gradle`, `setup-java` or `actions/cache` caching? Follow the
+[migration guide](releases/{{< buildish-component-version >}}/user/migration/).
+
 ## Current scope
 
 Mammoth Cache currently targets dependency and build-tool cache orchestration on GitHub Actions;
