@@ -334,7 +334,7 @@ installation or unavailable process evidence. Ensure Gradle builds and any
 consumers have finished, including nested builds and background daemons. The
 Action can safely stop registered Gradle daemons when it can establish ownership.
 Required aggregator publication fails when that evidence is unavailable.
-A standalone save can be skipped with a diagnostic. For Maven, finish all
+A standalone save or a worker upload can be skipped with a diagnostic. For Maven, finish all
 repository users before post.
 
 A failed or unconfirmed worker upload reports any retained immutable package.

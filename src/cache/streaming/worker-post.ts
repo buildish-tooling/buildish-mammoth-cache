@@ -15,9 +15,11 @@
  */
 
 /**
- * `postStreamingWorker`: post for distributed workers. It captures observations like base
- * post, runs ordinary GC on its writable head, builds the worker archive from the selected
- * contributions and uploads it once (`worker-uploaded`, or `abandoned`).
+ * `postStreamingWorker`: post for distributed workers. Like base post it first settles
+ * build-tool consumers, then captures observations, runs ordinary GC on its writable head,
+ * builds the worker archive from the selected contributions and uploads it once
+ * (`worker-uploaded`, or `abandoned`). Consumers that cannot settle skip the upload
+ * (`skipped-not-quiescent`).
  * `postFailedPrepareLayer` is the cleanup-only post for a Gradle seed or overlay whose
  * prepare did not reach its activation marker.
  */
@@ -97,7 +99,11 @@ export async function postStreamingWorker(input: WorkerPostRequest) {
     await attempt.finish(terminal);
   };
   let failure: unknown,
-    answer: { outcome: 'abandoned' } | { outcome: 'worker-uploaded'; name: string } | undefined;
+    answer:
+      | { outcome: 'abandoned' }
+      | { outcome: 'worker-uploaded'; name: string }
+      | { outcome: 'skipped-not-quiescent'; message: string }
+      | undefined;
   try {
     if (
       store.codec.options.role !== 'distributed-worker' ||
@@ -107,30 +113,39 @@ export async function postStreamingWorker(input: WorkerPostRequest) {
     }
     if (attempt.state[4] === 'completed') {
       const terminal = attempt.state[7]!;
-      if (terminal[1] !== 'abandoned' && terminal[1] !== 'worker-uploaded') {
+      await attempt.guard();
+      if (terminal[1] === 'abandoned') {
+        answer = { outcome: 'abandoned' };
+      } else if (terminal[1] === 'worker-uploaded') {
+        answer = { outcome: 'worker-uploaded', name: terminal[4]! };
+      } else if (terminal[1] === 'skipped-not-quiescent') {
+        answer = { outcome: 'skipped-not-quiescent', message: 'consumers remain.' };
+      } else {
         throw new Error('Worker has no completion artifact.');
       }
-      await attempt.guard();
-      answer =
-        terminal[1] === 'abandoned'
-          ? { outcome: 'abandoned' }
-          : { outcome: 'worker-uploaded', name: terminal[4]! };
     } else {
-      if (seed || overlay) {
-        if (seed) {
-          await dependencyLayer!.verify(store, seed);
+      if (seed) {
+        await dependencyLayer!.verify(store, seed);
+      }
+      if (overlay) {
+        if (!request.overlayMount) {
+          throw new Error('OverlayFS mount driver unavailable in post.');
         }
-        if (overlay) {
-          if (!request.overlayMount) {
-            throw new Error('OverlayFS mount driver unavailable in post.');
-          }
-          await verifyOverlay(store, overlay, request.overlayMount);
-        }
-        const gate = await ExclusiveWindow.establish(store, request.budget, {
-          ...request,
-          layeredWorker: attempt.handoff,
-        });
-        if (gate.status !== 'ready') {
+        await verifyOverlay(store, overlay, request.overlayMount);
+      }
+      // A cancelled or failed build can leave a busy daemon writing to the cache root.
+      const gate = await timed(
+        request,
+        'consumer quiescence',
+        () =>
+          ExclusiveWindow.establish(store, request.budget, {
+            ...request,
+            workerHandoff: attempt.handoff,
+          }),
+        (r) => r.status,
+      );
+      if (gate.status !== 'ready') {
+        if (seed || overlay) {
           throw new Error(
             'Layer consumers could not settle; ' +
               (seed
@@ -140,121 +155,126 @@ export async function postStreamingWorker(input: WorkerPostRequest) {
               gate.message,
           );
         }
+        const message = 'Worker upload skipped: ' + gate.message;
+        request.onWarning?.(message);
+        await attempt.finish(['outcome', 'skipped-not-quiescent', null, null, null]);
+        answer = { outcome: 'skipped-not-quiescent', message };
+      } else {
         attempt.attachWindow(gate.window);
         settledConsumers = true;
-      }
-      const options = { ...request, signal: attempt.signal, attempt };
-      await request.removeHooks?.();
-      await attempt.guard();
-      if (overlay) {
-        await verifyOverlay(store, overlay, request.overlayMount!);
-        overlayCapture = await attempt.layerLifecycle!.overlay!.capture(store, overlay, options);
-        clearProjection = projectOverlay(store, overlay, overlayCapture.useMerged);
-      }
-      const observation = await timed(options, 'observation capture and index construction', () =>
-        captureObservations(store, {
-          ...options,
-          retainIndex: true,
-          summaries: request.summaries,
-          overlayCapture,
-        }),
-      );
-      captured = observation.index!;
-      const capturedAt = Date.now();
-      const { header, entries, workerSweepCapture } = attempt.handoff;
-      const sweep: WorkerSweepEvidence | undefined =
-        workerSweepCapture && capturedAt >= header[10] && !(await withholdSweepEvidence(request))
-          ? [
-              'sweep-usage',
-              header[8]![0],
-              header[10],
-              capturedAt,
-              entries
-                .filter(
-                  (entry, i) =>
-                    store.codec.options.model.partitions[i][3] === 'aggregate' &&
-                    (entry[2] === 'available' || entry[2] === 'empty'),
-                )
-                .map((entry) => entry[1]),
-            ]
-          : undefined;
-      let backend: WorkflowArtifactBackend | undefined;
-      try {
-        backend = await request.artifactBackend();
-      } catch {
-        /* outgoing provider unavailable */
-      }
-      if (
-        !backend ||
-        !backend.capabilities.supportsRawWorkerArchives ||
-        !backend.capabilities.supportsRetentionDays
-      ) {
-        request.onWarning?.(
-          'Worker publication abandoned: raw upload/retention backend unavailable.',
-        );
-        await captured.dispose();
-        captured = undefined;
-        await finish(['outcome', 'abandoned', null, null, null]);
-        answer = { outcome: 'abandoned' };
-      } else {
-        owner = await timed(options, 'GC', () => GcSurvivorOwner.execute(captured!, options));
-        captured = undefined;
-        const archive = await timed(options, 'worker package construction', () =>
-          freezeWorkerArtifact(
-            backend,
-            store,
-            { survivors: owner!, incompleteUsage: !!overlayCapture, sweep },
-            request.budget,
-            options,
-          ),
-        );
+        const options = { ...request, signal: attempt.signal, attempt };
+        await request.removeHooks?.();
         await attempt.guard();
-        let receipt: Awaited<ReturnType<typeof uploadWorkerArtifact>> | undefined;
-        try {
-          receipt = await timed(
-            options,
-            'outgoing worker SDK save',
-            () =>
-              uploadWorkerArtifact(backend, archive, {
-                signal: attempt.signal,
-                retentionDays: attempt.handoff.header[5],
-              }),
-            () => 'confirmed',
-            (e) =>
-              e instanceof WorkerUploadUnconfirmed
-                ? 'abandoned/unconfirmed'
-                : options.signal?.aborted
-                  ? 'cancelled'
-                  : 'failed',
-          );
-        } catch (error) {
-          if (!(error instanceof WorkerUploadUnconfirmed)) {
-            throw error;
-          }
-          request.onWarning?.(error.message);
+        if (overlay) {
+          await verifyOverlay(store, overlay, request.overlayMount!);
+          overlayCapture = await attempt.layerLifecycle!.overlay!.capture(store, overlay, options);
+          clearProjection = projectOverlay(store, overlay, overlayCapture.useMerged);
         }
-        if (receipt) {
-          await attempt.guard();
-          await timed(
-            { timing: request.timing, signal: request.cleanupSignal },
-            'worker package retirement',
-            () => archive.retireUploaded(),
+        const observation = await timed(options, 'observation capture and index construction', () =>
+          captureObservations(store, {
+            ...options,
+            retainIndex: true,
+            summaries: request.summaries,
+            overlayCapture,
+          }),
+        );
+        captured = observation.index!;
+        const capturedAt = Date.now();
+        const { header, entries, workerSweepCapture } = attempt.handoff;
+        const sweep: WorkerSweepEvidence | undefined =
+          workerSweepCapture && capturedAt >= header[10] && !(await withholdSweepEvidence(request))
+            ? [
+                'sweep-usage',
+                header[8]![0],
+                header[10],
+                capturedAt,
+                entries
+                  .filter(
+                    (entry, i) =>
+                      store.codec.options.model.partitions[i][3] === 'aggregate' &&
+                      (entry[2] === 'available' || entry[2] === 'empty'),
+                  )
+                  .map((entry) => entry[1]),
+              ]
+            : undefined;
+        let backend: WorkflowArtifactBackend | undefined;
+        try {
+          backend = await request.artifactBackend();
+        } catch {
+          /* outgoing provider unavailable */
+        }
+        if (
+          !backend ||
+          !backend.capabilities.supportsRawWorkerArchives ||
+          !backend.capabilities.supportsRetentionDays
+        ) {
+          request.onWarning?.(
+            'Worker publication abandoned: raw upload/retention backend unavailable.',
           );
-          await owner.dispose();
-          owner = undefined;
-          await finish([
-            'outcome',
-            'worker-uploaded',
-            null,
-            receipt.artifact.id,
-            receipt.artifact.name,
-          ]);
-          answer = { outcome: 'worker-uploaded', name: receipt.artifact.name };
-        } else {
-          await owner.dispose();
-          owner = undefined;
+          await captured.dispose();
+          captured = undefined;
           await finish(['outcome', 'abandoned', null, null, null]);
           answer = { outcome: 'abandoned' };
+        } else {
+          owner = await timed(options, 'GC', () => GcSurvivorOwner.execute(captured!, options));
+          captured = undefined;
+          const archive = await timed(options, 'worker package construction', () =>
+            freezeWorkerArtifact(
+              backend,
+              store,
+              { survivors: owner!, incompleteUsage: !!overlayCapture, sweep },
+              request.budget,
+              options,
+            ),
+          );
+          await attempt.guard();
+          let receipt: Awaited<ReturnType<typeof uploadWorkerArtifact>> | undefined;
+          try {
+            receipt = await timed(
+              options,
+              'outgoing worker SDK save',
+              () =>
+                uploadWorkerArtifact(backend, archive, {
+                  signal: attempt.signal,
+                  retentionDays: attempt.handoff.header[5],
+                }),
+              () => 'confirmed',
+              (e) =>
+                e instanceof WorkerUploadUnconfirmed
+                  ? 'abandoned/unconfirmed'
+                  : options.signal?.aborted
+                    ? 'cancelled'
+                    : 'failed',
+            );
+          } catch (error) {
+            if (!(error instanceof WorkerUploadUnconfirmed)) {
+              throw error;
+            }
+            request.onWarning?.(error.message);
+          }
+          if (receipt) {
+            await attempt.guard();
+            await timed(
+              { timing: request.timing, signal: request.cleanupSignal },
+              'worker package retirement',
+              () => archive.retireUploaded(),
+            );
+            await owner.dispose();
+            owner = undefined;
+            await finish([
+              'outcome',
+              'worker-uploaded',
+              null,
+              receipt.artifact.id,
+              receipt.artifact.name,
+            ]);
+            answer = { outcome: 'worker-uploaded', name: receipt.artifact.name };
+          } else {
+            await owner.dispose();
+            owner = undefined;
+            await finish(['outcome', 'abandoned', null, null, null]);
+            answer = { outcome: 'abandoned' };
+          }
         }
       }
     }
@@ -357,7 +377,7 @@ export async function postFailedPrepareLayer(
     }
     const gate = await ExclusiveWindow.establish(store, input.budget, {
       ...input,
-      layeredWorker: attempt.handoff,
+      workerHandoff: attempt.handoff,
     });
     if (gate.status !== 'ready') {
       throw new Error('Failed-prepare consumers could not settle: ' + gate.message);

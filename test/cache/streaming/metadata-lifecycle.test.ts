@@ -168,7 +168,7 @@ async function prepare(
     artifactBackend: config.artifacts ? async () => config.artifacts! : undefined,
     provision: async () => {},
     installHooks: async (store) => {
-      if (model.tuple[2] === 'gradle' && config.role !== 'distributed-worker') {
+      if (model.tuple[2] === 'gradle') {
         await store.makeParents(registrationDirectory(store) + '/placeholder');
       }
       await config.hooks?.();
@@ -929,6 +929,7 @@ it('preserves unchanged Gradle objects through a real worker overlay and fresh w
         budget: worker.budget,
         artifactBackend: async () => artifacts.api,
         assertCurrent: () => undefined,
+        lifecycle: gradleLifecycle,
       })
     ).outcome,
   ).toBe('worker-uploaded');
@@ -1054,6 +1055,7 @@ it('keeps protected worker-head GC ordinary while the shared family isolates ord
     budget: worker.budget,
     artifactBackend: async () => artifacts.api,
     assertCurrent: (): undefined => {},
+    lifecycle: gradleLifecycle,
   });
   expect(result.outcome).toBe('worker-uploaded');
   expect(await worker.store.root.stat('dependencies/shared/old.jar')).toBeNull();

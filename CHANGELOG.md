@@ -23,6 +23,12 @@ limitations under the License.
   cache, but a persistent runner keeps workspace and build-tool state for later jobs. The note
   links to new security guidance on runner isolation and on Gradle's configuration cache and
   isolated projects.
+- Stop registered Gradle daemons in distributed worker post before capturing, garbage-collecting
+  and packaging the Gradle user home. Workers without a dependency layer used to skip this step,
+  so after a cancelled or failed build they could read and garbage-collect a cache that a busy
+  daemon was still writing. When the daemons cannot be stopped, the worker now skips its upload
+  with a warning, like a standalone save. The aggregator reports that worker as missing and merges
+  the others.
 
 ## 0.8.4
 

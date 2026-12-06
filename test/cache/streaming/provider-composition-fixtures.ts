@@ -155,6 +155,7 @@ export async function fixture(
     removeHooks,
     loadReport,
     reportSink: async () => sink,
+    lifecycle: deps.lifecycle,
   };
   return {
     root,

@@ -489,7 +489,8 @@ before the aggregator starts and consumes them during prepare.
 **Choose whether aggregation should run after worker failures.** Use `if: always()` together with
 trusted event/ref conditions when you want to consume valid envelopes from failed builds or report
 missing envelopes. A skipped worker or a missing post upload, including after cancellation, leaves
-its envelope absent. By default the aggregator warns, merges the available envelopes and does not
+its envelope absent. Before capture, a Gradle worker's post stops the Gradle daemons its builds
+registered. If it cannot establish that they stopped, it skips its upload with a warning. By default the aggregator warns, merges the available envelopes and does not
 count the run towards full sweep coverage. Set `allow-missing-dependent-jobs: false` to fail
 aggregation instead, for example to catch a misspelled job name or a missing `needs` entry early.
 Pull-request aggregators may be omitted entirely; if they do run, their

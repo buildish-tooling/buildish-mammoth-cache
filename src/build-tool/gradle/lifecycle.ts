@@ -74,10 +74,7 @@ export function createGradleLifecycle(
       }
     },
     async prepareCapture(store, context, ordinaryHooks, layered) {
-      if (
-        store.codec.options.access === 'writable' &&
-        (store.codec.options.role !== 'distributed-worker' || layered)
-      ) {
+      if (store.codec.options.access === 'writable') {
         const { installGradleLifecycleCapture } = await import('./lifecycle-capture');
         await installGradleLifecycleCapture(store, context, layered);
       } else {

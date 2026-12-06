@@ -179,6 +179,9 @@ The final descriptor slot is reserved. Earlier handoffs stored the wrapper versi
 Layered workers install operational registration before advertising any path. Gradle selects
 metadata from the staged formats. Fresh worker post validates the owner, settles registered Gradle
 consumers, then captures the writable head and retires the seed before completion.
+Workers without a layer settle consumers the same way, because a cancelled or failed build
+can leave a daemon writing to the root that worker capture and GC read and change. If
+they cannot settle, the worker completes `skipped-not-quiescent` without capture or upload.
 A failure that cannot establish absence retains and reports the owned seed. Output-only
 mode uses the same owner, registration, quiescence and retirement. Prepare emits
 the path and optional environment only after successful handoff, hooks and
@@ -332,7 +335,8 @@ and is retired after stop clients and native exit verification finish. No persis
 quiescence tuple grants permission. Missing/failed capture, unknown relevant daemons,
 inaccessible process details or timeout yields `skipped-not-quiescent` before cache
 mutation. Root identity/mode and cheap lifetime assertions remain fixed phase costs.
-Every fresh active post establishes its own window. Read-only does not stop daemons;
+Every fresh active post, including every writable worker post, establishes its own window.
+Read-only does not stop daemons;
 no launcher sweep, download or OS-kill fallback is authorized.
 
 #### Native macOS process evidence

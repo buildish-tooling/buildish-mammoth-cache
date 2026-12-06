@@ -31,10 +31,9 @@ export async function installGradleLifecycleCapture(
 ): Promise<void> {
   if (
     store.codec.options.model.tuple[2] !== 'gradle' ||
-    (store.codec.options.role === 'distributed-worker' && !layered) ||
     store.codec.options.access !== 'writable'
   ) {
-    throw new Error('Operational capture requires writable Gradle base role.');
+    throw new Error('Operational capture requires a writable Gradle role.');
   }
   const directory = registrationDirectory(store);
   await store.makeParents(directory + '/placeholder');

@@ -190,11 +190,12 @@ it.each(['maven', 'gradle'] as const)(
     const consumer = await entrypointJob(root, tool, 'consumer', partition, a.store);
     await consumer.run('main');
     expect(await readFile(consumer.home + '/snapshot/value', 'utf8')).toBe('A');
+    // Gradle workers inspect once in prepare and once when post settles daemons.
     expect((await a.trace()).filter(([name]) => name === 'process-inspection')).toHaveLength(
-      tool === 'gradle' ? 1 : 0,
+      tool === 'gradle' ? 2 : 0,
     );
     expect((await b.trace()).filter(([name]) => name === 'process-inspection')).toHaveLength(
-      tool === 'gradle' ? 1 : 0,
+      tool === 'gradle' ? 2 : 0,
     );
   },
   40000,

@@ -257,12 +257,17 @@ it('re-establishes live evidence on retry rather than trusting persisted quiesce
   expect(opts.stop).toHaveBeenCalledTimes(2);
   expect(await f.store.state()).toEqual(state);
 });
-it.each(['distributed-worker', 'readonly'] as const)('never stops a %s path', async (role) => {
-  const f = await fixture(role === 'readonly' ? { access: 'read-only' } : { role }),
-    opts = options();
-  await expect(ExclusiveWindow.establish(f.store, f.budget, opts)).rejects.toThrow('base role');
-  expect(opts.stop).not.toHaveBeenCalled();
-});
+it.each(['distributed-worker', 'readonly'] as const)(
+  'never stops a %s path without a writable worker handoff',
+  async (role) => {
+    const f = await fixture(role === 'readonly' ? { access: 'read-only' } : { role }),
+      opts = options();
+    await expect(ExclusiveWindow.establish(f.store, f.budget, opts)).rejects.toThrow(
+      'writable role and its worker handoff',
+    );
+    expect(opts.stop).not.toHaveBeenCalled();
+  },
+);
 it('recognizes only the Java main class, not substrings, classpath or property text', () => {
   expect(
     gradleDaemonArguments(['java', '-cp', '/runtime/gradle.jar', GRADLE_DAEMON_MAIN, '9.9']),

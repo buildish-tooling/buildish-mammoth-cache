@@ -731,7 +731,7 @@ it.each([
 });
 
 it.each(['base', 'read-only', 'worker', 'disabled'] as const)(
-  'selects Gradle capture only after prepare admission, preserving %s ordinary-hook behavior',
+  'selects Gradle capture only after prepare admission for a %s job',
   async (mode) => {
     const f = await fixture(
       'gradle',
@@ -749,8 +749,8 @@ it.each(['base', 'read-only', 'worker', 'disabled'] as const)(
     if (mode !== 'disabled') {
       expect(resolver).toHaveBeenCalledWith('gradle');
     }
-    expect(f.hooks).toHaveBeenCalledTimes(mode === 'base' ? 0 : 1);
-    if (mode === 'base') {
+    expect(f.hooks).toHaveBeenCalledTimes(mode === 'base' || mode === 'worker' ? 0 : 1);
+    if (mode === 'base' || mode === 'worker') {
       const anchor = decodeInvocationAnchor(f.state.get(STREAMING_INVOCATION_STATE)!);
       const owner = await OpenedInvocation.open(anchor as never, f.deps.budget);
       expect(await owner.store.root.stat(owner.store.prefix + 'registrations')).not.toBeNull();

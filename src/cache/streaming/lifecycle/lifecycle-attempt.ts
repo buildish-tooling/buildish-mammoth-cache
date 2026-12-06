@@ -146,12 +146,7 @@ export class PostAttempt {
   attachWindow(window: ExclusiveWindow): void {
     this.assert();
     ExclusiveWindow.assertReceipt(window, this.store);
-    if (
-      this.#window ||
-      (this.store.codec.options.role === 'distributed-worker' &&
-        !this.handoff.header[12] &&
-        !this.handoff.header[13])
-    ) {
+    if (this.#window) {
       throw new Error('Unexpected exclusive post window.');
     }
     this.#window = window;
@@ -164,10 +159,7 @@ export class PostAttempt {
       this.originalState[4] !== 'post-active' ||
       this.#captured ||
       this.store.codec.options.access !== 'writable' ||
-      ((this.store.codec.options.role !== 'distributed-worker' ||
-        this.handoff.header[12] !== null ||
-        this.handoff.header[13]) &&
-        !this.#window)
+      !this.#window
     ) {
       throw new Error('Post capture has no current exclusive owner.');
     }

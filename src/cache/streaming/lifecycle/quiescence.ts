@@ -29,7 +29,8 @@ import type { LifecycleResolver } from '../../../build-tool/lifecycle-types';
 import type { WorkingBudget } from '../codec/working-budget';
 
 interface WindowOptions {
-  readonly layeredWorker?: LifecycleHandoff;
+  /** Required for distributed workers: the frozen handoff that selects any dependency layer. */
+  readonly workerHandoff?: LifecycleHandoff;
   readonly signal?: AbortSignal;
   /** Caller holds the documented dedicated-root/no-consumer lifetime; this must be cheap and synchronous. */
   readonly assertCurrent: () => undefined;
@@ -92,17 +93,11 @@ export class ExclusiveWindow {
     signal.throwIfAborted();
     if (
       store.codec.options.access !== 'writable' ||
-      (store.codec.options.role === 'distributed-worker' && !input.layeredWorker)
+      (store.codec.options.role === 'distributed-worker' && !input.workerHandoff)
     ) {
-      throw new Error('Exclusive base window requires writable base role.');
+      throw new Error('Exclusive window requires a writable role and its worker handoff.');
     }
-    if (store.codec.options.role === 'distributed-worker') {
-      input.layeredWorker!.assertBound(store);
-      const seed = input.layeredWorker!.header[12];
-      if (!seed && !input.layeredWorker!.header[13]) {
-        throw new Error('Worker window requires a frozen layer owner.');
-      }
-    }
+    input.workerHandoff?.assertBound(store);
     if (input.assertCurrent.constructor.name === 'AsyncFunction') {
       throw new Error('Exclusive-window assertion must be synchronous.');
     }
@@ -145,12 +140,12 @@ export class ExclusiveWindow {
     try {
       const tool = store.codec.options.context[7],
         lifecycle = await resolveLifecycle(tool, input.lifecycle);
-      const seed = input.layeredWorker?.header[12];
+      const seed = input.workerHandoff?.header[12];
       if (seed) {
         if (!lifecycle.dependencyLayer) {
           throw new Error('Unsupported dependency layer.');
         }
-        lifecycle.dependencyLayer.check(store, seed, input.layeredWorker!.header[8]?.[0] ?? null);
+        lifecycle.dependencyLayer.check(store, seed, input.workerHandoff!.header[8]?.[0] ?? null);
       }
       assert();
       installations = await lifecycle.quiesce({

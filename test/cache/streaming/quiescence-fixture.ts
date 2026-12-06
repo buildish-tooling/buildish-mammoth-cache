@@ -64,7 +64,7 @@ export async function quiescenceFixture(options: Parameters<typeof composedFixtu
     await writeFile(f.store.root.resolve(file), encodeRecord(row));
     return row;
   }
-  return { ...f, register };
+  return { ...f, anchor: ready.anchor, register };
 }
 
 /** Tool-owned dependencies exercise the real Gradle implementation through shared selection. */

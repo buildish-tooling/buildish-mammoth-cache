@@ -136,10 +136,7 @@ export async function initializeObservationFixture(
     },
   };
   active.set(f.store, context);
-  if (
-    f.store.codec.options.role !== 'distributed-worker' &&
-    f.store.codec.options.access === 'writable'
-  ) {
+  if (f.store.codec.options.access === 'writable') {
     const lifecycle: LifecycleResolver = async (tool) => ({
       tool,
       assertRestoreConsumersAbsent: async () => {},
@@ -157,6 +154,8 @@ export async function initializeObservationFixture(
     const window = await ExclusiveWindow.establish(f.store, f.budget, {
       assertCurrent: (): undefined => {},
       lifecycle,
+      workerHandoff:
+        f.store.codec.options.role === 'distributed-worker' ? attempt.handoff : undefined,
     });
     if (window.status !== 'ready') {
       throw new Error(window.message);

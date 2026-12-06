@@ -33,6 +33,10 @@ import { MetadataSnapshot } from '../../../src/cache/streaming/metadata/metadata
 import { readWorkerArchive } from '../../../src/cache/streaming/worker/worker-codec';
 import { DiskMembership } from '../../../src/cache/streaming/worker/worker-spool';
 import { Readable } from 'node:stream';
+import { gradleResolver, quiescenceFixture } from './quiescence-fixture';
+import type { GradleInstallation } from '../../../src/build-tool/gradle/stop-client';
+import { createGradleLifecycle } from '../../../src/build-tool/gradle/lifecycle';
+import { registrationDirectory } from '../../../src/build-tool/gradle/registrations';
 const fixtures: Awaited<ReturnType<typeof composedFixture>>[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -252,4 +256,80 @@ it('propagates local confirmed-package cleanup failures instead of warning and a
   await expect(f.post()).rejects.toThrow('local package cleanup failed');
   expect(f.artifacts.upload).toHaveBeenCalledTimes(1);
   expect(f.artifacts.get).not.toHaveBeenCalled();
+});
+
+async function gradleWorker(uncertain: boolean) {
+  const f = await quiescenceFixture({ role: 'distributed-worker' });
+  fixtures.push(f);
+  await f.register('9.6.1');
+  await f.register('9.7.1');
+  await f.files('', { 'data/new': 'body', 'state/mine': 'snapshot' });
+  const logs: string[] = [],
+    artifacts = memoryArtifacts(),
+    deps = {
+      inspect: vi.fn(async () => ({ remaining: false, uncertain })),
+      stop: vi.fn(async (_i: GradleInstallation, _s: AbortSignal, _t: number) => {}),
+    },
+    backend = vi.fn(async () => artifacts.api),
+    removeHooks = vi.fn(async () => {}),
+    onWarning = vi.fn();
+  const post = () =>
+    postStreamingWorker({
+      timing: { now: () => 0, info: (s: string) => logs.push(s) },
+      anchor: f.anchor,
+      budget: f.budget,
+      assertCurrent: (): undefined => {},
+      lifecycle: gradleResolver(deps),
+      artifactBackend: backend,
+      removeHooks,
+      onWarning,
+    });
+  return { ...f, logs, artifacts, deps, backend, removeHooks, onWarning, post };
+}
+it('stops registered Gradle daemons once per post before worker capture and upload', async () => {
+  const f = await gradleWorker(false);
+  expect((await f.post()).outcome).toBe('worker-uploaded');
+  expect(f.deps.stop).toHaveBeenCalledTimes(2);
+  // One process inspection per post, independent of the partition count.
+  expect(f.deps.inspect).toHaveBeenCalledTimes(1);
+  expect(f.removeHooks).toHaveBeenCalledTimes(1);
+  const settled = f.logs.findIndex((s) => s.includes('Finished consumer quiescence')),
+    captured = f.logs.findIndex((s) => s.includes('Started observation capture'));
+  expect(settled).toBeGreaterThanOrEqual(0);
+  expect(captured).toBeGreaterThan(settled);
+});
+it('skips the worker upload without capture, GC or hook removal when Gradle daemons may remain', async () => {
+  const f = await gradleWorker(true),
+    readTree = vi.spyOn(nativeWalk, 'walkWork'),
+    result = await f.post();
+  expect(result).toEqual({
+    outcome: 'skipped-not-quiescent',
+    message: 'Worker upload skipped: Process evidence is unavailable.',
+  });
+  expect(f.onWarning).toHaveBeenCalledWith(
+    result.outcome === 'skipped-not-quiescent' && result.message,
+  );
+  expect(f.backend).not.toHaveBeenCalled();
+  expect(f.removeHooks).not.toHaveBeenCalled();
+  expect(readTree).not.toHaveBeenCalled();
+  expect(f.logs.some((s) => s.includes('observation capture') || s.includes('GC'))).toBe(false);
+  expect(await f.store.root.stat('data/new')).not.toBeNull();
+  const state = f.store.codec.schemas.documents['local-state'].parse(await f.store.state());
+  expect(state[7]?.[1]).toBe('skipped-not-quiescent');
+  expect((await f.post()).outcome).toBe('skipped-not-quiescent');
+  expect(f.backend).not.toHaveBeenCalled();
+  expect(f.deps.inspect).toHaveBeenCalledTimes(1);
+});
+it('installs Gradle installation registration for plain writable workers', async () => {
+  const f = await quiescenceFixture({ role: 'distributed-worker' });
+  fixtures.push(f);
+  await rm(f.store.root.resolve(registrationDirectory(f.store)), { recursive: true });
+  const ordinary = vi.fn(async () => {});
+  await createGradleLifecycle().prepareCapture(
+    f.store,
+    { tempDirectory: f.root + '/temp' },
+    ordinary,
+  );
+  expect(ordinary).not.toHaveBeenCalled();
+  expect(await f.store.root.stat(registrationDirectory(f.store))).not.toBeNull();
 });
