@@ -24,6 +24,10 @@ limitations under the License.
   the upload at once with `Ambiguous Java main-class arguments.`
 - Name the process ID and a fixed cause, such as `argument file before main class`, in
   skipped-upload warnings on Linux, Windows and macOS. Raw command-line text is never included.
+- Add a "Migrating from Other Caches" guide to the user docs. It shows the workflow changes for
+  replacing `actions/setup-java`, `gradle/actions/setup-gradle` or `actions/cache` dependency
+  caching with Mammoth, which `setup-gradle` features Mammoth does not replace, and how to keep
+  `setup-gradle`'s default of saving the cache only from the default branch.
 
 ## 0.8.5
 
