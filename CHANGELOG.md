@@ -18,6 +18,8 @@ limitations under the License.
 
 ## Unreleased
 
+## 0.8.6
+
 - Wait up to the existing five-second settle interval after `gradle --stop` when a Java process
   cannot be classified, not only when a Gradle daemon is still running. Gradle worker processes
   started with an `@argfile`, for example, could still be exiting, and the post step used to skip
