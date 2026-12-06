@@ -63,6 +63,11 @@ Add the Gradle or Maven step after `actions/setup-java` and before the build ste
 [documentation](https://buildish.org/components/mammoth-cache/) has complete workflows; the
 [examples](examples/) show distributed jobs.
 
+Switching from `setup-gradle`, `setup-java` or `actions/cache` caching? See the migration guide in
+the
+[in-development docs](https://buildish.org/components/mammoth-cache/development/user/migration/)
+(not yet part of a release).
+
 > [!IMPORTANT]
 > Use the pinned release commit above, or another exact release or candidate tag. Only those
 > commits contain the generated `dist/` bundles; `main` and other source branches cannot be used

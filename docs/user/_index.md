@@ -31,7 +31,8 @@ prepare/finalize design and most configuration options:
 - **Maven** — caches the Maven local repository (`~/.m2` by default).
 
 Start with [Adoption and Migration](adoption/) to choose a topology and plan a pilot, then use
-[Getting Started](getting-started/) for workflow wiring. Jump directly to
+[Getting Started](getting-started/) for workflow wiring. Replacing `setup-gradle`, `setup-java` or
+`actions/cache` caching? Follow [Migrating from Other Caches](migration/). Jump directly to
 [Configuration](configuration/) for a full input reference.
 
 Use [GitHub Dependency Submission](dependency-submission/) to pair Mammoth with existing Gradle

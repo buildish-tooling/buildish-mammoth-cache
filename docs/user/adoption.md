@@ -23,7 +23,8 @@ limitations under the License.
 Start with one workflow and an isolated cache namespace. Choose who publishes cache state before
 replacing the existing cache steps; keep the setup and services the build still needs.
 [Getting Started](../getting-started/#workflow-shape) covers executable release/candidate refs and
-the initial action wiring.
+the initial action wiring. [Migrating from Other Caches](../migration/) shows the workflow changes
+for `setup-gradle`, `setup-java` and `actions/cache`.
 
 ## Allow the actions in restricted organizations
 
