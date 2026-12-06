@@ -28,6 +28,6 @@ key generation, delta exchange protocol, and CI abstraction layer underpin both.
 behaviour is isolated behind a `BuildToolAdapter` interface so the shared phase logic never imports
 tool-specific code.
 
-These pages describe the unreleased development lifecycle. The
+These pages describe the streaming cache lifecycle. The
 [streaming cache protocol](../dev/cache-protocol/) defines its wire format,
 native storage and invocation handoff.

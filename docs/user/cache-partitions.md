@@ -380,7 +380,7 @@ In the dependency-layer family, publishers retain aggregate partitions marked
 activate a seed. Single-writer metadata keeps its designated-writer snapshot semantics. There is
 no seed sweep or capacity eviction in this release; backend retention still applies.
 
-## Purgeable files (unreleased streaming lifecycle)
+## Purgeable files
 
 The existing `cache-partitions` entries accept `purgeableGlobs`. Omit the field to
 inherit preset defaults, use `[]` to disable purging, or supply a list to replace
@@ -390,9 +390,9 @@ A custom partition can use `{"id":"scratch","includes":["scratch/**"],
 "purgeableGlobs":["scratch/**/*.tmp"]}`. These are explicit disposable-file rules;
 ordinary `excludes` preserve files locally. Purgeable files are excluded from uploads.
 
-Deletion is available only to the unreleased streaming lifecycle's explicitly gated
-pre-capture primitive, after all consumers are excluded; it is not enabled in released
-Action prepare/post paths. Rules remain confined to the managed root, cannot delete
+Deletion happens only in writable post with `cleanup-enabled: true`, before capture and
+after the Action has established that no build or other consumer still uses the root
+(see [quiescence failures](../troubleshooting/#interrupted-cache-operations)). Rules remain confined to the managed root, cannot delete
 another partition's nonconsenting payload, follow links or delete reserved metadata.
 Only files encountered by the existing traversal qualify. Hard-pruned directories,
 including Gradle's journal subtree, remain opaque: rules aimed

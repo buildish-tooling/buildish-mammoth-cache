@@ -20,7 +20,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-This unreleased development guide is for contributors and maintainers of
+This development guide is for contributors and maintainers of
 Buildish Mammoth Cache. Start with [Contributing](contributing/) for local setup
 and the full validation gate.
 

@@ -1,7 +1,7 @@
 ---
 title: Streaming Cache Protocol
 weight: 15
-description: Draft wire format and lifecycle contract for Mammoth's next incompatible cache format.
+description: Wire format and lifecycle contract for Mammoth's streaming cache format.
 ---
 
 <!--
@@ -22,9 +22,9 @@ limitations under the License.
 
 ## Status and ownership
 
-This describes the implemented, incompatible development protocol for the two
-GitHub Actions. The profiles below have their own versions. Use a compatible
-revision across every cooperating job. Old cache families start cold.
+This describes the streaming cache protocol used by the two GitHub Actions. The
+profiles below have their own versions. Use a compatible revision across every
+cooperating job. Cache families from earlier formats are not migrated and start cold.
 
 The product contract includes dedicated roots, same-operation source return and
 bounded metadata work. Throughput, memory residency and the full distributed
@@ -633,7 +633,7 @@ archive pass. The winner policies above need neither.
 ## Native base and generation contract
 
 The [metadata-only native-base contract](../native-base-protocol/) defines the
-active `native-metadata-v2`, `generation-v4` and `local-v2` family cut. SDK objects
+`native-metadata-v2`, `generation-v4` and `local-v2` family profiles. SDK objects
 contain only the bounded identity descriptor and literal native payload. Original
 metadata discovery feeds one active hierarchy and local metadata summary; no base
 body hashes, archived file lists or main/post per-file replay recipes survive.
@@ -706,8 +706,8 @@ three-producer reduction, and negative framing/pairing cases independently. The 
 worker codec conformance tests cover the selected parser interface and wire rules.
 Full merge, lifecycle, platform and hosted-runner qualification remains required.
 
-Implement against these exact draft schemas only after review; reference the relevant
-specification file/heading from code comments, and update it before or with changes. Before release, require these checks against the real parser/merge:
+Implement against these exact schemas; reference the relevant specification
+file/heading from code comments, and update it before or with changes. Before a release, require these checks against the real parser/merge:
 
 - Producer → raw SDK upload/download → one-pass reader → selected native install,
   with matching identity and explicit SDK digest-mismatch rejection.
@@ -737,7 +737,7 @@ Changing tuple fields, canonical encoding, accepted TAR/PAX behavior, digest
 projections, required completeness or compatibility semantics requires an explicit
 protocol/version-family decision and matching documentation/tests. Update the spec
 before or with code; do not silently accept an undocumented alternate grammar.
-This draft is documentation only, not evidence that these checks have passed.
+This specification is documentation only, not evidence that these checks have passed.
 
 ## Worker acceptance and native producer evidence
 

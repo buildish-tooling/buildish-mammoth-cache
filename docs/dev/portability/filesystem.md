@@ -76,7 +76,7 @@ successful-main handoff, current-operation ownership and source-return ordering.
 
 ## Native metadata materialization
 
-The active incompatible `native-metadata-v2` base format preserves permissions through native archive
+The `native-metadata-v2` base format preserves permissions through native archive
 headers only where the current host/filesystem supports them. It has no per-file mode
 catalogue. Arbitrary Unix executable bits lost during Windows materialization cannot
 be reconstructed when the base later returns to Unix. Local metadata comparison uses

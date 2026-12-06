@@ -324,7 +324,7 @@ for inspection. After correcting the cause, retry with a fresh dedicated home.
 
 ## Interrupted cache operations
 
-If the Action reports an interrupted lifecycle or an incompatible legacy intent,
+If the Action reports an interrupted lifecycle or state left by an older Action version,
 preserve the old root and start the next invocation with a fresh dedicated root.
 Check the reported paths for retained data before removing any files. A
 disabled-cache invocation still checks a root that already exists.

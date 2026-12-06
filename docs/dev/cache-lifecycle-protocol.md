@@ -22,7 +22,7 @@ limitations under the License.
 
 ## Status and reference rules
 
-This is the active incompatible, unreleased `local-v2` lifecycle. It composes the
+This is the `local-v2` lifecycle. It composes the
 [worker v2 wire](../cache-protocol/) with the
 [metadata-only native base](../native-base-protocol/). One successful main handoff
 may be admitted by a fresh post process. An interrupted main or active post is
@@ -531,7 +531,6 @@ Only an explicitly supplied current exclusive/no-consumer window may enable purg
 in writable base capture before observation commitment and without unresolved intents.
 Persisted quiescence is not live permission. The active post owner establishes this window; per-candidate
 checks are synchronous cheap lifetime/root/invocation assertions, not process queries.
-This describes unreleased source, not existing release tags.
 
 Purge uses the existing closed directory listing and only already traversed capture
 domain. Ordinary excluded file entries can qualify. Hard-pruned descendants (including
@@ -559,7 +558,7 @@ The orchestration caller owns and disposes the collector, including on failure.
 
 ## Provider composition and activation boundary
 
-Unreleased Gradle/Maven delegates select this one active coherent family. Successful
+Gradle/Maven delegates select this one coherent family. Successful
 main→build→fresh post is the only process handoff. No old base/tree/digest/recovery
 compatibility branch, user switch, old journal adoption or source-package replay is
 present. Disabled mode makes no new owner and conservatively refuses detected

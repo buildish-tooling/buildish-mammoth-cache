@@ -1,7 +1,7 @@
 ---
 title: Native Base and Generation Protocol
 weight: 16
-description: Draft exact native-tree, envelope, generation, key and recovery-group schemas for the streaming cache format.
+description: Exact native-tree, envelope, generation, key and recovery-group schemas for the streaming cache format.
 ---
 
 <!--
@@ -22,8 +22,7 @@ limitations under the License.
 
 ## Status and shared types
 
-This is the incompatible, unreleased metadata-only native base protocol selected by
-the current source. The worker transport is `worker-tar-v3`. All cooperating
+This is the metadata-only native base protocol. The worker transport is `worker-tar-v3`. All cooperating
 jobs use the same family. Prior worker-profile and native-tree/generation/local formats start cold;
 there is no old-base reader, manifest bridge or resumed old namespace execution.
 

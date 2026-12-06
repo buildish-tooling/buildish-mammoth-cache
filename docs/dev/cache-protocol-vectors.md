@@ -1,7 +1,7 @@
 ---
 title: Streaming Protocol Conformance Vectors
 weight: 18
-description: Normative canonical-byte, digest, empty/Unicode/PAX and ordered-conflict vectors for the draft worker protocol.
+description: Normative canonical-byte, digest, empty/Unicode/PAX and ordered-conflict vectors for the worker protocol.
 ---
 
 <!--
@@ -22,7 +22,7 @@ limitations under the License.
 
 ## Status and use
 
-These **normative draft vectors** accompany the [worker wire contract](../cache-protocol/).
+These **normative vectors** accompany the [worker wire contract](../cache-protocol/).
 They fix expected bytes and hashes independently of an implementation's round trip.
 Later conformance-test comments must cite `docs/dev/cache-protocol-vectors.md` and
 the relevant heading so changed fixtures remain tied to this contract.
@@ -408,9 +408,9 @@ These are record fragments, not a valid empty unit: exactly one matching directo
 insert and its full source evidence are mandatory, as specified in the
 [local install contract](../cache-lifecycle-protocol/#install-batches-and-recovery).
 
-## M2: metadata-only base and local pin
+## Metadata-only base and local pin
 
-These vectors describe the active incompatible metadata reader/writer/handoff cut.
+These vectors describe the metadata-only reader/writer/handoff profiles.
 Worker TAR grammar remains v2; family v2 and generation-v4 change the family and all
 family-derived identities. Object identities carry the partition compatibility key. Model/prefix/schema are
 the existing Maven model vector, `vectors-`, and 1.

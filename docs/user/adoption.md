@@ -99,7 +99,7 @@ choice. A metadata-only writer can be optional under the
 See [participation and retry requirements](../distributed-jobs/#requirements-and-constraints) before
 copying a topology.
 
-## Prepare for an incompatible upgrade
+## Prepare for a cache format upgrade
 
 Use one Action revision across participating workers, aggregators and readers.
 An older family starts cold under the new profiles. Prepare now rejects prewarmed
