@@ -1096,6 +1096,60 @@ class VersionedDocsScriptsTest(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(strip(text), text)
 
+    def test_readme_is_pinned_to_latest_stable_tag_commit(self) -> None:
+        source = self.source
+        manage = load_manage()
+        readme = source / "README.md"
+        readme.write_text(
+            f"# Intro\n\n{manage.README_START}\n\nstale\n\n{manage.README_END}\n\nTail\n"
+        )
+        commit(source)
+        run(source, "checkout", "--create")
+        result = run(source, "import")
+        self.assertIn("Pinned", result.stdout)
+        sha = git(source, "rev-parse", "v0.1.3^{commit}")
+        self.assertEqual(
+            readme.read_text(),
+            f"# Intro\n\n{manage.README_START}\n\n"
+            f"{manage.readme_block('0.1.3', sha)}\n\n{manage.README_END}\n\nTail\n",
+        )
+        self.assertIn(f"gradle@{sha} # v0.1.3", readme.read_text())
+        self.assertIn(f"maven@{sha} # v0.1.3", readme.read_text())
+        commit(source)
+        commit(source / "docs/releases")
+        # A repeated import leaves an up-to-date README untouched.
+        self.assertNotIn("Pinned", run(source, "import").stdout)
+        self.assertFalse(git(source, "status", "--porcelain"))
+
+        release(source, "0.1.4", "new docs\n")
+        run(source, "import", "--version", "0.1.4")
+        pinned = readme.read_text()
+        new_sha = git(source, "rev-parse", "v0.1.4^{commit}")
+        self.assertIn(f"gradle@{new_sha} # v0.1.4", pinned)
+        # Selecting an older version keeps the newer pin.
+        commit(source / "docs/releases")
+        run(source, "import", "--version", "0.1.2")
+        self.assertEqual(readme.read_text(), pinned)
+
+    def test_readme_without_markers_is_untouched_and_malformed_fails_early(
+        self,
+    ) -> None:
+        source = self.source
+        manage = load_manage()
+        readme = source / "README.md"
+        readme.write_text("# Plain README\n")
+        commit(source)
+        run(source, "checkout", "--create")
+        run(source, "import")
+        self.assertEqual(readme.read_text(), "# Plain README\n")
+
+        commit(source / "docs/releases")
+        readme.write_text(f"{manage.README_END}\n{manage.README_START}\n")
+        release(source, "0.1.4", "new docs\n")
+        result = run(source, "import", success=False)
+        self.assertIn("Malformed latest-release markers", result.stderr)
+        self.assertFalse((source / "docs/releases/0.1.4").exists())
+
     def test_rejects_symlink_docs_and_wrong_worktree(self) -> None:
         source = self.source
         run(source, "checkout", "--create")

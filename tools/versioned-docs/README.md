@@ -146,6 +146,13 @@ Review the unstaged docs and inventory using `git -C docs/releases status` and
 `git -C docs/releases diff`. Inspect new untracked files directly; `git diff` omits
 them. `python3 -m json.tool docs/releases/provider-snapshot.json` displays the inventory.
 Commit and publish only with separate authorization.
+
+Import also pins the source checkout's `README.md` quick start to the inventory's
+`latestStable`. It rewrites the block between the `latest-release` markers with the
+`uses:` refs for both Actions, at that release's recorded tag commit. A README without
+markers is left alone. Malformed markers fail the import before any docs are written.
+The README change is unstaged in the source checkout; review and commit it on the source
+branch separately.
 These scripts never stage, commit, push, sign, dispatch workflows, or change Git
 configuration. Normal source builds do not need a released-docs checkout.
 

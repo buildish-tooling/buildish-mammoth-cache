@@ -498,11 +498,6 @@ workflow/status/permission qualification, and live publication/readback under au
 manual docs update is sufficient initially; automated docs-branch publication is later
 work with its own permissions and recovery behavior.
 
-For the full release-contract decisions and current evidence, use the local
-`.agents/2026-11-17-release-tooling-adoption.md` assessment and
-`.agents/release-prep-work/README.md` tracker when available. They are local execution
-records; this guide does not depend on them being published.
-
 The reference baselines are deliberately distinct:
 
 - Selected exact dependency: **0.1.4**, released on PyPI and locally qualified from
