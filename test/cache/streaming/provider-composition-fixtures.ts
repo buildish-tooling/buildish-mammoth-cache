@@ -350,7 +350,7 @@ export async function warmLayerProvider(
     ...worker.deps,
     cacheBackend: async () => producer.sdk.backend,
     buildToolAdapterFactory: () => layerAdapter(worker),
-    lifecycle: gradleResolver({ inspect }),
+    lifecycle: gradleResolver({ inspect, exitGraceMs: 0 }),
   };
   return { producer, worker, dependencies, inspect, family: model.family };
 }

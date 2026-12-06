@@ -269,6 +269,7 @@ async function gradleWorker(uncertain: boolean) {
     deps = {
       inspect: vi.fn(async () => ({ remaining: false, uncertain })),
       stop: vi.fn(async (_i: GradleInstallation, _s: AbortSignal, _t: number) => {}),
+      exitGraceMs: 0,
     },
     backend = vi.fn(async () => artifacts.api),
     removeHooks = vi.fn(async () => {}),

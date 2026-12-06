@@ -18,8 +18,8 @@
  * Gradle post quiescence. Seals the registrations written by the init script into an
  * `installations` stream, runs one bounded `gradle --stop` per registered installation, then
  * polls process inspection until no Gradle daemon of this user remains or the deadline
- * passes. Any failure, uncertainty or the sticky registration failure record denies the
- * window, which skips publication.
+ * passes. Uncertainty still present at the deadline, any failure or the sticky registration
+ * failure record denies the window, which skips publication.
  */
 
 import { setTimeout as delay } from 'node:timers/promises';
@@ -141,9 +141,10 @@ export async function quiesceGradle(
     );
   }
   const inspect = dependencies.inspect ?? inspectGradleDaemons,
-    settleBy = Math.min(deadline, performance.now() + exitGrace);
+    settleBy = Math.min(deadline, performance.now() + (dependencies.exitGraceMs ?? exitGrace));
   let proof = await inspect(limited);
-  while (proof.remaining && !proof.uncertain && performance.now() < settleBy) {
+  // Retry uncertain evidence too: daemon-owned workers may still be exiting after the stop ack.
+  while ((proof.remaining || proof.uncertain) && performance.now() < settleBy) {
     await delay(Math.min(250, settleBy - performance.now()), undefined, { signal: limited });
     proof = await inspect(limited);
   }

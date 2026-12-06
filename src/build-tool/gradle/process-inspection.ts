@@ -33,8 +33,14 @@ export interface DaemonInspection {
   readonly reason?: string;
 }
 
+/** Why Java arguments are ambiguous; a fixed category, never raw argument text. */
+export type JavaArgumentAmbiguity =
+  'argument file before main class' | 'daemon main class outside main-class position';
+
 /** Java's launcher options precede the main class; classpath/property text is not a main class. */
-export function gradleDaemonArguments(argv: readonly string[]): 'daemon' | 'other' | 'uncertain' {
+export function classifyJavaArguments(
+  argv: readonly string[],
+): 'daemon' | 'other' | JavaArgumentAmbiguity {
   const paired = new Set([
     '-cp',
     '-classpath',
@@ -54,7 +60,7 @@ export function gradleDaemonArguments(argv: readonly string[]): 'daemon' | 'othe
     const arg = argv[i];
     if (paired.has(arg)) {
       if (argv[i + 1]?.startsWith('@')) {
-        return 'uncertain';
+        return 'argument file before main class';
       }
       i++;
       continue;
@@ -63,7 +69,7 @@ export function gradleDaemonArguments(argv: readonly string[]): 'daemon' | 'othe
       break;
     }
     if (arg.startsWith('@')) {
-      return 'uncertain';
+      return 'argument file before main class';
     }
     if (arg.startsWith('-')) {
       continue;
@@ -73,7 +79,16 @@ export function gradleDaemonArguments(argv: readonly string[]): 'daemon' | 'othe
     }
     break;
   }
-  return argv.includes(GRADLE_DAEMON_MAIN) ? 'uncertain' : 'other';
+  return argv.includes(GRADLE_DAEMON_MAIN)
+    ? 'daemon main class outside main-class position'
+    : 'other';
+}
+export function gradleDaemonArguments(argv: readonly string[]): 'daemon' | 'other' | 'uncertain' {
+  const kind = classifyJavaArguments(argv);
+  return kind === 'daemon' || kind === 'other' ? kind : 'uncertain';
+}
+function ambiguous(pid: number | string, cause: JavaArgumentAmbiguity): string {
+  return `Ambiguous Java main-class arguments (pid ${pid}: ${cause}).`;
 }
 /** Windows native command-line quoting, including escaped quotes/backslashes. */
 export function windowsArguments(line: string): string[] {
@@ -172,14 +187,14 @@ async function linuxInspection(signal: AbortSignal): Promise<DaemonInspection> {
         return {
           remaining,
           uncertain: true,
-          reason: 'Process identity changed during inspection.',
+          reason: `Process identity changed during inspection (pid ${e.name}).`,
         };
       }
       const argv = line.split('\0');
       if (argv[argv.length - 1] === '') {
         argv.pop();
       }
-      const kind = gradleDaemonArguments(argv);
+      const kind = classifyJavaArguments(argv);
       if (kind !== 'other') {
         const image = (await readlink(base + '/exe')).split('/').pop()!;
         if (!/^javaw?$/.test(image)) {
@@ -187,17 +202,16 @@ async function linuxInspection(signal: AbortSignal): Promise<DaemonInspection> {
             return {
               remaining,
               uncertain: true,
-              reason: 'Java launcher has an unknown executable image.',
+              reason: `Java launcher has an unknown executable image (pid ${e.name}).`,
             };
           }
           continue; // e.g. grep/pgrep arguments are not a running Java daemon.
         }
       }
-      if (kind === 'uncertain') {
-        return { remaining, uncertain: true, reason: 'Ambiguous Java main-class arguments.' };
-      }
       if (kind === 'daemon') {
         remaining = true;
+      } else if (kind !== 'other') {
+        return { remaining, uncertain: true, reason: ambiguous(e.name, kind) };
       }
     } catch (error) {
       if (['ENOENT', 'ESRCH'].includes((error as NodeJS.ErrnoException).code ?? '')) {
@@ -207,7 +221,7 @@ async function linuxInspection(signal: AbortSignal): Promise<DaemonInspection> {
         remaining,
         uncertain: true,
         reason:
-          'Process record unavailable: ' +
+          `Process record unavailable (pid ${e.name}): ` +
           ((error as NodeJS.ErrnoException).code ?? (error as Error).name),
       };
     }
@@ -245,7 +259,8 @@ async function inspectWindows(signal: AbortSignal): Promise<DaemonInspection> {
   );
   let tail = Buffer.alloc(0),
     remaining = false,
-    uncertain = false;
+    uncertain = false,
+    reason: string | undefined;
   const finish = new Promise<number | null>((resolve, reject) => {
     child.once('error', reject);
     child.once('close', resolve);
@@ -282,10 +297,18 @@ async function inspectWindows(signal: AbortSignal): Promise<DaemonInspection> {
           typeof row[3] !== 'string'
         ) {
           uncertain = true;
+          reason ??=
+            Array.isArray(row) && Number.isInteger(row[1])
+              ? `Java process details unavailable (pid ${row[1]}).`
+              : 'Malformed process record.';
         } else {
-          const kind = gradleDaemonArguments(windowsArguments(row[3]));
-          remaining ||= kind === 'daemon';
-          uncertain ||= kind === 'uncertain';
+          const kind = classifyJavaArguments(windowsArguments(row[3]));
+          if (kind === 'daemon') {
+            remaining = true;
+          } else if (kind !== 'other') {
+            uncertain = true;
+            reason ??= ambiguous(row[1], kind);
+          }
         }
       }
       if (tail.length > 65536) {
@@ -294,7 +317,11 @@ async function inspectWindows(signal: AbortSignal): Promise<DaemonInspection> {
     }
     const code = await finish;
     signal.throwIfAborted();
-    return { remaining, uncertain: uncertain || code !== 0 || tail.length !== 0 };
+    if (!uncertain && (code !== 0 || tail.length !== 0)) {
+      uncertain = true;
+      reason = 'Process inspection did not complete.';
+    }
+    return uncertain ? { remaining, uncertain, reason } : { remaining, uncertain };
   } catch (error) {
     child.kill();
     await finish.catch(() => {});

@@ -37,15 +37,24 @@ export const DARWIN_PS_ARGS = [
 const maxRecord = 65536;
 const javaImage = /^(?:javaw?|\/.*?\/bin\/javaw?)(?: +|$)/;
 
+/** Why a Java display is ambiguous; a fixed category, never raw display text. */
+type DisplayAmbiguity =
+  | 'Java image not shown'
+  | 'argument file or quoting in display text'
+  | 'unsupported launcher syntax';
+
 // Display text is not argv. Check the entire marker first; a property containing
 // it can conservatively deny, but flattened argument boundaries cannot hide it.
-function javaDisplay(text: string): 'daemon' | 'other' | 'uncertain' {
+function javaDisplay(text: string): 'daemon' | 'other' | DisplayAmbiguity {
   if (text.includes(GRADLE_DAEMON_MAIN)) {
     return 'daemon';
   }
   const image = javaImage.exec(text);
-  if (!image || /[@\\"']/.test(text)) {
-    return 'uncertain';
+  if (!image) {
+    return 'Java image not shown';
+  }
+  if (/[@\\"']/.test(text)) {
+    return 'argument file or quoting in display text';
   }
   let classpath = false;
   for (const [word] of text.slice(image[0].length).matchAll(/[^ ]+/g)) {
@@ -67,9 +76,9 @@ function javaDisplay(text: string): 'daemon' | 'other' | 'uncertain' {
     if (/^[A-Za-z_$][A-Za-z0-9_$.]*$/.test(word) && !word.endsWith('.java')) {
       return 'other';
     }
-    return 'uncertain';
+    return 'unsupported launcher syntax';
   }
-  return 'uncertain';
+  return 'unsupported launcher syntax';
 }
 
 // Protocol: docs/dev/cache-lifecycle-protocol.md#native-macos-process-evidence.
@@ -80,6 +89,7 @@ export class DarwinProcessTable {
   private self = false;
   private remaining = false;
   private uncertain = false;
+  private reason: string | undefined;
   private ended = false;
 
   constructor(
@@ -152,13 +162,21 @@ export class DarwinProcessTable {
       text = record.slice(row[0].length).trim();
     if (!accountingJava) {
       if (javaImage.test(text)) {
-        this.uncertain = true;
+        this.deny(`Java image mismatch (pid ${pid}).`);
       }
       return;
     }
     const kind = javaDisplay(text);
-    this.remaining ||= kind === 'daemon';
-    this.uncertain ||= kind === 'uncertain';
+    if (kind === 'daemon') {
+      this.remaining = true;
+    } else if (kind !== 'other') {
+      this.deny(`Ambiguous Java process display (pid ${pid}: ${kind}).`);
+    }
+  }
+
+  private deny(reason: string) {
+    this.uncertain = true;
+    this.reason ??= reason;
   }
 
   finish(): DaemonInspection {
@@ -166,10 +184,14 @@ export class DarwinProcessTable {
       throw new Error('Process table already ended.');
     }
     this.ended = true;
-    return {
-      remaining: this.remaining,
-      uncertain: this.uncertain || !this.self || this.tail.length !== 0,
-    };
+    if (this.tail.length !== 0) {
+      this.deny('Incomplete process table.');
+    } else if (!this.self) {
+      this.deny('Observer process missing from process table.');
+    }
+    return this.uncertain
+      ? { remaining: this.remaining, uncertain: true, reason: this.reason }
+      : { remaining: this.remaining, uncertain: false };
   }
 }
 

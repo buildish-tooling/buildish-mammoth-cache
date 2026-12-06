@@ -94,7 +94,7 @@ async function fixture(
     'module-support': { [SUPPORT]: 'writable support' },
   });
   const inspect = vi.fn(async () => ({ remaining: false, uncertain: false }));
-  const lifecycle = gradleResolver({ inspect });
+  const lifecycle = gradleResolver({ inspect, exitGraceMs: 0 });
   const prepare = (extra: Parameters<typeof f.prepare>[0] = {}) =>
     f.prepare({
       policy: { ...f.request.policy, role: 'distributed-worker' },

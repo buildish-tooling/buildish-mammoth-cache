@@ -38,11 +38,13 @@ import { PostAttempt } from '../../../../src/cache/streaming/lifecycle/lifecycle
 import { OpenedInvocation } from '../../../../src/cache/streaming/lifecycle/invocation';
 import { captureObservations } from '../../../../src/cache/streaming/observation/observation-capture';
 import {
+  classifyJavaArguments,
   gradleDaemonArguments,
   GRADLE_DAEMON_MAIN,
   windowsArguments,
   linuxStartTime,
   inspectGradleDaemons,
+  type DaemonInspection,
 } from '../../../../src/build-tool/gradle/process-inspection';
 import { testDebugLine } from '../../../support/test-run-root';
 const cleanup: (() => unknown)[] = [];
@@ -64,12 +66,12 @@ const options = () => {
   const deps = {
     exitGraceMs: 0,
     assertCurrent: (): undefined => {},
-    inspect: vi.fn(async () => ({ remaining: false, uncertain: false })),
+    inspect: vi.fn(async (): Promise<DaemonInspection> => ({ remaining: false, uncertain: false })),
     stop: vi.fn(
       async (_installation: GradleInstallation, _signal: AbortSignal, _timeoutMs: number) => {},
     ),
   };
-  return { ...deps, lifecycle: gradleResolver(deps) };
+  return { ...deps, lifecycle: gradleResolver({ inspect: deps.inspect, stop: deps.stop }) };
 };
 it('seals actual registrations once, runs compatible clients sequentially and issues a cheap revocable window', async () => {
   const f = await fixture(),
@@ -292,6 +294,16 @@ it('recognizes only the Java main class, not substrings, classpath or property t
   expect(gradleDaemonArguments(['java', '@/cache/daemon.args'])).toBe('uncertain');
   expect(gradleDaemonArguments(['java', '-cp', '@/cache/launcher.args'])).toBe('uncertain');
   expect(
+    classifyJavaArguments([
+      'java',
+      '@/tmp/gradle-worker-classpath1.txt',
+      'worker.org.gradle.process.internal.worker.GradleWorkerMain',
+    ]),
+  ).toBe('argument file before main class');
+  expect(classifyJavaArguments(['java', '-cp', GRADLE_DAEMON_MAIN, 'app.Main'])).toBe(
+    'daemon main class outside main-class position',
+  );
+  expect(
     linuxStartTime('42 (java (worker)) S ' + Array.from({ length: 19 }, (_, i) => i + 1).join(' ')),
   ).toBe('19');
 });
@@ -430,6 +442,34 @@ it.skipIf(process.platform === 'win32')(
     expect(opts.inspect).not.toHaveBeenCalled();
   },
 );
+it('re-inspects uncertain evidence within exit settlement and reports the last reason', async () => {
+  const f = await fixture();
+  await f.register('8.5');
+  const settling = options();
+  settling.inspect
+    .mockResolvedValueOnce({ remaining: false, uncertain: true, reason: 'worker exiting' })
+    .mockResolvedValue({ remaining: false, uncertain: false });
+  const ready = await ExclusiveWindow.establish(f.store, f.budget, {
+    ...settling,
+    exitGraceMs: 5000,
+  });
+  expect(ready.status).toBe('ready');
+  expect(settling.inspect).toHaveBeenCalledTimes(2);
+  if (ready.status === 'ready') {
+    ready.window.close();
+  }
+
+  const stuck = options();
+  stuck.inspect
+    .mockResolvedValueOnce({ remaining: false, uncertain: true, reason: 'first' })
+    .mockResolvedValue({ remaining: false, uncertain: true, reason: 'still ambiguous' });
+  const skipped = await ExclusiveWindow.establish(f.store, f.budget, {
+    ...stuck,
+    exitGraceMs: 300,
+  });
+  expect(skipped).toMatchObject({ status: 'skipped-not-quiescent', message: 'still ambiguous' });
+  expect(stuck.inspect.mock.calls.length).toBeGreaterThan(1);
+});
 it('bounds exit settlement with a monotonic clock despite backwards wall-clock movement', async () => {
   const f = await fixture();
   await f.register('8.5');

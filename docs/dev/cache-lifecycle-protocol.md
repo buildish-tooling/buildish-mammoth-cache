@@ -327,6 +327,9 @@ into the stop client. An owned client is settled before cancellation returns; ti
 cleanup targets only that launched client pipeline, never enumerated daemon PIDs. A stop
 acknowledgment may precede native daemon exit: allow at most a five-second bounded
 settlement interval (also within the overall deadline), then fail closed if necessary.
+Both detected daemons and uncertain evidence are re-inspected within that interval,
+because daemon-owned Java workers can still be exiting. Denial reasons name the
+PID and a fixed cause category, never raw argument or display text.
 Real process inspection occurs only at this window boundary, not per file/partition.
 Keep wrapper/dists and needed runtimes
 accessible until every stop client exits and native process verification succeeds.

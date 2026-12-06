@@ -18,6 +18,13 @@ limitations under the License.
 
 ## Unreleased
 
+- Wait up to the existing five-second settle interval after `gradle --stop` when a Java process
+  cannot be classified, not only when a Gradle daemon is still running. Gradle worker processes
+  started with an `@argfile`, for example, could still be exiting, and the post step used to skip
+  the upload at once with `Ambiguous Java main-class arguments.`
+- Name the process ID and a fixed cause, such as `argument file before main class`, in
+  skipped-upload warnings on Linux, Windows and macOS. Raw command-line text is never included.
+
 ## 0.8.5
 
 - Add a note to the prepare step's job summary when a `pull_request` or `pull_request_target`

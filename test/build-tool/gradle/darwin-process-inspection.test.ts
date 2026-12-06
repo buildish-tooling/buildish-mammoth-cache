@@ -93,6 +93,18 @@ it.each([
 ])('keeps unavailable/indirect/ambiguous candidates uncertain: %s', (line) => {
   expect(table(line + '\n').uncertain).toBe(true);
 });
+it.each([
+  ['/jdk/bin/java @args.txt', 'argument file or quoting in display text'],
+  ['/jdk/bin/java --unknown-flag Other', 'unsupported launcher syntax'],
+  ['(java)', 'Java image not shown'],
+])('names the PID and a fixed cause for an ambiguous display: %s', (args, cause) => {
+  expect(table(`501 99 java ${args}\n`)).toEqual({
+    remaining: false,
+    uncertain: true,
+    reason: `Ambiguous Java process display (pid 99: ${cause}).`,
+  });
+  expect(table('501 98 node /jdk/bin/java Other\n').reason).toBe('Java image mismatch (pid 98).');
+});
 it.each(['', '0 99 node node\n', '501 99 node node'])(
   'requires the observer and complete EOF: %j',
   (text) => {

@@ -34,6 +34,8 @@ export interface GradleConsumerDependencies {
     signal: AbortSignal,
     timeoutMs: number,
   ) => Promise<void>;
+  /** Replaces the window's post-stop settlement interval. */
+  readonly exitGraceMs?: number;
 }
 
 /** Builds the lifecycle; tests inject process inspection and stop clients. */

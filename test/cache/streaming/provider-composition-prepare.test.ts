@@ -342,7 +342,10 @@ it('a denied Gradle window reports retained activity once without report/sink/ba
     (
       await runStreamingPost({
         ...f.post,
-        lifecycle: gradleResolver({ inspect: async () => ({ remaining: false, uncertain: true }) }),
+        lifecycle: gradleResolver({
+          inspect: async () => ({ remaining: false, uncertain: true }),
+          exitGraceMs: 0,
+        }),
       })
     ).outcome,
   ).toBe('skipped-not-quiescent');
