@@ -46,6 +46,7 @@ graph LR
 | GitLab CI           | —                         | —                        | —             | —           | Planned     |
 | Bitbucket Pipelines | ⚠ no native frontend      | —                        | —             | —           | Planned     |
 | Jenkins             | ⚠ external store required | ✓ (Copy Artifact Plugin) | —             | —           | Assessed    |
+| TeamCity            | ⚠ external store required | ⚠ chain-scoped lookup    | —             | —           | Assessed    |
 
 ## Architecture
 
@@ -102,3 +103,4 @@ patterns.
 - [GitLab CI](./gitlab/)
 - [Bitbucket Pipelines](./bitbucket/)
 - [Jenkins](./jenkins/)
+- [TeamCity](./teamcity/)
