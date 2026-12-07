@@ -32,6 +32,14 @@ export const INIT_SCRIPT_FILE_NAME = 'buildish-mammoth-cache.build-result-captur
 /** File name installed beside the init script for the capture build service. */
 export const SERVICE_PLUGIN_FILE_NAME =
   'buildish-mammoth-cache.build-result-capture-service.plugin.groovy';
+/** Mammoth-owned directory in `init.d`; Gradle runs only the top-level scripts of `init.d`. */
+export const CAPTURE_STATE_DIRECTORY_NAME = '.buildish-mammoth-cache';
+/**
+ * `init.d`-relative file with the per-invocation operational registration values. The existing
+ * hard exclude for `.buildish-mammoth-cache` directories already covers it, so it adds no cache
+ * key input.
+ */
+export const OPERATIONAL_CAPTURE_FILE = `${CAPTURE_STATE_DIRECTORY_NAME}/build-result-capture.operational`;
 
 const SKIP_CAPTURE_ENVIRONMENT_VARIABLE = 'BUILDISH_MAMMOTH_CACHE_GRADLE_SKIP_BUILD_RESULT_CAPTURE';
 const DEFAULT_CAPTURE_INVOCATION_NAMESPACE = 'buildish-mammoth-cache';
@@ -92,24 +100,53 @@ export interface GradleOperationalCapture {
   readonly layered?: boolean;
 }
 
-function operationalRegistration(options?: GradleOperationalCapture): string {
-  if (!options) {
-    return '';
-  }
+/**
+ * Generates the operational registration file installed as {@link OPERATIONAL_CAPTURE_FILE}:
+ * three LF-terminated UTF-8 lines with the invocation id, `layered` or `standalone`, and the
+ * registration directory.
+ *
+ * The values differ per invocation. Keeping them out of the init script keeps its text, and so
+ * Gradle's compiled-script cache entries under `caches/<version>/groovy-dsl/` and
+ * `caches/jars-9/`, identical across jobs.
+ */
+export function createOperationalCaptureContents(options: GradleOperationalCapture): string {
   if (!/^[a-f0-9]{64}$/.test(options.invocation)) {
     throw new Error('Invalid operational invocation.');
   }
   validateCaptureRootPath(options.directory);
-  const directory = toGroovySingleQuotedString(options.directory),
-    id = toGroovySingleQuotedString(options.invocation);
+  if (!options.directory) {
+    throw new Error('Invalid operational registration directory.');
+  }
+  return `${options.invocation}\n${options.layered ? 'layered' : 'standalone'}\n${options.directory}\n`;
+}
+
+function operationalRegistration(): string {
   // Protocol: docs/dev/cache-lifecycle-protocol.md#gradle-installation-registration.
   return `// Operational registration runs before every summary/service eligibility filter.
+// Its per-invocation values come from a file beside this script, so the script text, and Gradle's
+// compiled-script cache entries, stay identical across jobs.
+def operationalInvocation
+def operationalLayered
+def operationalDirectory
+try {
+    def lines = java.nio.file.Files.readAllLines(
+        new File(initscript.sourceFile.parentFile, '${OPERATIONAL_CAPTURE_FILE}').toPath(),
+        java.nio.charset.StandardCharsets.UTF_8)
+    if (lines.size() != 3 || !(lines[0] ==~ /[a-f0-9]{64}/) || !(lines[1] in ['layered', 'standalone']) || lines[2].isEmpty()) {
+        throw new IOException("Malformed operational registration file")
+    }
+    operationalInvocation = lines[0]
+    operationalLayered = lines[1] == 'layered'
+    operationalDirectory = new File(lines[2]).toPath()
+} catch (Exception unavailable) {
+    // Without the invocation and directory there is nowhere to record failure evidence.
+    throw new org.gradle.api.GradleException("Mammoth operational registration file is unavailable", unavailable)
+}
 // Never probe the record before writing it: the configuration cache fingerprints file checks
 // made here, so a record created by the first build would invalidate the second build's entry.
-def operationalDirectory = new File(${directory}).toPath()
 def operationalFailure = operationalDirectory.resolveSibling("registrations.failed.json")
 try {
-    def row = ["gradle-installation", 1, ${id},
+    def row = ["gradle-installation", 1, operationalInvocation,
         gradle.gradleHomeDir.canonicalPath, GradleVersion.current().version,
         gradle.gradleUserHomeDir.canonicalPath, new File(System.getProperty("java.home")).canonicalPath]
 
@@ -184,7 +221,7 @@ try {
     // A single sticky failure witness prevents another successful build from hiding this failure.
     boolean recorded = false
     try {
-        byte[] json = ('["gradle-capture-failed",1,"' + ${id} + '"]').getBytes("UTF-8")
+        byte[] json = ('["gradle-capture-failed",1,"' + operationalInvocation + '"]').getBytes("UTF-8")
         byte[] bytes = java.util.Arrays.copyOf(json, json.length + 1)
         bytes[json.length] = (byte) 10
 
@@ -209,17 +246,20 @@ try {
     if (!recorded) {
         throw new org.gradle.api.GradleException("Mammoth operational registration failed without completed failure evidence", failure)
     }
-    ${options.layered ? `throw new org.gradle.api.GradleException("Mammoth dependency layer registration failed", failure)` : ''}
+    if (operationalLayered) {
+        throw new org.gradle.api.GradleException("Mammoth dependency layer registration failed", failure)
+    }
     logger.warn("Mammoth operational registration failed; relocating cache save will be skipped", failure)
 }
 `;
 }
 
-/** Generates the Gradle init script after validating and safely encoding its capture root. */
-export function createInitScriptContents(
-  captureRoot: string | null,
-  operational?: GradleOperationalCapture,
-): string {
+/**
+ * Generates the Gradle init script after validating and safely encoding its capture root.
+ * With `operational`, the script registers installations using the values from
+ * {@link createOperationalCaptureContents}.
+ */
+export function createInitScriptContents(captureRoot: string | null, operational = false): string {
   // Use a single-quoted Groovy string (not a GString) so that ${…} sequences in the path
   // cannot be interpreted as Groovy expression interpolation.
   if (captureRoot) {
@@ -236,7 +276,7 @@ export function createInitScriptContents(
 import org.gradle.util.GradleVersion
 import org.slf4j.LoggerFactory
 
-${operationalRegistration(operational)}
+${operational ? operationalRegistration() : ''}
 // Plugin / extension identifiers for the supported build-scan ecosystems
 def DEVELOCITY_EXT    = "develocity"
 def DEVELOCITY_PLUGIN = "com.gradle.develocity"

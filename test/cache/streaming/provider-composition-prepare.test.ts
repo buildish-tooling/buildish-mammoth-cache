@@ -38,6 +38,7 @@ import {
 } from '../../../src/build-tool/gradle/build-results';
 import {
   INIT_SCRIPT_FILE_NAME,
+  OPERATIONAL_CAPTURE_FILE,
   SERVICE_PLUGIN_FILE_NAME,
 } from '../../../src/build-tool/gradle/build-result-capture-scripts';
 import { JOB_PREPARE_FAILED_STATE } from '../../../src/guard/job-single-run';
@@ -757,7 +758,11 @@ it.each(['base', 'read-only', 'worker', 'disabled'] as const)(
       const anchor = decodeInvocationAnchor(f.state.get(STREAMING_INVOCATION_STATE)!);
       const owner = await OpenedInvocation.open(anchor as never, f.deps.budget);
       expect(await owner.store.root.stat(owner.store.prefix + 'registrations')).not.toBeNull();
-      expect(await readFile(f.home + '/init.d/' + INIT_SCRIPT_FILE_NAME, 'utf8')).toContain(
+      // The invocation is in the sidecar, so the init script text stays the same across jobs.
+      expect(await readFile(f.home + '/init.d/' + OPERATIONAL_CAPTURE_FILE, 'utf8')).toContain(
+        owner.store.codec.options.invocation,
+      );
+      expect(await readFile(f.home + '/init.d/' + INIT_SCRIPT_FILE_NAME, 'utf8')).not.toContain(
         owner.store.codec.options.invocation,
       );
     }

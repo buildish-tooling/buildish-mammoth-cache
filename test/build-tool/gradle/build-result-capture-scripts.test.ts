@@ -14,12 +14,18 @@
  * limitations under the License.
  */
 
+import { mkdtemp, readFile, readdir } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import * as buildResults from '../../../src/build-tool/gradle/build-results';
 import {
+  INIT_SCRIPT_FILE_NAME,
+  OPERATIONAL_CAPTURE_FILE,
   SERVICE_PLUGIN_FILE_NAME,
   createInitScriptContents,
+  createOperationalCaptureContents,
   createServicePluginContents,
   toGroovySingleQuotedString,
   validateCaptureRootPath,
@@ -60,10 +66,7 @@ describe('Gradle build-result capture script boundary', () => {
 });
 
 it('registers operational locations before summary/Test/parent/version filters without enabling legacy capture', () => {
-  const script = createInitScriptContents('/reports', {
-      invocation: 'a'.repeat(64),
-      directory: '/cache/.mammoth/v1/' + 'a'.repeat(64) + '/registrations',
-    }),
+  const script = createInitScriptContents('/reports', true),
     start = script.indexOf('def operationalDirectory');
   // Every build registers its installation, even builds that the filters below skip.
   for (const filter of [
@@ -88,7 +91,36 @@ it('registers operational locations before summary/Test/parent/version filters w
   expect(script).toContain('gradle.gradleUserHomeDir.canonicalPath');
   expect(script).toContain('System.getProperty("java.home")');
   expect(createInitScriptContents('/reports')).not.toContain('def operationalDirectory');
-  expect(() => createInitScriptContents(null, { invocation: 'bad', directory: '/cache' })).toThrow(
-    'invocation',
+  expect(() =>
+    createOperationalCaptureContents({ invocation: 'bad', directory: '/cache' }),
+  ).toThrow('invocation');
+  expect(() =>
+    createOperationalCaptureContents({ invocation: 'a'.repeat(64), directory: '/ca\nche' }),
+  ).toThrow(/not permitted/iu);
+});
+
+it('keeps per-invocation operational values out of the init script text', async () => {
+  // Gradle keys compiled init scripts by their text; per-job text would make every job capture
+  // new groovy-dsl and jars-9 entries.
+  const install = async (invocation: string, layered: boolean) => {
+    const home = await mkdtemp(path.join(os.tmpdir(), 'gradle-operational-capture-'));
+    await buildResults.installGradleBuildResultCapture(
+      home,
+      { tempDirectory: '/runner-temp' },
+      { invocation, directory: `/cache/.mammoth/v1/${invocation}/registrations`, layered },
+    );
+    return home;
+  };
+  const first = await install('a'.repeat(64), false),
+    second = await install('b'.repeat(64), true),
+    script = async (home: string) => readFile(path.join(home, 'init.d', INIT_SCRIPT_FILE_NAME));
+
+  expect(await script(first)).toEqual(await script(second));
+  expect((await script(first)).toString()).not.toContain('a'.repeat(64));
+  expect(await readFile(path.join(second, 'init.d', OPERATIONAL_CAPTURE_FILE), 'utf8')).toBe(
+    `${'b'.repeat(64)}\nlayered\n/cache/.mammoth/v1/${'b'.repeat(64)}/registrations\n`,
   );
+
+  expect(await buildResults.cleanupGradleBuildResultCapture(second)).toEqual([]);
+  expect(await readdir(path.join(second, 'init.d'))).toEqual([]);
 });

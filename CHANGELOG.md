@@ -22,6 +22,11 @@ limitations under the License.
   partition. Every wrapper run touched it, so each Gradle job captured and uploaded it as a changed
   file. The changed partition definition gives `wrapper-dists` a new compatibility key, so the
   first run after upgrading saves that partition again.
+- Keep the Gradle init script that Mammoth installs identical across jobs. It used to contain the
+  job's invocation id and registration directory, so Gradle compiled it again in every job, and
+  each job captured and uploaded the new compiled classes from the `groovy-dsl` and
+  `module-support` partitions, even when the commit did not touch the Gradle build. These values
+  now come from a separate file under `init.d/.buildish-mammoth-cache/`.
 
 ## 0.8.6
 

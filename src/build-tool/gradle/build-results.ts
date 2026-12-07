@@ -36,8 +36,11 @@ import {
   BUILD_SCANS_SUBDIRECTORY,
   BUILD_STARTS_SUBDIRECTORY,
   INIT_SCRIPT_FILE_NAME,
+  CAPTURE_STATE_DIRECTORY_NAME,
+  OPERATIONAL_CAPTURE_FILE,
   SERVICE_PLUGIN_FILE_NAME,
   createInitScriptContents,
+  createOperationalCaptureContents,
   createServicePluginContents,
   validateCaptureRootPath,
 } from './build-result-capture-scripts';
@@ -164,9 +167,18 @@ export async function installGradleBuildResultCapture(
   const initDirectory = path.join(gradleUserHome, 'init.d');
   const captureRoot = resolveCaptureRoot(context);
   await mkdir(initDirectory, { recursive: true });
+  // Written before the init script, which reads it.
+  if (operational) {
+    await mkdir(path.join(initDirectory, CAPTURE_STATE_DIRECTORY_NAME), { recursive: true });
+    await writeFile(
+      path.join(initDirectory, OPERATIONAL_CAPTURE_FILE),
+      createOperationalCaptureContents(operational),
+      { encoding: 'utf8' },
+    );
+  }
   await writeFile(
     path.join(initDirectory, INIT_SCRIPT_FILE_NAME),
-    createInitScriptContents(captureRoot, operational),
+    createInitScriptContents(captureRoot, operational !== undefined),
     {
       encoding: 'utf8',
     },
@@ -194,16 +206,22 @@ export async function cleanupGradleBuildResultCapture(
   const warnings: string[] = [];
 
   await Promise.all(
-    [INIT_SCRIPT_FILE_NAME, SERVICE_PLUGIN_FILE_NAME].map(async (fileName) => {
-      const absolutePath = path.join(gradleUserHome, 'init.d', fileName);
-      try {
-        await rm(absolutePath, { force: true });
-      } catch (error: unknown) {
-        warnings.push(
-          `Could not remove Gradle build-result capture file '${absolutePath}': ${error instanceof Error ? error.message : String(error)}`,
-        );
-      }
-    }),
+    [INIT_SCRIPT_FILE_NAME, SERVICE_PLUGIN_FILE_NAME, CAPTURE_STATE_DIRECTORY_NAME].map(
+      async (fileName) => {
+        const absolutePath = path.join(gradleUserHome, 'init.d', fileName);
+        try {
+          // Only the Mammoth-owned state directory is removed recursively.
+          await rm(absolutePath, {
+            force: true,
+            recursive: fileName === CAPTURE_STATE_DIRECTORY_NAME,
+          });
+        } catch (error: unknown) {
+          warnings.push(
+            `Could not remove Gradle build-result capture file '${absolutePath}': ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+      },
+    ),
   );
 
   return warnings;

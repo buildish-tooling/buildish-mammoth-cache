@@ -21,6 +21,8 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { GradleBuildToolAdapter } from '../../../src/build-tool/gradle/adapter';
+import { OPERATIONAL_CAPTURE_FILE } from '../../../src/build-tool/gradle/build-result-capture-scripts';
+import { createCacheGlobMatcher } from '../../../src/cache/glob';
 import type { NormalizedGradleConfig } from '../../../src/config/types';
 import { gitHubStreamingFactories } from '../../../src/ci/github/streaming';
 
@@ -96,6 +98,8 @@ describe('GradleBuildToolAdapter', () => {
 
     expect(globs).toContain('**/*.lock');
     expect(globs).toContain('caches/*/cc-keystore');
+    // The operational sidecar must stay covered without adding a compatibility-key input.
+    expect(createCacheGlobMatcher(globs)(`init.d/${OPERATIONAL_CAPTURE_FILE}`)).toBe(true);
   });
 
   it('reports "no builds captured" log line when the CI temp directory is not configured', async () => {
