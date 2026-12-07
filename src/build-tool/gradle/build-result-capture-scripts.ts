@@ -17,8 +17,9 @@
 /**
  * Generates the Gradle init script and service plugin used for per-invocation build reporting.
  *
- * Environment-derived paths are validated and encoded as non-interpolating Groovy string literals
- * before they enter executable source. Keep those controls in this module with the generated code.
+ * Environment-derived values never enter the generated source. The scripts read them from files in
+ * {@link CAPTURE_STATE_DIRECTORY_NAME}, so their text, and the compiled-script cache entries Gradle
+ * keys by that text, stay identical across jobs and runners.
  */
 
 /** Capture-root directory containing per-invocation build result JSON files. */
@@ -40,16 +41,18 @@ export const CAPTURE_STATE_DIRECTORY_NAME = '.buildish-mammoth-cache';
  * key input.
  */
 export const OPERATIONAL_CAPTURE_FILE = `${CAPTURE_STATE_DIRECTORY_NAME}/build-result-capture.operational`;
+/** `init.d`-relative file with the capture root; an empty line disables result capture. */
+export const CAPTURE_ROOT_FILE = `${CAPTURE_STATE_DIRECTORY_NAME}/build-result-capture.root`;
 
 const SKIP_CAPTURE_ENVIRONMENT_VARIABLE = 'BUILDISH_MAMMOTH_CACHE_GRADLE_SKIP_BUILD_RESULT_CAPTURE';
 const DEFAULT_CAPTURE_INVOCATION_NAMESPACE = 'buildish-mammoth-cache';
 
 /**
- * Characters that must never appear in a `captureRoot` path before it is embedded into
- * generated Groovy source. Their presence is a strong indicator of environment tampering.
+ * Characters that must never appear in a `captureRoot` path. Their presence is a strong indicator
+ * of environment tampering, and a line break would also corrupt the line-based capture root file.
  *
- * - `$`  — GString interpolation marker; harmless in single-quoted strings but suspicious.
- * - `` ` `` — Groovy slashy / multiline string marker; harmless here but suspicious.
+ * - `$`  — Shell and GString interpolation marker; suspicious in a temp-directory path.
+ * - `` ` `` — Shell command substitution marker; suspicious in a temp-directory path.
  * - `\n`, `\r` — Newlines are invalid in filesystem paths on all supported platforms.
  * - `\0` — NUL bytes are invalid in filesystem paths everywhere.
  */
@@ -57,8 +60,7 @@ const SUSPICIOUS_CAPTURE_ROOT_CHARS = /[$`\n\r\0]/u;
 
 /**
  * Throws if `captureRoot` contains characters that cannot legitimately appear in a
- * CI temp-directory path. This is a defence-in-depth check; the primary injection
- * protection comes from {@link toGroovySingleQuotedString}.
+ * CI temp-directory path, before it is written to the capture root file.
  *
  * Exported so that it can be exercised directly in unit tests.
  */
@@ -70,24 +72,6 @@ export function validateCaptureRootPath(captureRoot: string): void {
         `Check that RUNNER_TEMP does not include shell-expansion markers or control characters.`,
     );
   }
-}
-
-/**
- * Encodes a filesystem path as a **single-quoted** Groovy string literal.
- *
- * Single-quoted strings in Groovy are plain {@code java.lang.String} values — they do NOT
- * support `${…}` GString interpolation. This makes them safe to construct from values that
- * originate in the environment (such as `RUNNER_TEMP`), where an attacker might attempt to
- * inject Groovy expressions via `${…}` sequences.
- *
- * The only characters with special meaning inside a Groovy single-quoted string are the
- * backslash escape (`\\`) and the closing delimiter (`\'`); both are escaped here.
- *
- * Exported so that it can be exercised directly in unit tests.
- */
-export function toGroovySingleQuotedString(value: string): string {
-  const escaped = value.replaceAll('\\', '\\\\').replaceAll("'", "\\'");
-  return `'${escaped}'`;
 }
 
 /** Internal lifecycle target; summary eligibility never controls registration. */
@@ -255,18 +239,22 @@ try {
 }
 
 /**
- * Generates the Gradle init script after validating and safely encoding its capture root.
- * With `operational`, the script registers installations using the values from
- * {@link createOperationalCaptureContents}.
+ * Generates the capture root file installed as {@link CAPTURE_ROOT_FILE}: one LF-terminated UTF-8
+ * line with the capture root, empty when result capture is disabled.
  */
-export function createInitScriptContents(captureRoot: string | null, operational = false): string {
-  // Use a single-quoted Groovy string (not a GString) so that ${…} sequences in the path
-  // cannot be interpreted as Groovy expression interpolation.
+export function createCaptureRootContents(captureRoot: string | null): string {
   if (captureRoot) {
     validateCaptureRootPath(captureRoot);
   }
-  const captureRootLiteral = captureRoot ? toGroovySingleQuotedString(captureRoot) : 'null';
+  return `${captureRoot ?? ''}\n`;
+}
 
+/**
+ * Generates the Gradle init script. It reads the capture root from {@link CAPTURE_ROOT_FILE} and,
+ * with `operational`, registers installations using the values from
+ * {@link createOperationalCaptureContents}.
+ */
+export function createInitScriptContents(operational = false): string {
   return `/*
  * Buildish Mammoth Cache for Gradle — per-invocation build result capture
  *
@@ -315,22 +303,36 @@ if (gradle.getParent() != null) {
     return
 }
 
+// The capture root differs between runners, so it comes from a file beside this script.
+def captureRootDir = null
+try {
+    def lines = java.nio.file.Files.readAllLines(
+        new File(initscript.sourceFile.parentFile, '${CAPTURE_ROOT_FILE}').toPath(),
+        java.nio.charset.StandardCharsets.UTF_8)
+    if (lines.size() != 1) {
+        throw new IOException("Malformed capture root file")
+    }
+    captureRootDir = lines[0] ?: null
+} catch (Exception ex) {
+    logger.warn("buildish/mammoth-cache/gradle: Could not read the build capture root. Not recording build results. > ${'$'}{ex.getLocalizedMessage()}")
+}
+
 // The configuring build's invocation identifier. A configuration-cache hit restores it, so the
 // recorder service replaces it with its own identifier for such builds.
 def invocId = "-" + java.util.UUID.randomUUID().toString()
 
-// Store the invocation identifier before applying the service plugin so it can read it.
-// Its settingsEvaluated hook, which runs before the ones below, publishes the recorder service
-// as gradle.ext.buildResultsRecorder.
+// Store the invocation identifier and capture root before applying the service plugin so it can
+// read them. Its settingsEvaluated hook, which runs before the ones below, publishes the recorder
+// service as gradle.ext.buildResultsRecorder.
 gradle.ext.invocationId = invocId
+gradle.ext.captureRootDir = captureRootDir
 
 // Record the start before settings evaluation. A build that fails before the recorder service
 // is registered, or is interrupted, leaves a start without a matching result. A
 // configuration-cache hit does not run init scripts, so it records a result without a start.
-def startsRootDir = ${captureRootLiteral}
-if (startsRootDir) {
+if (captureRootDir) {
     try {
-        def startsDir = new File(startsRootDir, "${BUILD_STARTS_SUBDIRECTORY}").toPath()
+        def startsDir = new File(captureRootDir, "${BUILD_STARTS_SUBDIRECTORY}").toPath()
         java.nio.file.Files.createDirectories(startsDir)
         def start = groovy.json.JsonOutput.toJson([requestedTasks: gradle.startParameter.taskNames.join(" ")])
         java.nio.file.Files.write(startsDir.resolve("${DEFAULT_CAPTURE_INVOCATION_NAMESPACE}" + invocId + ".json"),
@@ -347,9 +349,9 @@ settingsEvaluated { settings ->
     def recorder = gradle.ext.buildResultsRecorder
     def onScanReady = {
         if (settings.extensions.findByName(DEVELOCITY_EXT)) {
-            hookScanCallbacks(settings.extensions[DEVELOCITY_EXT].buildScan, recorder, invocId)
+            hookScanCallbacks(settings.extensions[DEVELOCITY_EXT].buildScan, recorder, invocId, captureRootDir)
         } else if (settings.extensions.findByName(GE_EXT)) {
-            hookScanCallbacks(settings.extensions[GE_EXT].buildScan, recorder, invocId)
+            hookScanCallbacks(settings.extensions[GE_EXT].buildScan, recorder, invocId, captureRootDir)
         }
     }
     settings.pluginManager.withPlugin(GE_PLUGIN, onScanReady)
@@ -366,9 +368,9 @@ projectsEvaluated { g ->
     def recorder = g.ext.buildResultsRecorder
     def onScanReady = {
         if (g.rootProject.extensions.findByName(DEVELOCITY_EXT)) {
-            hookScanCallbacks(g.rootProject.extensions[DEVELOCITY_EXT].buildScan, recorder, invocId)
+            hookScanCallbacks(g.rootProject.extensions[DEVELOCITY_EXT].buildScan, recorder, invocId, captureRootDir)
         } else if (g.rootProject.extensions.findByName(SCAN_EXT)) {
-            hookScanCallbacks(g.rootProject.extensions[SCAN_EXT], recorder, invocId)
+            hookScanCallbacks(g.rootProject.extensions[SCAN_EXT], recorder, invocId, captureRootDir)
         }
     }
     g.rootProject.pluginManager.withPlugin(SCAN_PLUGIN, onScanReady)
@@ -390,8 +392,8 @@ class TestBuildResultCapture {
 
 // Register buildScanPublished / onError hooks on the given scan extension. They run at execution
 // time, so they ask the recorder for the identifier of the build that is actually running.
-void hookScanCallbacks(scanExt, recorder, String invocId) {
-    def writer = new ScanResultsWriter()
+void hookScanCallbacks(scanExt, recorder, String invocId, String captureRootDir) {
+    def writer = new ScanResultsWriter(captureRootDir)
     scanExt.with {
         buildScanPublished { scan ->
             writer.record("${BUILD_SCANS_SUBDIRECTORY}", recorder, invocId, [
@@ -410,9 +412,13 @@ void hookScanCallbacks(scanExt, recorder, String invocId) {
 
 class ScanResultsWriter {
     private final logger = LoggerFactory.getLogger("buildish/mammoth-cache/gradle")
+    private final String captureRootDir
+
+    ScanResultsWriter(String captureRootDir) {
+        this.captureRootDir = captureRootDir
+    }
 
     void record(String subDir, recorder, String configuredInvocId, def payload) {
-        def captureRootDir = ${captureRootLiteral}
         def captureInvocationNamespace = "${DEFAULT_CAPTURE_INVOCATION_NAMESPACE}"
 
         if (!captureRootDir) {
@@ -442,15 +448,11 @@ class ScanResultsWriter {
 `;
 }
 
-/** Generates the Gradle service plugin after validating and safely encoding its capture root. */
-export function createServicePluginContents(captureRoot: string | null): string {
-  // Use a single-quoted Groovy string (not a GString) so that ${…} sequences in the path
-  // cannot be interpreted as Groovy expression interpolation.
-  if (captureRoot) {
-    validateCaptureRootPath(captureRoot);
-  }
-  const captureRootLiteral = captureRoot ? toGroovySingleQuotedString(captureRoot) : 'null';
-
+/**
+ * Generates the Gradle service plugin. It takes the capture root from the init script as a build
+ * service parameter, which a configuration-cache hit restores.
+ */
+export function createServicePluginContents(): string {
   return `import org.gradle.api.provider.Property
 import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
@@ -469,6 +471,7 @@ settingsEvaluated { settings ->
         spec.getParameters().getRootProjectName().set(settings.rootProject.name)
         spec.getParameters().getRequestedTasks().set(gradle.startParameter.taskNames.join(" "))
         spec.getParameters().getInvocationId().set(gradle.ext.invocationId)
+        spec.getParameters().getCaptureRoot().set((String) gradle.ext.captureRootDir)
     }
     gradle.services.get(BuildEventListenerRegistryInternal).onOperationCompletion(svc)
     gradle.ext.buildResultsRecorder = svc
@@ -481,6 +484,7 @@ abstract class BuildResultsRecorder
         Property<String> getRootProjectName()
         Property<String> getRequestedTasks()
         Property<String> getInvocationId()
+        Property<String> getCaptureRoot()
     }
 
     private final logger = LoggerFactory.getLogger("buildish/mammoth-cache/gradle")
@@ -522,7 +526,7 @@ abstract class BuildResultsRecorder
 
     @Override
     void close() {
-        def captureRootDir = ${captureRootLiteral}
+        def captureRootDir = getParameters().getCaptureRoot().getOrNull()
         def captureInvocationNamespace = "${DEFAULT_CAPTURE_INVOCATION_NAMESPACE}"
         def snapshot = [
             capturedAtEpochMillis: System.currentTimeMillis(),

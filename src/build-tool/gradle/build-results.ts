@@ -36,19 +36,18 @@ import {
   BUILD_SCANS_SUBDIRECTORY,
   BUILD_STARTS_SUBDIRECTORY,
   INIT_SCRIPT_FILE_NAME,
+  CAPTURE_ROOT_FILE,
   CAPTURE_STATE_DIRECTORY_NAME,
   OPERATIONAL_CAPTURE_FILE,
   SERVICE_PLUGIN_FILE_NAME,
+  createCaptureRootContents,
   createInitScriptContents,
   createOperationalCaptureContents,
   createServicePluginContents,
   validateCaptureRootPath,
 } from './build-result-capture-scripts';
 
-export {
-  toGroovySingleQuotedString,
-  validateCaptureRootPath,
-} from './build-result-capture-scripts';
+export { validateCaptureRootPath } from './build-result-capture-scripts';
 
 const CAPTURE_DIRECTORY_NAME = '.buildish-mammoth-cache';
 
@@ -166,10 +165,14 @@ export async function installGradleBuildResultCapture(
 ): Promise<void> {
   const initDirectory = path.join(gradleUserHome, 'init.d');
   const captureRoot = resolveCaptureRoot(context);
-  await mkdir(initDirectory, { recursive: true });
-  // Written before the init script, which reads it.
+  // The capture files are written before the init script, which reads them.
+  await mkdir(path.join(initDirectory, CAPTURE_STATE_DIRECTORY_NAME), { recursive: true });
+  await writeFile(
+    path.join(initDirectory, CAPTURE_ROOT_FILE),
+    createCaptureRootContents(captureRoot),
+    { encoding: 'utf8' },
+  );
   if (operational) {
-    await mkdir(path.join(initDirectory, CAPTURE_STATE_DIRECTORY_NAME), { recursive: true });
     await writeFile(
       path.join(initDirectory, OPERATIONAL_CAPTURE_FILE),
       createOperationalCaptureContents(operational),
@@ -178,14 +181,14 @@ export async function installGradleBuildResultCapture(
   }
   await writeFile(
     path.join(initDirectory, INIT_SCRIPT_FILE_NAME),
-    createInitScriptContents(captureRoot, operational !== undefined),
+    createInitScriptContents(operational !== undefined),
     {
       encoding: 'utf8',
     },
   );
   await writeFile(
     path.join(initDirectory, SERVICE_PLUGIN_FILE_NAME),
-    createServicePluginContents(captureRoot),
+    createServicePluginContents(),
     {
       encoding: 'utf8',
     },

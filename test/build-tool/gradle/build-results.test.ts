@@ -27,7 +27,6 @@ import {
   createGradleBuildSummaryLines,
   installGradleBuildResultCapture,
   loadGradleBuildReport,
-  toGroovySingleQuotedString,
   validateCaptureRootPath,
 } from '../../../src/build-tool/gradle/build-results';
 
@@ -235,7 +234,7 @@ describe('Gradle build reporting', () => {
     expect(lines.some((line) => line.startsWith('- Build 2: demo'))).toBe(true);
   });
 
-  it('installs generated capture scripts with embedded capture root and Gradle 7 guard', async () => {
+  it('installs generated capture scripts with a capture root file and Gradle 7 guard', async () => {
     const runnerTemp = await createRunnerTemp(temporaryDirectories);
     const gradleUserHome = path.join(runnerTemp, 'gradle-home');
 
@@ -260,14 +259,16 @@ describe('Gradle build reporting', () => {
 
     expect(initScript).toContain('Gradle build-result capture requires Gradle 7.0+');
     expect(initScript).not.toContain('captureUsingBuildFinished');
-    // The path must be embedded as a single-quoted Groovy string (not a GString) so that
-    // ${…} sequences in the value are never evaluated as Groovy expressions.
-    const expectedCaptureRootLiteral = toGroovySingleQuotedString(
-      path.join(runnerTemp, '.buildish-mammoth-cache'),
-    );
-    expect(initScript).toContain(`def captureRootDir = ${expectedCaptureRootLiteral}`);
-    expect(initScript).toContain(`def startsRootDir = ${expectedCaptureRootLiteral}`);
-    expect(servicePlugin).toContain(`def captureRootDir = ${expectedCaptureRootLiteral}`);
+    // The path is read from a file at build time and never enters the executable source.
+    const captureRoot = path.join(runnerTemp, '.buildish-mammoth-cache');
+    expect(initScript).not.toContain(captureRoot);
+    expect(servicePlugin).not.toContain(captureRoot);
+    expect(
+      await readFile(
+        path.join(gradleUserHome, 'init.d', '.buildish-mammoth-cache', 'build-result-capture.root'),
+        'utf8',
+      ),
+    ).toBe(captureRoot + '\n');
     expect(servicePlugin).toContain('def captureInvocationNamespace = "buildish-mammoth-cache"');
   });
 
@@ -453,33 +454,7 @@ describe('Gradle build reporting', () => {
   });
 });
 
-describe('Groovy embedding helpers', () => {
-  describe('toGroovySingleQuotedString', () => {
-    it('wraps a plain path in single quotes', () => {
-      expect(toGroovySingleQuotedString('/home/runner/work/_temp')).toBe(
-        "'/home/runner/work/_temp'",
-      );
-    });
-
-    it('escapes backslashes so Windows paths survive round-trip through Groovy', () => {
-      // Input: D:\a\_temp  →  Groovy literal: 'D:\\a\\_temp'  →  Groovy value: D:\a\_temp
-      expect(toGroovySingleQuotedString('D:\\a\\_temp')).toBe("'D:\\\\a\\\\_temp'");
-    });
-
-    it('escapes embedded single quotes', () => {
-      expect(toGroovySingleQuotedString("/tmp/it's-fine")).toBe("'/tmp/it\\'s-fine'");
-    });
-
-    it('leaves ${…} sequences inert — they are never interpolated in single-quoted strings', () => {
-      const result = toGroovySingleQuotedString('/tmp/${System.exit(1)}');
-      // The output is a single-quoted literal — Groovy will NOT evaluate ${…} inside it.
-      expect(result).toBe("'/tmp/${System.exit(1)}'");
-      // Confirm no double-quote wrapper that would make it a GString.
-      expect(result.startsWith("'")).toBe(true);
-      expect(result.endsWith("'")).toBe(true);
-    });
-  });
-
+describe('Capture root validation', () => {
   describe('validateCaptureRootPath', () => {
     it('accepts normal POSIX temp paths', () => {
       expect(() =>

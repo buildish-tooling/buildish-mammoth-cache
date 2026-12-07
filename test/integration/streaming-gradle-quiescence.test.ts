@@ -23,7 +23,6 @@ import { expect, it } from 'vitest';
 import { composedFixture } from '../cache/streaming/composed-fixture';
 import { prepareStreaming } from '../../src/cache/streaming/prepare';
 import { installGradleLifecycleCapture } from '../../src/build-tool/gradle/lifecycle-capture';
-import { toGroovySingleQuotedString } from '../../src/build-tool/gradle/build-result-capture-scripts';
 import { ExclusiveWindow } from '../../src/cache/streaming/lifecycle/quiescence';
 import {
   registrationDirectory,
@@ -37,6 +36,10 @@ import { sameNative } from '../../src/cache/streaming/native/native';
 import { H, decodeRecord } from '../../src/cache/streaming/codec/encoding';
 import { testTempDir } from '../support/test-run-root';
 const exec = promisify(execFile);
+/** A single-quoted Groovy string literal, which never interpolates `${…}`. */
+const groovyLiteral = (value: string) =>
+  `'${value.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`;
+
 const configured = process.env.MAMMOTH_TEST_GRADLE_HOMES && process.env.MAMMOTH_TEST_JAVA_HOME;
 const required = process.env.MAMMOTH_REQUIRE_NATIVE_QUIESCENCE === '1';
 if (required && !configured) {
@@ -88,7 +91,7 @@ it.skipIf(!configured)(
       await mkdir(project + '/dummy');
       await writeFile(project + '/dummy/Unused.class', 'fixture');
       const child = [process.execPath, helper, homes[1], ...base, 'help']
-        .map(toGroovySingleQuotedString)
+        .map(groovyLiteral)
         .join(',');
       await writeFile(
         project + '/build.gradle',

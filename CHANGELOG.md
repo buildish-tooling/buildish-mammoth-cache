@@ -27,6 +27,9 @@ limitations under the License.
   each job captured and uploaded the new compiled classes from the `groovy-dsl` and
   `module-support` partitions, even when the commit did not touch the Gradle build. These values
   now come from a separate file under `init.d/.buildish-mammoth-cache/`.
+- Keep the runner temp directory out of the Gradle init script and build-service script as well, so
+  runners with different `RUNNER_TEMP` paths, such as self-hosted ones, share compiled-script cache
+  entries. The scripts read the path from a file in `init.d/.buildish-mammoth-cache/` instead.
 
 ## 0.8.6
 

@@ -302,9 +302,10 @@ identical bytes. Do not probe the name first: Gradle's configuration cache recor
 checks, so the next build would miss its entry. Registration is not performed by Mammoth's own stop commands. No summary
 result array or version-only record substitutes for this location/runtime inventory.
 
-The init script text is the same for every invocation. The invocation id, the layered flag and
-the registration directory are in `init.d/.buildish-mammoth-cache/build-result-capture.operational`,
-as three LF-terminated UTF-8 lines. Gradle runs only the top-level scripts of `init.d`, and the
+The init script text is the same for every invocation and runner. The invocation id, the layered
+flag and the registration directory are in
+`init.d/.buildish-mammoth-cache/build-result-capture.operational`, as three LF-terminated UTF-8
+lines; the summary capture root is in `build-result-capture.root` beside it. Gradle runs only the top-level scripts of `init.d`, and the
 existing `**/.buildish-mammoth-cache/**` hard exclude covers the file without a new key input. Gradle keys its compiled-script caches
 by script text, so per-invocation text would add new `groovy-dsl` and `jars-9` entries to every
 job's capture. A missing or malformed file fails the initialization, because the hook then has
