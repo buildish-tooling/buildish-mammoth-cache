@@ -394,6 +394,11 @@ says not to copy them.
 
 Both `journal-1/**` and `**/*.lock` are unconditional hard excludes in this action.
 
+**`wrapper/dists/*/*/*.lck`** — The Gradle wrapper locks a distribution download through a
+`<distribution>.zip.lck` file next to the `.zip.ok` completion marker. Every wrapper run opens and
+recreates it, and it carries no distribution content. The `wrapper-dists` partition excludes it, so
+an unchanged distribution does not make a job save a changed partition.
+
 ## Project cache directory
 
 Gradle keeps per-build state in the project cache directory of the root build,
@@ -531,11 +536,12 @@ transport above.
 
 **Always excluded:**
 
-| Pattern                | Reason                                      |
-| ---------------------- | ------------------------------------------- |
-| `**/*.lock`            | Local lock state and owner information      |
-| `caches/*/cc-keystore` | Configuration-cache encryption key material |
-| `caches/journal-1/**`  | Local access times keyed by absolute paths  |
+| Pattern                   | Reason                                      |
+| ------------------------- | ------------------------------------------- |
+| `**/*.lock`               | Local lock state and owner information      |
+| `wrapper/dists/*/*/*.lck` | Wrapper download lock                       |
+| `caches/*/cc-keystore`    | Configuration-cache encryption key material |
+| `caches/journal-1/**`     | Local access times keyed by absolute paths  |
 
 **Omitted by defaults, but configurable through custom partitions:**
 

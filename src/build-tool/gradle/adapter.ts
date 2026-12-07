@@ -179,7 +179,8 @@ const GRADLE_BUILT_IN_CACHE_PARTITION_PRESETS: readonly BuiltInCachePartitionPre
       'Wrapper-downloaded Gradle distributions stored under the supported wrapper layout.',
     defaultEnabled: true,
     relativeIncludeGlobs: ['wrapper/dists/**'],
-    relativeExcludeGlobs: [],
+    // The wrapper's download lock (`<distribution>.zip.lck`); recreated by every wrapper run.
+    relativeExcludeGlobs: ['wrapper/dists/*/*/*.lck'],
   },
 ];
 

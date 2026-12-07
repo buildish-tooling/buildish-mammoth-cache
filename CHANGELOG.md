@@ -18,6 +18,11 @@ limitations under the License.
 
 ## Unreleased
 
+- Exclude the Gradle wrapper's `<distribution>.zip.lck` download lock from the `wrapper-dists`
+  partition. Every wrapper run touched it, so each Gradle job captured and uploaded it as a changed
+  file. The changed partition definition gives `wrapper-dists` a new compatibility key, so the
+  first run after upgrading saves that partition again.
+
 ## 0.8.6
 
 - Wait up to the existing five-second settle interval after `gradle --stop` when a Java process

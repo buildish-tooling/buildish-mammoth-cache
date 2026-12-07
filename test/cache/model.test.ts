@@ -122,7 +122,7 @@ describe('createCachePartitions', () => {
     expect(partitions[0]?.relativeIncludeGlobs).toContain('caches/modules-2/files-2.1/**');
   });
 
-  it('keeps wrapper distribution documentation and sources named configuration-cache', () => {
+  it('keeps wrapper distribution content, including configuration-cache names, but not its lock', () => {
     const hardCacheExcludeGlobs = gradleAdapter.getHardCacheExcludeGlobs();
     const model = resolveCacheModel(
       {
@@ -142,6 +142,13 @@ describe('createCachePartitions', () => {
       expect(model.owner(`${distribution}/${scope}`)[0]).toBe('wrapper-dists');
       expect(model.owner(`${distribution}/${scope}/example.txt`)[0]).toBe('wrapper-dists');
     }
+    const distributionDirectory = distribution.slice(0, distribution.lastIndexOf('/'));
+    expect(model.owner(`${distributionDirectory}/gradle-9.9.2-all.zip.ok`)[0]).toBe(
+      'wrapper-dists',
+    );
+    expect(() => model.owner(`${distributionDirectory}/gradle-9.9.2-all.zip.lck`)).toThrow(
+      'Unowned managed path.',
+    );
   });
 
   it('supports built-in overrides, transform selection, and custom partitions', () => {
