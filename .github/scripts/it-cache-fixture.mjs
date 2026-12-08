@@ -67,6 +67,7 @@ if (operation === 'empty') {
     IT_PRODUCER_ATTEMPT: attempt,
     IT_EXPECTED_RESTORE: expectedRestore,
     IT_EXPECTED_READ_ONLY: expectedReadOnly,
+    IT_EXPECTED_OVERLAY_FS_ACTIVE: expectedOverlay,
   } = process.env;
   assert(attempt, 'Missing producer attempt');
   const producer = await producerEvidence(tool, worker, attempt);
@@ -77,6 +78,13 @@ if (operation === 'empty') {
   assert.equal(prepare['dependent-delta-status'], 'not-configured');
   assert.equal(prepare['dependent-delta-artifact-count'], '0');
   assert.equal(prepare['restored-cache-key'], producer.key, 'Restored a different generation');
+  if (expectedOverlay) {
+    assert.equal(
+      prepare['overlay-fs-active'],
+      expectedOverlay,
+      `Expected overlay-fs-active=${expectedOverlay}`,
+    );
+  }
 } else if (operation === 'age-layer') {
   assert.equal(tool, 'gradle');
   let count = 0;

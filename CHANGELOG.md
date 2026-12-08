@@ -18,6 +18,10 @@ limitations under the License.
 
 ## Unreleased
 
+- Add the `overlay-fs-active` prepare output. It is `true` when prepare mounted OverlayFS for the
+  job (the Gradle user home, or Maven's local `repository/`) and `false` otherwise, including
+  after a recoverable mount failure or when the job is not eligible.
+
 ## 0.8.7
 
 - Retry a busy OverlayFS unmount at the end of post for up to a minute instead of failing at

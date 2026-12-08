@@ -534,6 +534,10 @@ export const PUBLIC_ACTION_OUTPUTS = [
     name: 'dependent-delta-artifact-count',
     description: 'Number of dependent worker artifacts applied during prepare.',
   },
+  {
+    name: 'overlay-fs-active',
+    description: 'Whether prepare mounted OverlayFS for this job. Values are true or false.',
+  },
 ] as const satisfies readonly PublicActionOutputContract[];
 
 /** Exact public prepare-output name union derived from the canonical contract. */

@@ -34,6 +34,9 @@ inputs:
   read-only:
     description: Expected access mode for the current job.
     required: true
+  overlay-fs-active:
+    description: Expected overlay-fs-active prepare output; empty skips the check.
+    default: ''
 runs:
   using: composite
   steps:
@@ -52,4 +55,5 @@ runs:
         IT_PREPARE: ${{ inputs.prepare }}
         IT_EXPECTED_RESTORE: ${{ inputs.restore-status }}
         IT_EXPECTED_READ_ONLY: ${{ inputs.read-only }}
+        IT_EXPECTED_OVERLAY_FS_ACTIVE: ${{ inputs.overlay-fs-active }}
       run: node .github/scripts/it-cache-fixture.mjs exact "$IT_TOOL" "$IT_PRODUCER_JOB"

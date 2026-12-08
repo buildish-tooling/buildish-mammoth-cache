@@ -17,13 +17,12 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { cp, mkdir, readFile, readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
-import { linuxOverlayMount } from '../../src/cache/streaming/overlay/overlay-mount';
 import { postStreamingBase } from '../../src/cache/streaming/base-post';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { beforeAll, afterAll, it, expect, vi } from 'vitest';
 import * as nativeWalk from '../../src/cache/streaming/native/native-walk';
-import { streamingIntegrationJob } from '../support/streaming-integration';
+import { integrationOverlayMount, streamingIntegrationJob } from '../support/streaming-integration';
 import { nativeCacheBackend, cleanupBaseFixtures } from '../cache/streaming/native-cache-fixture';
 import { memoryArtifacts } from '../cache/streaming/memory-artifact-fixture';
 import { WorkingBudget } from '../../src/cache/streaming/codec/working-budget';
@@ -115,7 +114,7 @@ async function cloneSeed(name: string) {
 function scenario(
   scope: string,
   inputs: Record<string, string> = {},
-  overlayMount?: ReturnType<typeof linuxOverlayMount>,
+  overlayMount?: ReturnType<typeof integrationOverlayMount>,
 ) {
   const artifacts = memoryArtifacts();
   function action(
@@ -165,7 +164,7 @@ it.runIf(process.platform === 'linux' && process.env.MAMMOTH_TEST_OVERLAY === '1
 ])(
   'publishes complete touched coordinates with %i inherited versions and overlay-fs=%s',
   async (width, useOverlay) => {
-    const mount = linuxOverlayMount()!;
+    const mount = integrationOverlayMount()!;
     const suffix = width + '-' + useOverlay;
     const f = scenario(
       'overlay-' + suffix,
@@ -345,7 +344,7 @@ it
   .each([true, false])(
   'reuses an unchanged standalone generation and publishes authoritative deletions with overlay-fs=%s',
   async (useOverlay) => {
-    const mount = linuxOverlayMount()!;
+    const mount = integrationOverlayMount()!;
     const suffix = 'publisher-' + useOverlay;
     const f = scenario(
       suffix,
@@ -407,7 +406,7 @@ it
 it.runIf(process.platform === 'linux' && process.env.MAMMOTH_TEST_OVERLAY === '1')(
   'retires publisher mounts when the cache backend is unavailable or save is unconfirmed',
   async () => {
-    const mount = linuxOverlayMount()!;
+    const mount = integrationOverlayMount()!;
     const f = scenario('publisher-unavailable', {}, mount);
     const seed = await f.action('publisher-unavailable-seed', 'producer');
     await seed.prepare();

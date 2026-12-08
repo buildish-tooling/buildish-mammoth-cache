@@ -33,6 +33,7 @@ import {
 import type { BaseCacheBackend } from '../../src/cache/backend';
 import type { WorkflowArtifactBackend } from '../../src/delta/backend';
 import type { OverlayMountDriver } from '../../src/cache/streaming/overlay/overlay-mount';
+import { gitHubOverlayMount } from '../../src/ci/github/overlay';
 import { createGitHubPlatform } from '../../src/ci/github';
 import { gitHubStreamingFactories } from '../../src/ci/github/streaming';
 import { runStreamingPrepare } from '../../src/phases/streaming/prepare';
@@ -188,4 +189,13 @@ export async function streamingIntegrationJob(options: {
       return result;
     },
   };
+}
+
+/**
+ * Real OverlayFS mounts for MAMMOTH_TEST_OVERLAY suites, configured as the action's post: noninteractive
+ * sudo on GitHub-hosted runners, and the caller's privileges elsewhere, such as the private
+ * namespace of `make integration-test-overlay`.
+ */
+export function integrationOverlayMount(): OverlayMountDriver | undefined {
+  return gitHubOverlayMount({ warning: (message) => console.warn(message) }, 'post');
 }

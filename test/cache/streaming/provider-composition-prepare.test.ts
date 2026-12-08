@@ -449,6 +449,7 @@ it.each([true, false])(
     await runStreamingPrepare(f.deps);
     expect(f.outputs.get('dependent-delta-status')).toBe('not-configured');
     expect(f.outputs.get('dependent-delta-artifact-count')).toBe('0');
+    expect(f.outputs.get('overlay-fs-active')).toBe('false');
   },
 );
 

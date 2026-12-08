@@ -146,6 +146,8 @@ outputs:
     description: 'Dependent-delta outcome: not-configured, applied, or skipped-read-only.'
   dependent-delta-artifact-count:
     description: Number of dependent worker artifacts applied during prepare.
+  overlay-fs-active:
+    description: Whether prepare mounted OverlayFS for this job. Values are true or false.
 runs:
   using: node24
   main: ../../../dist/github/gradle/main/index.cjs

@@ -109,6 +109,7 @@ Most workflows need only the basic inputs. Advanced inputs tune behavior or cove
 | `job-mode`                       | Effective standalone or distributed job mode.                                                       |
 | `dependent-delta-status`         | Dependent-delta outcome: not-configured, applied, or skipped-read-only.                             |
 | `dependent-delta-artifact-count` | Number of dependent worker artifacts applied during prepare.                                        |
+| `overlay-fs-active`              | Whether prepare mounted OverlayFS for this job. Values are true or false.                           |
 
 <!-- END GENERATED PUBLIC ACTION CONTRACT -->
 
@@ -166,6 +167,8 @@ Most workflows need only the basic inputs. Advanced inputs tune behavior or cove
 - On GitHub-hosted Linux, Mammoth uses noninteractive `sudo` for mount operations. On other Linux
   runners, it uses the action process's existing permissions. After a recoverable mount failure,
   Mammoth uses the ordinary writable cache path.
+- The `overlay-fs-active` prepare output reports whether the mount happened, so a workflow can
+  tell an OverlayFS job from one that used the ordinary path.
 - Mammoth requests the default `fsync=auto` behavior explicitly on Linux 7.0 and newer. Earlier
   kernels use their default sync behavior.
 
@@ -523,6 +526,7 @@ Both actions expose the same cache lifecycle outputs after prepare:
 | `dependency-gc-due`              | Whether a sweep is due for the selected generation, as `true`, `false`, or `unknown`                                                           |
 | `dependent-delta-status`         | `not-configured`, `applied`, or `skipped-read-only`                                                                                            |
 | `dependent-delta-artifact-count` | Number of worker artifacts applied during prepare                                                                                              |
+| `overlay-fs-active`              | `true` when prepare mounted OverlayFS for this job, otherwise `false`                                                                          |
 
 On a cold retry, a reused frozen `miss` means no base was selected; it does not imply
 another service lookup. Historical backend unavailability is not stored solely for
