@@ -846,7 +846,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The arm64 runner image and kernel are built separately; both must mount OverlayFS.
+        # The arm64 runner image and kernel are built separately from x64.
         include:
           - { os: ubuntu-26.04, arch: x64 }
           - { os: ubuntu-26.04-arm, arch: arm64 }
@@ -908,8 +908,9 @@ jobs:
           attempt: ${{ needs.aggregator.outputs.attempt }}
           prepare: ${{ toJSON(steps.prepare.outputs) }}
           read-only: 'false'
-          # This job proves the hosted OverlayFS path.
-          overlay-fs-active: 'true'
+          # A publisher keeps the ordinary path while cleanup is enabled and any partition has purge
+          # globs, as Gradle's build-cache and dependency-metadata do. maven_warm proves the mount.
+          overlay-fs-active: 'false'
 
       - name: Verify restored worker contributions
         run: node .github/scripts/it-cache-fixture.mjs assert gradle

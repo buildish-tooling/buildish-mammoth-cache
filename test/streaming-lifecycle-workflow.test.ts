@@ -103,6 +103,11 @@ it.each(['gradle', 'maven'])(
     const prepare = (id: string) =>
       jobs[prefix + id]!.steps.find((step) => step.id === 'prepare')!.with!;
     expect(prepare('warm')['cache-gc-mode']).toBe('off');
+    // Maven's warm publisher mounts its repository; Gradle's keeps the ordinary path (purge globs).
+    const warmProof = jobs[prefix + 'warm']!.steps.find((step) =>
+      step.uses?.endsWith('/it-restore-proof'),
+    );
+    expect(warmProof?.with?.['overlay-fs-active']).toBe(tool === 'maven' ? 'true' : 'false');
     if (tool === 'gradle') {
       expect(prepare('change')['overlay-fs']).toBe('false');
     }
