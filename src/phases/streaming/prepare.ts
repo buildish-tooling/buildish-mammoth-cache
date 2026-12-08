@@ -384,6 +384,7 @@ async function runStreamingPrepareImpl(d: StreamingPrepareDependencies) {
           (p) => p[3] === 'single-writer' && p[4] !== null && p[4] !== context[4],
         ),
       result.restoreStatus,
+      !!result.overlay,
     );
     host.setOutput('dependency-gc-due', result.dependencyGc!.due);
     await prepareSummary(d, result.restoreStatus, [
@@ -411,6 +412,7 @@ function outputs(
   lineage = '',
   requests = false,
   restoreStatus = '',
+  overlayActive = false,
 ) {
   const values = {
     'cache-family-key': family ?? '',
@@ -426,6 +428,7 @@ function outputs(
           : 'applied'
         : 'not-configured',
     'dependent-delta-artifact-count': String(workers),
+    'overlay-fs-active': String(overlayActive),
   };
   for (const [name, value] of Object.entries(values)) {
     host.setOutput(name, value);

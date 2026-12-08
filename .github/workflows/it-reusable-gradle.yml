@@ -900,6 +900,15 @@ jobs:
       - name: Verify restored worker contributions
         run: node .github/scripts/it-cache-fixture.mjs assert gradle
 
+      - name: Require an active OverlayFS mount
+        env:
+          ACTION_OVERLAY_FS_ACTIVE: ${{ steps.prepare.outputs.overlay-fs-active }}
+        run: |
+          test "$ACTION_OVERLAY_FS_ACTIVE" = true || {
+            echo "::error::Expected an OverlayFS mount, got overlay-fs-active=$ACTION_OVERLAY_FS_ACTIVE"
+            exit 1
+          }
+
   change:
     name: Linux Gradle metadata-visible change
     if: inputs.run-writable-scenarios
