@@ -16,6 +16,13 @@
 .DEFAULT_GOAL := build
 
 NPM ?= npm
+# Private user and mount namespace for real OverlayFS mounts. GitHub-hosted runners need none:
+# there the tests mount through noninteractive sudo, as the action does.
+ifeq ($(GITHUB_ACTIONS)/$(RUNNER_ENVIRONMENT),true/github-hosted)
+OVERLAY_NAMESPACE ?=
+else
+OVERLAY_NAMESPACE ?= unshare --user --map-root-user --mount --propagation private
+endif
 PYTHON ?= python3
 NODE_MODULES_STAMP := node_modules/.buildish-mammoth-cache-installed
 BUILD_STAMP := dist/.buildish-mammoth-cache-built
@@ -46,7 +53,7 @@ PYTHON_UNITTEST_FLAGS ?= -b
 endif
 endif
 
-.PHONY: archive-consumer-check archive-consumer-test build check clean clean-all distribution-check help integration-test integration-test-build-reporting integration-test-maven-repository-semantics integration-test-native-processes lint-check lint-fix rat-check rebuild release-archives release-archives-test release-launcher-test release-legal-check release-legal-incompatible-license-check release-tooling-qualification release-workflow-test sanity-check smoke-test test versioned-docs-test zizmor-check
+.PHONY: archive-consumer-check archive-consumer-test build check clean clean-all distribution-check help integration-test integration-test-build-reporting integration-test-maven-repository-semantics integration-test-native-processes integration-test-overlay lint-check lint-fix rat-check rebuild release-archives release-archives-test release-launcher-test release-legal-check release-legal-incompatible-license-check release-tooling-qualification release-workflow-test sanity-check smoke-test test versioned-docs-test zizmor-check
 
 help: ## Show available Make targets.
 	@awk 'BEGIN {FS = ":.*## "; printf "Available targets:\n"} /^[a-zA-Z0-9_.-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(HELP_TARGETS)
@@ -168,6 +175,9 @@ integration-test-build-reporting: build ## Run the local multi-build Gradle buil
 
 integration-test-native-processes: build ## Stop real Gradle daemons and run actual entrypoints around real builds (needs a host without other Gradle daemons; see docs/dev/contributing.md).
 	INTEGRATION_TESTS=1 MAMMOTH_REQUIRE_NATIVE_QUIESCENCE=1 MAMMOTH_REQUIRE_ENTRYPOINT_NATIVE=1 $(NPM) exec -- vitest run --reporter=verbose --no-file-parallelism test/integration/streaming-gradle-quiescence.test.ts test/integration/streaming-entrypoint-native.test.ts
+
+integration-test-overlay: build ## Mount real OverlayFS in the Gradle layer and Maven repository suites (Linux; requires Java 21+, mvn and BUILDISH_TEST_GRADLE_EXECUTABLE).
+	INTEGRATION_TESTS=1 MAMMOTH_TEST_OVERLAY=1 $(OVERLAY_NAMESPACE) $(NPM) exec -- vitest run --reporter=verbose test/integration/gradle-layered-dependencies.test.ts test/integration/maven-repository-semantics.test.ts
 
 integration-test-maven-repository-semantics: build ## Test Maven origin tracking with the installed Resolver (requires mvn, javac, java, and GNU tar; no public remotes).
 	INTEGRATION_TESTS=1 $(NPM) exec -- vitest run --reporter=verbose test/integration/maven-repository-semantics.test.ts

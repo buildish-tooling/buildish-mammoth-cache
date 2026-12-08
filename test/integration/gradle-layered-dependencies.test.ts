@@ -15,7 +15,6 @@
  */
 
 import { retireOverlay } from '../../src/cache/streaming/overlay/overlay';
-import { linuxOverlayMount } from '../../src/cache/streaming/overlay/overlay-mount';
 import { GRADLE_ARTIFACTS } from '../../src/build-tool/gradle/dependency-layer';
 import { test, expect, vi } from 'vitest';
 import * as nativeWalk from '../../src/cache/streaming/native/native-walk';
@@ -65,7 +64,7 @@ import { postStreamingWorker } from '../../src/cache/streaming/worker-post';
 import { postStreamingReadOnly } from '../../src/cache/streaming/passive-lifecycle';
 import { gradleSeedPath } from '../../src/build-tool/gradle/dependency-layer';
 import { fixtureCi } from '../support/ci-fixture';
-import { expectNoOmittedFiles } from '../support/streaming-integration';
+import { expectNoOmittedFiles, integrationOverlayMount } from '../support/streaming-integration';
 
 const exec = promisify(execFile);
 const oldBody = Buffer.from('inherited artifact body, resolved only from the read-only seed');
@@ -112,7 +111,7 @@ test.each(overlayModes)(
 );
 
 async function proveGradleLayerAndOverlay(useOverlay: boolean, width: number) {
-  const overlayMount = linuxOverlayMount();
+  const overlayMount = integrationOverlayMount();
 
   const executable = process.env.BUILDISH_TEST_GRADLE_EXECUTABLE;
   if (!executable) {

@@ -335,6 +335,59 @@ jobs:
       - name: Run native process integration tests
         run: make integration-test-native-processes
 
+  overlay-integration-tests:
+    # Real OverlayFS mounts through noninteractive sudo, as the action mounts on hosted runners.
+    name: OverlayFS integration tests (${{ matrix.os }}, Java 21)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-26.04, arch: x64 }
+          - { os: ubuntu-26.04-arm, arch: arm64 }
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify runner architecture
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: node -e "require('node:assert/strict').equal(process.arch, process.env.EXPECTED_ARCH)"
+
+      - name: Set up Node.js and npm
+        uses: $/.github/actions/setup-node-npm
+        with:
+          cache: ${{ github.ref == 'refs/heads/main' && 'npm' || '' }}
+          cache-dependency-path: '**/package-lock.json'
+
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Provision pinned Maven
+        run: node .github/scripts/it-setup-maven.mjs
+
+      - name: Provision pinned Gradle installation
+        run: |
+          root="$RUNNER_TEMP/mammoth-gradle-tools"
+          mkdir -p "$root"
+          curl -fsSL --retry 3 -o "$root/gradle-9.9.3-bin.zip" \
+            "https://services.gradle.org/distributions/gradle-9.9.3-bin.zip"
+          echo "4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b  $root/gradle-9.9.3-bin.zip" | sha256sum -c -
+          unzip -q "$root/gradle-9.9.3-bin.zip" -d "$root"
+          echo "BUILDISH_TEST_GRADLE_EXECUTABLE=$root/gradle-9.9.3/bin/gradle" >> "$GITHUB_ENV"
+
+      - name: Build the project
+        run: make build
+
+      - name: Run OverlayFS integration tests
+        run: make integration-test-overlay
+
   integration-trusted-gradle:
     name: Trusted GitHub integration scenarios (Gradle)
     if: github.event_name == 'push'

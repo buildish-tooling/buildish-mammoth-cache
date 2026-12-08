@@ -100,6 +100,7 @@ make integration-test
 make integration-test-build-reporting           # multi-build Gradle flow with build-reporting
 make integration-test-maven-repository-semantics # installed Resolver, controlled file remotes
 make integration-test-native-processes         # stops real Gradle daemons; dedicated host only
+make integration-test-overlay                   # real OverlayFS mounts; Linux only
 ```
 
 The native-process target stops Gradle daemons of two installed Gradle versions and runs the
@@ -107,6 +108,13 @@ bundled entrypoints around real Gradle and Maven builds. It refuses to run while
 daemon is alive, so it runs in its own CI job on a fresh runner. Locally, it needs
 `MAMMOTH_TEST_GRADLE_HOMES` (a JSON array of two Gradle homes), `MAMMOTH_TEST_JAVA_HOME`,
 `MAMMOTH_TEST_ENTRYPOINT_GRADLE_HOME`, `MAMMOTH_TEST_ENTRYPOINT_MAVEN_HOME` and `JAVA_HOME`.
+
+The OverlayFS target sets `MAMMOTH_TEST_OVERLAY=1`, which adds real-mount cases to the
+`gradle-layered-dependencies` and `maven-repository-semantics` suites, and needs
+`BUILDISH_TEST_GRADLE_EXECUTABLE` and `mvn`. Locally it runs Vitest inside
+`unshare --user --map-root-user --mount --propagation private`, so mounts stay in a private
+namespace and need no root. On GitHub-hosted runners the target skips the namespace and the tests
+mount through noninteractive `sudo`, like the action; CI runs it on x64 and arm64 runners.
 
 Distributed worker → aggregator → offline reader flows with real builds are covered by
 `gradle-layered-dependencies` (worker and dependency-metadata writer) and by the
