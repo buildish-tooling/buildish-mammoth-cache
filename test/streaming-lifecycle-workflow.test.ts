@@ -215,6 +215,7 @@ it.each([
   for (const name of [
     'archive-consumer',
     'local-integration-tests',
+    'overlay-integration-tests',
     `integration-${pr ? 'pr' : 'trusted'}-gradle`,
   ]) {
     results[name]!.result = 'skipped';

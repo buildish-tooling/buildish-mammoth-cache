@@ -337,6 +337,7 @@ jobs:
 
   overlay-integration-tests:
     # Real OverlayFS mounts through noninteractive sudo, as the action mounts on hosted runners.
+    # Required on both architectures; the arm64 image and kernel are built separately.
     name: OverlayFS integration tests (${{ matrix.os }}, Java 21)
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -489,6 +490,7 @@ jobs:
       - smoke-test-gradle
       - smoke-test-maven
       - local-integration-tests
+      - overlay-integration-tests
       - integration-trusted-gradle
       - integration-pr-gradle
       - integration-trusted-maven

@@ -116,7 +116,7 @@ The OverlayFS target sets `MAMMOTH_TEST_OVERLAY=1`, which adds real-mount cases 
 namespace and need no root. Hosts that restrict unprivileged user namespaces, such as Ubuntu with
 `kernel.apparmor_restrict_unprivileged_userns=1` and no AppArmor profile that allows them for
 `unshare`, reject the mount; set `OVERLAY_NAMESPACE` to a wrapper that works there. On GitHub-hosted runners the target skips the namespace and the tests
-mount through noninteractive `sudo`, like the action; CI runs it on x64 and arm64 runners.
+mount through noninteractive `sudo`, like the action; CI runs it on x64 and arm64 runners as a required check.
 
 Distributed worker → aggregator → offline reader flows with real builds are covered by
 `gradle-layered-dependencies` (worker and dependency-metadata writer) and by the

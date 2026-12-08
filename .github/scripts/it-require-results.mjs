@@ -31,6 +31,7 @@ if (workflow === 'ci') {
     'smoke-test-gradle',
     'smoke-test-maven',
     'local-integration-tests',
+    'overlay-integration-tests',
   ])
     selected.set(job, true);
   selected.set('codeql', false);
