@@ -246,8 +246,9 @@ it('requires the intended producer identity and generation before running the fi
       'job-mode': 'standalone',
       'read-only': 'false',
       'restored-cache-key': key,
+      'overlay-fs-active': 'true',
     };
-    const run = () =>
+    const run = (env: Record<string, string> = {}) =>
       spawnSync(
         process.execPath,
         ['.github/scripts/it-cache-fixture.mjs', 'exact', 'gradle', 'aggregator'],
@@ -263,12 +264,20 @@ it('requires the intended producer identity and generation before running the fi
             IT_EXPECTED_READ_ONLY: 'false',
             IT_PREPARE: JSON.stringify(prepare),
             RUNNER_TEMP: root,
+            ...env,
           },
           encoding: 'utf8',
         },
       );
     await write();
     expect(run().status).toBe(0);
+    expect(run({ IT_EXPECTED_OVERLAY_FS_ACTIVE: 'true' }).status).toBe(0);
+    prepare['overlay-fs-active'] = 'false';
+    expect(run().status).toBe(0);
+    expect(run({ IT_EXPECTED_OVERLAY_FS_ACTIVE: 'true' }).stderr).toContain(
+      'Expected overlay-fs-active=true',
+    );
+    prepare['overlay-fs-active'] = 'true';
     prepare['restored-cache-key'] += '-differs';
     expect(run().stderr).toContain('Restored a different generation');
     prepare['restored-cache-key'] = key;

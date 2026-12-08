@@ -726,18 +726,11 @@ jobs:
           attempt: ${{ needs.maven_aggregator.outputs.attempt }}
           prepare: ${{ toJSON(steps.prepare.outputs) }}
           read-only: 'false'
+          # This job proves the hosted OverlayFS path.
+          overlay-fs-active: 'true'
 
       - name: Verify restored worker contributions
         run: node .github/scripts/it-cache-fixture.mjs assert maven
-
-      - name: Require an active OverlayFS mount
-        env:
-          ACTION_OVERLAY_FS_ACTIVE: ${{ steps.prepare.outputs.overlay-fs-active }}
-        run: |
-          test "$ACTION_OVERLAY_FS_ACTIVE" = true || {
-            echo "::error::Expected an OverlayFS mount, got overlay-fs-active=$ACTION_OVERLAY_FS_ACTIVE"
-            exit 1
-          }
 
   maven_change:
     name: Linux Maven metadata-visible change

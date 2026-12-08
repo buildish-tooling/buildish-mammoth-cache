@@ -28,7 +28,8 @@
  *    `cache/streaming/prepare.ts`, which restores, merges workers, provisions and installs
  *    capture hooks, then saves the anchor through `saveAnchor`.
  * 5. Emit outputs and the summary, and only then advertise a Gradle dependency seed or
- *    OverlayFS activation through state, outputs and `GRADLE_RO_DEP_CACHE`. The
+ *    OverlayFS activation through state, outputs (`gradle-ro-dep-cache`,
+ *    `overlay-fs-active=true`) and `GRADLE_RO_DEP_CACHE`. The
  *    advertisement/activation markers let post tell a fully activated layer from one that
  *    was interrupted midway.
  *
@@ -384,7 +385,6 @@ async function runStreamingPrepareImpl(d: StreamingPrepareDependencies) {
           (p) => p[3] === 'single-writer' && p[4] !== null && p[4] !== context[4],
         ),
       result.restoreStatus,
-      !!result.overlay,
     );
     host.setOutput('dependency-gc-due', result.dependencyGc!.due);
     await prepareSummary(d, result.restoreStatus, [
@@ -412,7 +412,6 @@ function outputs(
   lineage = '',
   requests = false,
   restoreStatus = '',
-  overlayActive = false,
 ) {
   const values = {
     'cache-family-key': family ?? '',
@@ -428,7 +427,8 @@ function outputs(
           : 'applied'
         : 'not-configured',
     'dependent-delta-artifact-count': String(workers),
-    'overlay-fs-active': String(overlayActive),
+    // Activation in runStreamingPrepare replaces this once an OverlayFS mount is activated.
+    'overlay-fs-active': 'false',
   };
   for (const [name, value] of Object.entries(values)) {
     host.setOutput(name, value);
@@ -780,6 +780,7 @@ export async function runStreamingPrepare(input: StreamingPrepareDependencies) {
       if (d.assertCurrent() !== undefined) {
         throw new Error('OverlayFS activation lifetime assertion must be synchronous.');
       }
+      d.runtimeHost.setOutput('overlay-fs-active', 'true');
       d.runtimeHost.saveState(
         STREAMING_LAYER_ACTIVATED_STATE,
         result.store.codec.options.invocation,
