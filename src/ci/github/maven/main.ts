@@ -20,7 +20,7 @@
  * prepare phase. Failures are reported through `setFailed`, never thrown to the runtime.
  */
 
-import { linuxOverlayMount } from '../../../cache/streaming/overlay/overlay-mount';
+import { gitHubOverlayMount } from '../overlay';
 import { MavenBuildToolAdapter } from '../../../build-tool/maven/adapter';
 import {
   readMavenActionInputs,
@@ -53,9 +53,7 @@ async function main(): Promise<void> {
 
   await runStreamingPrepare({
     ...gitHubStreamingFactories(config.mavenUserHome),
-    overlayMount: linuxOverlayMount(
-      process.env.RUNNER_ENVIRONMENT === 'github-hosted' && process.env.GITHUB_ACTIONS === 'true',
-    ),
+    overlayMount: gitHubOverlayMount(runtimeHost, 'prepare'),
     providerId: 'github',
     // Dedicated job root/completed consumers; tool inspection supplies fresh evidence.
     assertCurrent: (): undefined => {},

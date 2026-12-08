@@ -21,8 +21,9 @@
  * treat as "not proven absent". No discovered process is ever signalled.
  */
 
-import { opendir, lstat, open, readlink } from 'node:fs/promises';
+import { lstat, readlink } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
+import { procArguments, procPids, readProcRecord } from '../../util/linux-proc';
 export const GRADLE_DAEMON_MAIN = 'org.gradle.launcher.daemon.bootstrap.GradleDaemon';
 /** Result of one inspection pass. */
 export interface DaemonInspection {
@@ -133,26 +134,6 @@ export function windowsArguments(line: string): string[] {
   }
   return result;
 }
-async function limited(path: string): Promise<string> {
-  const handle = await open(path, 'r'),
-    bytes = Buffer.alloc(65537);
-  let length = 0;
-  try {
-    while (length < bytes.length) {
-      const got = await handle.read(bytes, length, bytes.length - length, null);
-      if (!got.bytesRead) {
-        break;
-      }
-      length += got.bytesRead;
-    }
-    if (length > 65536) {
-      throw new Error('Native process record exceeds bound.');
-    }
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, length));
-  } finally {
-    await handle.close();
-  }
-}
 /** Process start time (field 22 of `/proc/<pid>/stat`), used to detect PID reuse mid-read. */
 export function linuxStartTime(stat: string): string {
   const fields = stat
@@ -165,35 +146,27 @@ export function linuxStartTime(stat: string): string {
   }
   return value;
 }
-// Primary ABI: kernel.org/doc/html/v6.17/filesystems/proc.html.
 async function linuxInspection(signal: AbortSignal): Promise<DaemonInspection> {
-  const entries = await opendir('/proc');
   let remaining = false;
-  for await (const e of entries) {
+  for await (const pid of procPids()) {
     signal.throwIfAborted();
-    if (!/^\d+$/.test(e.name)) {
-      continue;
-    }
-    const base = '/proc/' + e.name;
+    const base = '/proc/' + pid;
     try {
       const owner = await lstat(base);
       if (owner.uid !== process.getuid!()) {
         continue;
       }
-      const before = linuxStartTime(await limited(base + '/stat')),
-        line = await limited(base + '/cmdline'),
-        after = linuxStartTime(await limited(base + '/stat'));
+      const before = linuxStartTime(await readProcRecord(base + '/stat')),
+        line = await readProcRecord(base + '/cmdline'),
+        after = linuxStartTime(await readProcRecord(base + '/stat'));
       if (before !== after) {
         return {
           remaining,
           uncertain: true,
-          reason: `Process identity changed during inspection (pid ${e.name}).`,
+          reason: `Process identity changed during inspection (pid ${pid}).`,
         };
       }
-      const argv = line.split('\0');
-      if (argv[argv.length - 1] === '') {
-        argv.pop();
-      }
+      const argv = procArguments(line);
       const kind = classifyJavaArguments(argv);
       if (kind !== 'other') {
         const image = (await readlink(base + '/exe')).split('/').pop()!;
@@ -202,7 +175,7 @@ async function linuxInspection(signal: AbortSignal): Promise<DaemonInspection> {
             return {
               remaining,
               uncertain: true,
-              reason: `Java launcher has an unknown executable image (pid ${e.name}).`,
+              reason: `Java launcher has an unknown executable image (pid ${pid}).`,
             };
           }
           continue; // e.g. grep/pgrep arguments are not a running Java daemon.
@@ -211,7 +184,7 @@ async function linuxInspection(signal: AbortSignal): Promise<DaemonInspection> {
       if (kind === 'daemon') {
         remaining = true;
       } else if (kind !== 'other') {
-        return { remaining, uncertain: true, reason: ambiguous(e.name, kind) };
+        return { remaining, uncertain: true, reason: ambiguous(pid, kind) };
       }
     } catch (error) {
       if (['ENOENT', 'ESRCH'].includes((error as NodeJS.ErrnoException).code ?? '')) {
@@ -221,7 +194,7 @@ async function linuxInspection(signal: AbortSignal): Promise<DaemonInspection> {
         remaining,
         uncertain: true,
         reason:
-          `Process record unavailable (pid ${e.name}): ` +
+          `Process record unavailable (pid ${pid}): ` +
           ((error as NodeJS.ErrnoException).code ?? (error as Error).name),
       };
     }

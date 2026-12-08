@@ -30,6 +30,12 @@ export function isMissingPathError(error: unknown): boolean {
   return !!(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT');
 }
 
+/** Returns `true` for permission errors (`EACCES`, `EPERM`), e.g. another user's `/proc` records. */
+export function isAccessDeniedError(error: unknown): boolean {
+  const code = (error as NodeJS.ErrnoException | undefined)?.code;
+  return code === 'EACCES' || code === 'EPERM';
+}
+
 /**
  * Returns `true` when the given error arises from trying to replace an existing path during
  * an atomic rename on platforms that do not permit silent overwrites.

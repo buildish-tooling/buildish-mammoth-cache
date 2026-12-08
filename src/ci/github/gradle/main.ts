@@ -21,7 +21,7 @@
  */
 
 import { GradleBuildToolAdapter } from '../../../build-tool/gradle/adapter';
-import { linuxOverlayMount } from '../../../cache/streaming/overlay/overlay-mount';
+import { gitHubOverlayMount } from '../overlay';
 import {
   readGradleActionInputs,
   resolveGradleActionInputsFromConfigFile,
@@ -59,9 +59,7 @@ async function main(): Promise<void> {
     runtimeHost,
     ciProvider,
     config,
-    overlayMount: linuxOverlayMount(
-      process.env.RUNNER_ENVIRONMENT === 'github-hosted' && process.env.GITHUB_ACTIONS === 'true',
-    ),
+    overlayMount: gitHubOverlayMount(runtimeHost, 'prepare'),
     buildToolAdapterFactory: () => new GradleBuildToolAdapter(config),
   });
 }

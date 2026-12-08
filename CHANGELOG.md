@@ -18,6 +18,12 @@ limitations under the License.
 
 ## Unreleased
 
+- Retry a busy OverlayFS unmount at the end of post for up to a minute instead of failing at
+  once. Processes started by the stopped build, such as a Kotlin compile daemon, can keep files
+  under the managed home open for a moment after quiescence. Post now lists the processes that
+  still use the managed home in a warning, or in the error when the unmount keeps failing.
+  When prepare rolls back a failed OverlayFS activation, it retries a busy unmount for up to
+  5 seconds.
 - Exclude the Gradle wrapper's `<distribution>.zip.lck` download lock from the `wrapper-dists`
   partition. Every wrapper run touched it, so each Gradle job captured and uploaded it as a changed
   file. The changed partition definition gives `wrapper-dists` a new compatibility key, so the

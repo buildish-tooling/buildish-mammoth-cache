@@ -23,8 +23,9 @@ Leaf helpers with no cache or build-tool knowledge. Nothing here may import othe
 | -------------------------------------- | ----------------------------------------------------------------------------- |
 | [`action-input.ts`](action-input.ts)   | Parse raw action input strings: booleans, enums, lists, safe names.           |
 | [`docs-links.ts`](docs-links.ts)       | URLs into the released docs of the bundled version (from `package.json`).     |
-| [`fs.ts`](fs.ts)                       | `ENOENT`/replace-error predicates, absolute executable validation.            |
+| [`fs.ts`](fs.ts)                       | `ENOENT`/access/replace-error predicates, absolute executable validation.     |
 | [`html.ts`](html.ts)                   | `SafeHtml` brand and escaping for job summaries (HTML vs. Markdown contexts). |
+| [`linux-proc.ts`](linux-proc.ts)       | Linux `/proc` PID listing, bounded record reads, `cmdline` splitting.         |
 | [`paths.ts`](paths.ts)                 | Absolute-path detection and workspace-relative path normalization.            |
 | [`serialization.ts`](serialization.ts) | JSON and zod parsing with readable errors.                                    |
 | [`spawn.ts`](spawn.ts)                 | Allowlisted child-process environments (no CI secrets inherited).             |

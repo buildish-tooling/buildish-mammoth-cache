@@ -20,7 +20,7 @@
  * file is identical for both tools apart from the bundle it ends up in.
  */
 
-import { linuxOverlayMount } from '../../../cache/streaming/overlay/overlay-mount';
+import { gitHubOverlayMount } from '../overlay';
 import { createGitHubHost } from '../host';
 import { gitHubStreamingFactories } from '../streaming';
 import { runStreamingPost } from '../../../phases/streaming/post';
@@ -28,9 +28,7 @@ import { runStreamingPost } from '../../../phases/streaming/post';
 const runtimeHost = createGitHubHost();
 runStreamingPost({
   ...gitHubStreamingFactories(),
-  overlayMount: linuxOverlayMount(
-    process.env.RUNNER_ENVIRONMENT === 'github-hosted' && process.env.GITHUB_ACTIONS === 'true',
-  ),
+  overlayMount: gitHubOverlayMount(runtimeHost, 'post'),
   runtimeHost,
   // Dedicated job root/completed consumers; recovery retains its own cleanup lifetime.
   assertCurrent: (): undefined => {},

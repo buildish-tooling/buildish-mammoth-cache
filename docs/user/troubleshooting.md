@@ -337,6 +337,13 @@ Required aggregator publication fails when that evidence is unavailable.
 A standalone save or a worker upload can be skipped with a diagnostic. For Maven, finish all
 repository users before post.
 
+With OverlayFS capture, post unmounts the managed home after capture. Processes that the
+stopped consumers started can keep files there open for a short time, for example a Kotlin
+compile daemon. Post retries a busy unmount for up to a minute. It lists the processes that
+still use the managed home, with their open paths, in a warning when a retry succeeded and in
+the error when it gave up. Stop those processes before post, or configure the build so it does
+not start them, for example with `kotlin.compiler.execution.strategy=in-process`.
+
 A failed or unconfirmed worker upload reports any retained immutable package.
 Preserve the package and inspect that original invocation's failure. For a
 failed source return, inspect both the original and retained paths and avoid
