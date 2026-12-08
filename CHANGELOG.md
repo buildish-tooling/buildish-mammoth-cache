@@ -18,6 +18,8 @@ limitations under the License.
 
 ## Unreleased
 
+## 0.8.7
+
 - Retry a busy OverlayFS unmount at the end of post for up to a minute instead of failing at
   once. Processes started by the stopped build, such as a Kotlin compile daemon, can keep files
   under the managed home open for a moment after quiescence. Post now lists the processes that
