@@ -838,11 +838,20 @@ jobs:
         run: node .github/scripts/it-cache-fixture.mjs gradle-log gradle build/integration-fixtures/reader-${{ matrix.reader.id }}/verify.log
 
   warm:
-    name: Linux Gradle writable exact reuse
+    name: Linux Gradle writable exact reuse (${{ matrix.arch }})
     if: inputs.run-writable-scenarios
     needs: [aggregator]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The arm64 runner image and kernel are built separately; both must mount OverlayFS.
+        include:
+          - { os: ubuntu-26.04, arch: x64 }
+          - { os: ubuntu-26.04-arm, arch: arm64 }
+    env:
+      EXPECTED_ARCH: ${{ matrix.arch }}
     defaults:
       run:
         shell: bash
@@ -859,6 +868,9 @@ jobs:
 
       - name: Set up integration test environment
         uses: $/.github/actions/it-setup
+
+      - name: Verify runner architecture
+        run: node -e "require('node:assert/strict').equal(process.arch, process.env.EXPECTED_ARCH)"
 
       - name: Stage fresh fixture
         run: bash .github/scripts/stage-fixture.sh warm

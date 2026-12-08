@@ -113,7 +113,9 @@ The OverlayFS target sets `MAMMOTH_TEST_OVERLAY=1`, which adds real-mount cases 
 `gradle-layered-dependencies` and `maven-repository-semantics` suites, and needs
 `BUILDISH_TEST_GRADLE_EXECUTABLE` and `mvn`. Locally it runs Vitest inside
 `unshare --user --map-root-user --mount --propagation private`, so mounts stay in a private
-namespace and need no root. On GitHub-hosted runners the target skips the namespace and the tests
+namespace and need no root. Hosts that restrict unprivileged user namespaces, such as Ubuntu with
+`kernel.apparmor_restrict_unprivileged_userns=1` and no AppArmor profile that allows them for
+`unshare`, reject the mount; set `OVERLAY_NAMESPACE` to a wrapper that works there. On GitHub-hosted runners the target skips the namespace and the tests
 mount through noninteractive `sudo`, like the action; CI runs it on x64 and arm64 runners.
 
 Distributed worker → aggregator → offline reader flows with real builds are covered by
