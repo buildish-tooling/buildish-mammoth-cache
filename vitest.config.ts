@@ -93,6 +93,9 @@ export default defineConfig({
           env: testRunEnv,
           globalSetup,
           ...quiet,
+          // Many unit tests do real file I/O and run several times slower while all workers are
+          // busy. Vitest's 5-second default then fails healthy tests on a loaded machine.
+          testTimeout: 30_000,
           coverage: {
             provider: 'v8',
             include: ['src/**/*.ts'],
