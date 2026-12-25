@@ -29,9 +29,30 @@
   // BE CAREFUL WITH THIS OPTION and make sure that the changes work.
   baseBranchPatterns: ['main'],
 
+  // Let Renovate read the workflows in `examples/`. This list replaces the one from
+  // `:ignoreModulesAndTests` (part of `config:recommended`) and leaves out only `**/examples/**`.
+  ignorePaths: [
+    '**/node_modules/**',
+    '**/bower_components/**',
+    '**/vendor/**',
+    '**/__tests__/**',
+    '**/test/**',
+    '**/tests/**',
+    '**/__fixtures__/**',
+    '**/.mise/locks/**',
+    '**/.config/mise/locks/**',
+  ],
+
   dockerfile: {
     // Update all dockerfiles
     ignorePaths: [],
+  },
+
+  // Also update the action pins in the user docs and example workflows. These patterns add to the
+  // manager's defaults. Renovate updates a SHA only if a `# vX.Y.Z` comment follows it;
+  // test/guard/action-pins-docs.test.ts checks that.
+  'github-actions': {
+    managerFilePatterns: ['/^docs/user/.+\\.md$/', '/^examples/.+\\.ya?ml$/'],
   },
 
   // `main` is accepted only for the pre-first-release bootstrap. A Release
@@ -84,6 +105,21 @@
         '.github/workflows/release-promote.yml',
       ],
       allowedVersions: '24.x',
+    },
+    // Mammoth's own ref in docs and examples is a placeholder that releases fill in.
+    {
+      matchManagers: ['github-actions'],
+      matchFileNames: ['docs/user/**', 'examples/**'],
+      matchPackageNames: ['buildish-tooling/buildish-mammoth-cache'],
+      enabled: false,
+    },
+    // Renovate finds `java-version` in the examples, but not in the matching docs snippets.
+    // Updating only one side would break distributed-examples.test.ts.
+    {
+      matchManagers: ['github-actions'],
+      matchFileNames: ['examples/**'],
+      matchDepTypes: ['uses-with'],
+      enabled: false,
     },
     // NPM dependencies
     {

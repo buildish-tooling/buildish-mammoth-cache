@@ -37,8 +37,9 @@ your default branch. Each submission job needs `contents: write` for GitHub's
 [dependency submission API](https://docs.github.com/en/rest/dependency-graph/dependency-submission).
 Ordinary Mammoth build jobs can retain `contents: read`.
 
-The action ref pins a release; see [Pin a release](../getting-started/#pin-a-release). The submission action versions below identify
-the documented interfaces; pin third-party actions to reviewed commit SHAs in your workflow.
+The examples pin every action to the full commit SHA of a release. For Mammoth's own ref, see
+[Pin a release](../getting-started/#pin-a-release). Review a submission action's release notes
+before you update its SHA.
 
 Keep Mammoth as the cache owner. Do not enable `cache: gradle` or `cache: maven` on
 `actions/setup-java`. These standalone submission jobs resolve dependencies in an additional
@@ -68,13 +69,14 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
+          verify-signature: true
           java-version: '21'
       - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@{{< buildish-component-release field="gitHubActionsRef" >}}
-      - uses: gradle/actions/dependency-submission@v6
+      - uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           # Required: Mammoth owns Gradle User Home caching. Omitting this selects the
           # separately licensed `enhanced` provider, which competes with Mammoth.
@@ -116,13 +118,14 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
+          verify-signature: true
           java-version: '21'
       - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@{{< buildish-component-release field="gitHubActionsRef" >}}
-      - uses: advanced-security/maven-dependency-submission-action@v6.0.1
+      - uses: advanced-security/maven-dependency-submission-action@a64327a7329c9939cf675e458452febe1894a70c # v6.0.1
 ```
 
 Use the same repository settings, credentials, active profiles, and local repository location as

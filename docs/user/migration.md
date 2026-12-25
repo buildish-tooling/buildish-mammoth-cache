@@ -37,8 +37,15 @@ Every migration follows the same rules:
 
 ## From `actions/setup-java` caching
 
-`actions/setup-java` can cache the Gradle or Maven dependency directories through its `cache`
-input. Keep the step for the JDK, remove the `cache` input, and add Mammoth after it.
+With its `cache` input, `actions/setup-java` caches Gradle or Maven dependencies, wrapper
+distributions and, since v6, the JDKs it downloads. Keep the step for the JDK, remove the `cache`
+input, and add Mammoth after it.
+
+Mammoth does not cache JDKs. To keep caching downloaded JDKs, set `cache-jdk: true` on
+`actions/setup-java`; that cache does not overlap with Mammoth's.
+
+The snippets on this page also set `verify-signature: true`, which works only for some JDK
+distributions. See [JDK signature checks](../security/#jdk-signature-checks).
 
 ### Gradle
 
@@ -46,10 +53,11 @@ Before:
 
 ```yaml
 steps:
-  - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-  - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
     with:
       distribution: temurin
+      verify-signature: true
       java-version: '21'
       cache: gradle
   - run: ./gradlew build
@@ -59,10 +67,11 @@ After:
 
 ```yaml
 steps:
-  - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-  - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
     with:
       distribution: temurin
+      verify-signature: true
       java-version: '21'
   - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@{{< buildish-component-release field="gitHubActionsRef" >}}
   - run: ./gradlew build
@@ -74,10 +83,11 @@ Before:
 
 ```yaml
 steps:
-  - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-  - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
     with:
       distribution: temurin
+      verify-signature: true
       java-version: '21'
       cache: maven
   - run: mvn verify
@@ -87,10 +97,11 @@ After:
 
 ```yaml
 steps:
-  - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-  - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
     with:
       distribution: temurin
+      verify-signature: true
       java-version: '21'
   - uses: buildish-tooling/buildish-mammoth-cache/actions/github/maven@{{< buildish-component-release field="gitHubActionsRef" >}}
   - run: mvn verify
@@ -129,12 +140,13 @@ Before:
 
 ```yaml
 steps:
-  - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-  - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
     with:
       distribution: temurin
+      verify-signature: true
       java-version: '21'
-  - uses: gradle/actions/setup-gradle@v6
+  - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
   - run: ./gradlew build
 ```
 
@@ -142,10 +154,11 @@ After:
 
 ```yaml
 steps:
-  - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-  - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
     with:
       distribution: temurin
+      verify-signature: true
       java-version: '21'
   - uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@{{< buildish-component-release field="gitHubActionsRef" >}}
   - run: ./gradlew build

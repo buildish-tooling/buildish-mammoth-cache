@@ -66,6 +66,26 @@ To override the GnuPG binary (for example, on Windows runners where multiple `gp
 exist), set the `BUILDISH_MAMMOTH_CACHE_GRADLE_GPG_COMMAND` environment variable before the action
 runs.
 
+### JDK signature checks {#jdk-signature-checks}
+
+The example workflows set `verify-signature: true` on `actions/setup-java`, so the job fails if the
+GPG signature of a downloaded JDK cannot be verified. Without the input, `actions/setup-java` v6
+still checks the signature, but only logs a warning if the check fails.
+
+Before you copy the line, note its limits:
+
+- **Distributions.** Only `temurin` and `microsoft` are supported. If you change `distribution` to
+  any other value, remove the line; otherwise the job fails.
+- **Fresh downloads only.** JDKs that are already in the runner's tool cache are not checked. This
+  includes the JDKs preinstalled on the runner image.
+- **GPG.** `gpg` must be on the `PATH`. Check this for self-hosted runners and job containers.
+- **Key rotation.** If the vendor legitimately changes its signing key, downloads fail until an
+  `actions/setup-java` release includes the new key. Until then, you can pass the new key in
+  `verify-signature-public-key`. Confirm the key through the vendor's documentation first.
+
+See [Download integrity and signatures](https://github.com/actions/setup-java/blob/v6/README.md#download-integrity-and-signatures)
+in the `actions/setup-java` README for details.
+
 ### Token scoping
 
 - `github-token` is used exclusively by the Gradle action for authenticated requests to

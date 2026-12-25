@@ -21,6 +21,9 @@ limitations under the License.
 - Add the `overlay-fs-active` prepare output. It is `true` when prepare mounted OverlayFS for the
   job (the Gradle user home, or Maven's local `repository/`) and `false` otherwise, including
   after a recoverable mount failure or when the job is not eligible.
+- Pin every third-party action in the user docs and example workflows to the commit SHA of a
+  current release. The `actions/setup-java` steps now set `verify-signature: true`, so a JDK
+  download whose signature cannot be verified fails the job.
 
 ## 0.8.7
 
