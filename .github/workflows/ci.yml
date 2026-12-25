@@ -517,22 +517,3 @@ jobs:
         env:
           IT_SCENARIO_RESULTS: ${{ toJSON(needs) }}
         run: node .github/scripts/it-require-results.mjs ci
-
-  publish-site:
-    name: Publish aggregate site
-    needs: required_checks
-    # Requires BUILDISH_SITE_PUBLISH_TOKEN with Actions write access to the
-    # buildish-tooling/buildish repository.
-    if: >-
-      always() &&
-      !cancelled() &&
-      needs.required_checks.result == 'success' &&
-      github.event_name == 'push' &&
-      github.ref == 'refs/heads/main'
-    runs-on: ubuntu-26.04
-    permissions: {}
-    steps:
-      - name: Dispatch aggregate site publishing
-        env:
-          GH_TOKEN: ${{ secrets.BUILDISH_SITE_PUBLISH_TOKEN }}
-        run: gh workflow run site-publish.yml --repo buildish-tooling/buildish --ref main
